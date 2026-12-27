@@ -205,6 +205,10 @@ Item {
             if (!req.ids.every(key => req.data[key])) return
             actions.pending = null
             const rows = req.ids.map(key => req.data[key])
+            if (req.kind === "drag") {
+                actions.dragged = rows
+                return
+            }
             const items = actions.threadItems(rows, req.alone)
             if (req.kind === "palette") {
                 actions.paletteItems = items.filter(item => item.id && !item.reason && item.id !== "openWindow")
@@ -260,6 +264,63 @@ Item {
     }
     function move(rows, destination) {
         for (const c of rows) MailService.moveThread(c.id, destination, sourceFolder(c))
+    }
+    function moveRows(rows, bulk, destination, name) {
+        if (bulk) {
+            shell.removeTogether(rows, "move", destination, name)
+            return
+        }
+        move(rows, destination)
+        moved(rows.map(r => r.id))
+    }
+    // The threads on the pointer (ListPane `rowDrags`), as the menu knows them; empty until their
+    // facts come, and no place takes them before.
+    property bool dragging: false
+    property var dragged: []
+    function beginDrag(id) {
+        dismiss()
+        dragged = []
+        dragging = true
+        request(id, "drag", null, 0, 0, false, "")
+    }
+    function endDrag() {
+        dragging = false
+        dragged = []
+        if (pending?.kind === "drag") pending = null
+    }
+    // What a drop of `dragged` on a sidebar row does: { id } runs that action, { folder, name } moves
+    // to that folder. Null: the row does not take them (another account, Sent, where they are).
+    function dropAction(account, key, folder) {
+        const rows = dragged
+        if (!rows.length) return null
+        if (key === "inbox" && account < 0)
+            return rows.every(c => c.inboxId >= 0) && rows.some(c => !c.inInbox) ? { id: "inbox" } : null
+        if (rows.some(c => c.accountId !== account)) return null
+        const to = f => f && !rows.every(c => c.folders.some(d => d.id === f.id && d.current)) ? { folder: f.id, name: f.name } : null
+        const choices = rows[0].folders
+        if (folder !== "") return to(choices.find(f => f.role === "" && f.name === folder))
+        switch (key) {
+        case "inbox": return rows.every(c => c.inboxId >= 0) && rows.some(c => !c.inInbox) ? { id: "inbox" } : null
+        case "archive":
+            if (rows.every(c => c.inInbox)) return rows.every(c => c.canArchive) ? { id: "archive" } : null
+            return to(choices.find(f => f.role === "archive"))
+        case "spam": return rows.every(c => c.spamId >= 0) && rows.some(c => !c.inSpam) ? { id: "spam" } : null
+        case "trash": return rows.every(c => c.canDelete) ? { id: "delete" } : null
+        }
+        return null
+    }
+    function dropOn(account, key, folder) {
+        const action = dropAction(account, key, folder)
+        if (!action) return
+        messageTarget = null
+        targets = dragged
+        alone = false
+        if (action.id) {
+            run(action.id, "drag")
+            return
+        }
+        Analytics.count("move", "drag")
+        moveRows(targets, onChecked(targets), action.folder, action.name)
     }
     // The action is the selection's: its rows leave together.
     function onChecked(rows) { return !alone && selected.length > 0 && rows.every(row => selected.includes(row.id)) }
@@ -383,13 +444,6 @@ Item {
         }
         shortcutLink: true
         onShortcutsRequested: { close(); shell.openShortcutSheet("palette") }
-        onActivated: item => {
-            if (bulk)
-                actions.shell.removeTogether(rows, "move", item.folderId, item.label)
-            else {
-                actions.move(rows, item.folderId)
-                actions.moved(rows.map(r => r.id))
-            }
-        }
+        onActivated: item => actions.moveRows(rows, bulk, item.folderId, item.label)
     }
 }

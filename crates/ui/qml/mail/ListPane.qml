@@ -36,6 +36,13 @@ T.Control {
     // Hold and drag on the checkboxes: the drag starts at `index`, then reaches `index`.
     signal checkDragStarted(int index)
     signal checkDragMoved(int index)
+    // A thread row can be dragged to a mailbox or folder (RowDrag): `threadDragStarted` names the
+    // row's thread; with it checked, every checked thread (`checkedCount`) goes along.
+    property bool rowDrags: false
+    property int checkedCount: 0
+    signal threadDragStarted(real thread)
+    signal threadDragEnded()
+    readonly property alias rowDrag: rowDrag
     signal rowActivated(int index)
     // The pointer rests on the row at `index` (80 ms): it may open next, so its thread can be
     // prepared before the click.
@@ -791,6 +798,15 @@ T.Control {
                 scrolling: rowsScroller.scrolling
             }
 
+            RowDrag {
+                id: rowDrag
+                parent: rows
+                allowed: root.rowDrags && !root.plainRows && !rowSwipe.busy && checkDrag.from < 0
+                checkedCount: root.checkedCount
+                onStarted: thread => root.threadDragStarted(thread)
+                onEnded: root.threadDragEnded()
+            }
+
             // Hold and drag on the checkboxes, as in Linear: the rows the pointer passes take the
             // state the first row gets, and rows it leaves get their state back. Only a press in
             // the checkbox area starts it, so a drag on the rest of a row stays free. Near the top
@@ -852,7 +868,10 @@ T.Control {
                     acceptedButtons: Qt.LeftButton
                     acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
                     acceptedModifiers: Qt.NoModifier
-                    onActiveChanged: if (active) checkDrag.press(point.position)
+                    onActiveChanged: {
+                        if (active) checkDrag.press(point.position)
+                        else checkDrag.from = -1
+                    }
                     onPointChanged: if (active) checkDrag.move(point.position.y)
                 }
                 FrameAnimation {
@@ -1116,6 +1135,7 @@ T.Control {
                     easing.type: Easing.BezierSpline
                     easing.bezierCurve: Theme.easing.standard
                 }
+                RowDrag.Grip { row: threadRow; drag: rowDrag }
                 TapHandler {
                     acceptedButtons: Qt.RightButton
                     onTapped: point => {

@@ -1681,6 +1681,8 @@ AppFrame {
                 unified: root.sidebarTotal
                 countUnread: root.countUnread
                 outbox: root.sidebarOutbox
+                dropAllowed: (account, key, folderName) => actions.dropAction(account, key, folderName) !== null
+                onThreadsDropped: (account, key, folderName) => actions.dropOn(account, key, folderName)
                 // The header gives up its space as the account name flies to the list.
                 headerReveal: root.docked && root.scopeFlightNeeded ? dockMotion.progress : 1
                 titleHidden: scopeFlight.visible
@@ -2067,6 +2069,11 @@ AppFrame {
         }
         onCheckDragStarted: index => inbox.beginCheckDrag(index)
         onCheckDragMoved: index => inbox.checkDragTo(index)
+        // To the docked sidebar's mailboxes and folders, while they show.
+        rowDrags: root.docked && root.sidebarExpanded
+        checkedCount: inbox.checkedCount
+        onThreadDragStarted: thread => actions.beginDrag(thread)
+        onThreadDragEnded: actions.endDrag()
         onThreadMenuRequested: (id, anchor, x, y, keyboard) => actions.showThread(id, anchor, x, y, keyboard)
         // Within 100 px of the end, or no scrolling at all: 50 more (local first, then the
         // server), as in GNOME Geary.

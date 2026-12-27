@@ -55,6 +55,12 @@ T.Pane {
     property var closedFolders: ({})
     signal folderToggled(string key, bool open)
 
+    // Threads dragged from the list (RowDrag): whether the mailbox or folder takes them, and their
+    // drop on one that does. Its row lights up; a closed folder or account under the pointer opens.
+    property var dropAllowed: (account, key, folder) => false
+    signal threadsDropped(real account, string key, string folder)
+    function takesDrop(place) { return !!place && dropAllowed(place.account, place.key, place.folder) }
+
     function folderKey(account, folder) { return account + ":" + folder.toLowerCase() }
     // The keys of the folders above this one, the nearest first.
     function keysAbove(account, folder) {
@@ -130,7 +136,11 @@ T.Pane {
 
     // The mailbox list is one Tab stop (roving): the current row. The arrows move inside it.
     component Entry: SidebarItem {
+        id: entry
         property bool tabStop: current
+        // The mailbox or folder of the row, { account, key, folder }, for a drop.
+        property var place: null
+        dropTarget: dropSpot.over === entry && root.takesDrop(place)
         Layout.fillWidth: true
         onIsland: root.island
         focusPolicy: tabStop || activeFocus ? Qt.TabFocus : Qt.NoFocus
@@ -170,6 +180,7 @@ T.Pane {
                 text: modelData.label
                 count: modelData.key === "inbox" ? root.inboxCount(group.accountData) : 0
                 countUnread: root.countUnread
+                place: ({ account: group.accountData.id, key: modelData.key, folder: "" })
                 current: root.isSelected(group.accountData.id, modelData.key, "")
                 onClicked: root.mailboxActivated(group.accountData.id, modelData.key, "")
             }
@@ -217,6 +228,7 @@ T.Pane {
                 // A folder that is not counted has -1.
                 count: root.countUnread ? Math.max(0, modelData.count) : 0
                 countUnread: root.countUnread
+                place: ({ account: folderRows.accountData.id, key: "", folder: modelData.folder })
                 current: root.isSelected(folderRows.accountData.id, "", modelData.folder)
                 onClicked: {
                     if (modelData.group) expandToggled()
@@ -314,6 +326,71 @@ T.Pane {
 
             WheelScroller { flickable: scroll }
 
+            // Dragged threads over the panel. One area for all rows, which finds the row under the
+            // pointer again when the rows move under it, so a drop never goes to a row that left.
+            DropArea {
+                id: dropSpot
+                objectName: "sidebarDrop"
+                parent: scroll
+                anchors.fill: parent
+                keys: ["hyperbox/threads"]
+                property Item over: null
+                // px: the band at each edge that scrolls, as in ListPane's `checkDrag`.
+                readonly property real edge: 32
+                readonly property real pull: !containsDrag ? 0 : drag.y < edge ? drag.y - edge
+                    : drag.y > height - edge ? drag.y - (height - edge) : 0
+
+                function heads() {
+                    const all = []
+                    for (let i = 0; i < groups.count; i++) all.push(groups.itemAt(i))
+                    return all.filter(group => group && group.visible)
+                }
+                function locate() {
+                    const under = item => {
+                        const at = mapToItem(item, drag.x, drag.y)
+                        return at.x >= 0 && at.x < item.width && at.y >= 0 && at.y < item.height
+                    }
+                    over = !containsDrag ? null
+                        : root.entries(scroll.contentItem).concat(heads().map(group => group.head)).find(under) ?? null
+                }
+                function openOver() {
+                    if (over instanceof SidebarItem) {
+                        if (over.expandable && !over.expanded) over.expandToggled()
+                        return
+                    }
+                    const group = heads().find(group => group.head === over)
+                    if (group && !group.open) group.toggled(true, false)
+                }
+                onOverChanged: {
+                    spring.stop()
+                    if (over) spring.start()
+                }
+                onContainsDragChanged: locate()
+                onPositionChanged: locate()
+                onDropped: drop => {
+                    const place = over?.place ?? null
+                    drop.accepted = root.takesDrop(place)
+                    if (drop.accepted) root.threadsDropped(place.account, place.key, place.folder)
+                }
+                Timer {
+                    id: spring
+                    interval: 700
+                    onTriggered: dropSpot.openOver()
+                }
+                Connections {
+                    target: scroll
+                    enabled: dropSpot.containsDrag
+                    function onContentYChanged() { dropSpot.locate() }
+                    function onContentHeightChanged() { Qt.callLater(dropSpot.locate) }
+                }
+                FrameAnimation {
+                    running: dropSpot.pull !== 0
+                    // Up to 800 px/s, 25 px/s for each px into the band.
+                    onTriggered: scroll.contentY = Math.max(0, Math.min(Math.max(0, scroll.contentHeight - scroll.height),
+                        scroll.contentY + dropSpot.pull * 25 * frameTime))
+                }
+            }
+
             Rectangle {
                 id: fadeEdge
                 parent: scroll
@@ -349,6 +426,7 @@ T.Pane {
                         count: modelData.count
                         countUnread: root.countUnread && modelData.key === "inbox"
                         countDanger: modelData.danger ?? false
+                        place: ({ account: -1, key: modelData.key, folder: "" })
                         current: root.isSelected(-1, modelData.key, "")
                         onClicked: root.mailboxActivated(-1, modelData.key, "")
                     }

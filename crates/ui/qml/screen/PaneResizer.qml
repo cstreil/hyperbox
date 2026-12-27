@@ -105,6 +105,8 @@ T.Control {
         yAxis.enabled: root.horizontal
         // Follow the pointer from the first pixels (2 px still lets a double-click reset).
         dragThreshold: 2
+        // The handle lies over the edge of the mail rows, which can be dragged too (RowDrag).
+        grabPermissions: PointerHandler.CanTakeOverFromAnything
         cursorShape: root.horizontal ? Qt.SplitVCursor : Qt.SplitHCursor
         property real start
         onActiveChanged: {

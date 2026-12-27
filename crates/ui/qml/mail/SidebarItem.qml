@@ -24,6 +24,8 @@ T.Button {
     // 0: 10 px from the left; 1: 30 px (a mailbox under its account, or the account row next to
     // its chevron); 2: 50 px (a sub-folder).
     property int depth: 0
+    // Dragged threads are over the row, and it takes them.
+    property bool dropTarget: false
     // An account's color: its mark takes the icon's place.
     property int tone: 0
     // An account problem in place of the count: signIn | offline | cert | failed | syncing.
@@ -52,7 +54,7 @@ T.Button {
     readonly property bool showHover: hovered || forceState === "hover"
     readonly property bool showActive: down || forceState === "active"
     readonly property bool strong: current || scope
-    readonly property color foreground: strong || showHover ? Theme.fg : Theme.fgMuted
+    readonly property color foreground: dropTarget ? Theme.accentOnSoft : strong || showHover ? Theme.fg : Theme.fgMuted
 
     implicitWidth: Math.round(Math.max(implicitBackgroundWidth + leftInset + rightInset, implicitContentWidth + leftPadding + rightPadding))
     implicitHeight: Math.round(Math.max(implicitBackgroundHeight + topInset + bottomInset, implicitContentHeight + topPadding + bottomPadding))
@@ -95,7 +97,7 @@ T.Button {
             Layout.minimumWidth: 0
             style: Theme.text.control
             font.weight: control.strong || control.unread ? 600 : 400
-            color: control.unread ? Theme.fg : control.foreground
+            color: control.unread && !control.dropTarget ? Theme.fg : control.foreground
             elide: Text.ElideRight
             text: control.text
         }
@@ -155,10 +157,11 @@ T.Button {
     background: Rectangle {
         implicitHeight: 30
         radius: Theme.radiusMd
-        color: control.showActive ? (control.onIsland ? Theme.surfacePressed : Theme.navPressed)
+        color: control.dropTarget ? Theme.accentSoft
+            : control.showActive ? (control.onIsland ? Theme.surfacePressed : Theme.navPressed)
             : control.current ? (control.onIsland ? Theme.surfaceSelected : Theme.navSelected)
             : control.showHover ? (control.onIsland ? Theme.surfaceHover : Theme.navHover) : "transparent"
-        StateFade on color { instant: () => control.showHover || control.showActive || control.current }
+        StateFade on color { instant: () => control.dropTarget || control.showHover || control.showActive || control.current }
         FocusRing {
             visible: control.visualFocus || control.forceState === "focus"
             radius: Theme.radiusMd
