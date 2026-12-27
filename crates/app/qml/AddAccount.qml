@@ -222,6 +222,10 @@ Rectangle {
     property int smtpPort: 465
     property string smtpSecurity: "tls"
     property bool sentCopy: true
+    // The server form's protocol, "imap" or "jmap", and the JMAP server typed there: a host or
+    // an https address.
+    property string serverKind: "imap"
+    property string jmapServer: ""
 
     // ---- Accounts from other mail apps (artboard MoveIn, docs/adr/0027) ----
 
@@ -464,6 +468,8 @@ Rectangle {
     readonly property alias testingCard: testingCard
     readonly property alias addressField: addressField
     readonly property alias passwordField: passwordField
+    readonly property alias serverKindField: serverKindField
+    readonly property alias jmapServerField: jmapServerField
     readonly property alias imapHostField: imapHostField
     readonly property alias imapPortField: imapPortField
     readonly property alias imapSecurityField: imapSecurityField
@@ -566,12 +572,14 @@ Rectangle {
         return found && found.help ? found.help[name] ?? "" : ""
     }
 
-    // The host of the JMAP server, which reads and sends on one host: the one found until the
-    // check answers, then the one the check passed. Empty when the person typed servers by
-    // hand, none was found, or the server refused JMAP and the check passed IMAP instead.
-    readonly property string jmapSession: checked ? checked.jmap ?? ""
+    // The server form is on JMAP.
+    readonly property bool jmapTyped: step === "manual" && serverKind === "jmap"
+    // The host of the JMAP server, which reads and sends on one host: the one found or typed
+    // until the check answers, then the one the check passed. Empty when the person typed IMAP
+    // servers, none was found, or the server refused JMAP and the check passed IMAP instead.
+    readonly property string jmapSession: jmapTyped ? jmapServer.trim() : checked ? checked.jmap ?? ""
         : found && found.jmap && step !== "manual" && checkStep !== "manual" ? found.jmap : ""
-    readonly property string jmapHost: jmapSession.replace(/^https:\/\/([^/:?#]+).*$/, "$1")
+    readonly property string jmapHost: jmapSession.replace(/^(?:[a-z]+:\/\/)?([^/:?#]+).*$/i, "$1")
     readonly property string mailHostShown: jmapHost !== "" ? jmapHost : imapHost
     readonly property string sendHostShown: jmapHost !== "" ? jmapHost : smtpHost
 
@@ -673,6 +681,9 @@ Rectangle {
     readonly property var banner: {
         switch (problemKind) {
         case "connect":
+            if (jmapTyped)
+                return { tone: "danger", icon: "alert", action: "",
+                         text: qsTr("%1 answers, but Hyperbox cannot use this account over JMAP. Check that it can read and send mail.").arg(jmapHost) }
             return sendingProblem
                 ? { tone: "danger", icon: "alert", action: qsTr("Edit sending settings"),
                     text: qsTr("Reading mail works, but sending does not: Hyperbox cannot connect to %1 on port %2.").arg(smtpHost).arg(smtpPort) }
@@ -761,6 +772,7 @@ Rectangle {
         if (step === "importChoose") return importCount > 0
         if (step === "importSignIn") return importKind !== "imap" || password !== ""
         if (step === "address") return wantsPassword ? password !== "" : result !== "" || AccountSetup.isAddress(address)
+        if (jmapTyped) return password !== "" && jmapServer.trim() !== ""
         if (step === "manual") return password !== "" && imapHost.trim() !== "" && smtpHost.trim() !== "" && user.trim() !== ""
         if (step === "gmailPassword") return AccountSetup.isAddress(address) && appPasswordValid
         if (step === "proton" && bridge === "password") return password !== ""
@@ -995,6 +1007,9 @@ Rectangle {
         smtpSecurity = s.smtp.security
         smtpPort = s.smtp.port
         sentCopy = s.sent_copy
+        // JMAP found alone: the IMAP servers are only guesses.
+        serverKind = answer.from === "jmap" ? "jmap" : "imap"
+        jmapServer = answer.jmap ?? ""
     }
 
     function settings() {
@@ -1035,7 +1050,8 @@ Rectangle {
     function checkRequest() {
         return { address: address.trim(), settings: settings(), fallback_user: found ? found.fallback_user : null,
                  certificate: checkStep === "proton" ? bridgeCertificate : null,
-                 jmap: found && found.jmap && checkStep !== "manual" && checkStep !== "proton" ? found.jmap : null }
+                 jmap: found && found.jmap && checkStep !== "manual" && checkStep !== "proton" ? found.jmap : null,
+                 jmap_server: jmapTyped ? jmapServer.trim() : null }
     }
 
     // The record AccountSetup.save gets: the passed settings, the profile and the calendar.
@@ -1679,7 +1695,8 @@ Rectangle {
             break
         case "importSummary": primaryButton.forceActiveFocus(reason); break
         case "manual":
-            if (!imapHostField.input.activeFocus && !smtpHostField.input.activeFocus)
+            if (serverKind === "jmap") jmapServerField.input.forceActiveFocus()
+            else if (!imapHostField.input.activeFocus && !smtpHostField.input.activeFocus)
                 (focusSmtp ? smtpHostField : imapHostField).input.forceActiveFocus()
             focusSmtp = false
             break
@@ -1964,7 +1981,10 @@ Rectangle {
     // The checks that start from such a step keep it compact: the form comes back if they fail.
     readonly property bool compactScene: hold === "" && (["manual", "proton", "trust", "gmailPassword", "gmailHelp", "ownApp", "gmailCalendar", "ownAppTesting", "importChoose"].includes(shownView)
         || shownView === "checking" && (step === "manual" || step === "proton" || step === "gmailPassword"))
-    property real sceneSize: compactScene ? 120 : 200
+    // Server settings is the tallest: with a problem at a field, it still ends in an 800 px window.
+    readonly property int sceneTarget: !compactScene ? 200
+        : shownView === "manual" || shownView === "checking" && step === "manual" ? 80 : 120
+    property real sceneSize: sceneTarget
     Behavior on sceneSize {
         NumberAnimation {
             duration: Theme.duration.slow * Theme.motionScale
@@ -1992,7 +2012,7 @@ Rectangle {
     // The column's height with the scene at its target size, so the column aims at its end place
     // while the scene resizes, instead of chasing its height on every frame.
     readonly property real settledHeight: scenePage.column.implicitHeight
-        - Math.round(sceneSize * 182 / 160) + Math.round((compactScene ? 120 : 200) * 182 / 160)
+        - Math.round(sceneSize * 182 / 160) + Math.round(sceneTarget * 182 / 160)
     readonly property real columnTop: {
         const rest = 0.4 * (scenePage.height - (restHeight > 0 ? restHeight : settledHeight))
         // The own app's guide grows down in place ("Show all steps"): the page scrolls instead.
@@ -2587,10 +2607,36 @@ Rectangle {
                         : qsTr("%1 has no complete server settings for this account. Fill in the missing values.").arg(root.importApp)
                 }
 
+                // Another app's account comes with IMAP servers, so it has no choice.
+                Segmented {
+                    id: serverKindField
+                    visible: root.shownView === "manual" && !root.importing
+                    label: qsTr("Protocol")
+                    enabled: !root.working && !root.connected
+                    options: [{ value: "imap", label: "IMAP" }, { value: "jmap", label: "JMAP" }]
+                    value: root.serverKind
+                    onActivated: v => {
+                        root.problem = null
+                        root.serverKind = v
+                    }
+                }
+                TextField {
+                    id: jmapServerField
+                    visible: root.shownView === "manual" && root.serverKind === "jmap"
+                    Layout.fillWidth: true
+                    label: qsTr("JMAP server")
+                    placeholderText: "mail.example.com"
+                    hint: qsTr("It reads and sends your mail. Hyperbox signs in with your email address.")
+                    readOnly: root.working || root.connected
+                    error: root.problemKind === "not_found" && root.serverKind === "jmap"
+                        ? qsTr("Hyperbox found no JMAP server at %1. Check the address and your connection.").arg(root.jmapHost) : ""
+                    text: root.jmapServer
+                    onTextChanged: root.jmapServer = text
+                }
                 // ImapCustom: each server with its port (92 px) and its security, then the
                 // user name.
                 GridLayout {
-                    visible: root.shownView === "manual"
+                    visible: root.shownView === "manual" && root.serverKind === "imap"
                     Layout.fillWidth: true
                     columns: 2
                     columnSpacing: 12

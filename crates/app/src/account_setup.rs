@@ -257,6 +257,9 @@ struct Request {
     /// the one `checked` passed, and the Account then reads and sends over JMAP.
     #[serde(default)]
     jmap: Option<String>,
+    /// The JMAP server the person typed (`check` only): checked alone, IMAP is never tried.
+    #[serde(default)]
+    jmap_server: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -441,8 +444,9 @@ impl qobject::AccountSetup {
             }
         };
         let s = service();
-        // The demo never connects to Bridge (`find_bridge`): the tests send its answers.
-        if s.is_demo() && request.certificate.is_some() {
+        // The demo never connects to Bridge (`find_bridge`) or to a typed JMAP server: the
+        // tests send their answers.
+        if s.is_demo() && (request.certificate.is_some() || request.jmap_server.is_some()) {
             return;
         }
         let password = secret(password);
@@ -467,27 +471,45 @@ impl qobject::AccountSetup {
                     }
                 });
             };
+            // The saved Account signs in with its address (`hyperbox-backends`), so a JMAP
+            // check does too: a server that takes only another login fails here and gets
+            // IMAP, never an Account that cannot sign in after setup.
+            let user = request.address.trim();
+            let jmap_passed = |session: &str, has_archive: bool| {
+                let mut settings = request.settings.clone();
+                settings.user = user.to_owned();
+                json!({
+                    "ok": true,
+                    "settings": settings,
+                    "jmap": session,
+                    "can_move": true,
+                    "has_archive": has_archive,
+                })
+            };
+            if let Some(typed) = &request.jmap_server {
+                stage(Side::Imap);
+                let session = match discovery::SystemNet::new() {
+                    Some(net) => discovery::typed_jmap(&net, typed).await,
+                    None => None,
+                };
+                let checked = match &session {
+                    Some(session) => check_jmap(session, user, &password)
+                        .await
+                        .map(|has_archive| jmap_passed(session, has_archive)),
+                    None => Err(ProblemKind::NotFound),
+                };
+                answer(checked.unwrap_or_else(|kind| failure(Side::Imap, kind)));
+                return;
+            }
             // A JMAP server reads, sends and pushes over one connection: it goes first. When it
             // refuses (a server that takes the password over IMAP only) or cannot be reached,
             // IMAP and SMTP are next.
             let mut jmap_problem = None;
             if let (Some(session), None) = (&request.jmap, &request.certificate) {
                 stage(Side::Imap);
-                // The saved Account signs in with its address (`hyperbox-backends`), so the
-                // check does too: a server that takes only another login fails here and gets
-                // IMAP, never an Account that cannot sign in after setup.
-                let user = request.address.trim();
                 match check_jmap(session, user, &password).await {
                     Ok(has_archive) => {
-                        let mut settings = request.settings.clone();
-                        settings.user = user.to_owned();
-                        answer(json!({
-                            "ok": true,
-                            "settings": settings,
-                            "jmap": session,
-                            "can_move": true,
-                            "has_archive": has_archive,
-                        }));
+                        answer(jmap_passed(session, has_archive));
                         return;
                     }
                     Err(kind) => jmap_problem = Some(kind),
@@ -1044,10 +1066,10 @@ async fn check_jmap(session: &str, user: &str, password: &str) -> Result<bool, P
         user: user.to_owned(),
         password: Arc::new(Typed(password.to_owned())),
     };
-    // Setup tries IMAP next, so the log keeps why JMAP did not pass (the error text names no
-    // URL, user or token).
+    // Setup may try IMAP next, so the log keeps why JMAP did not pass (the error text names
+    // no URL, user or token).
     let kind = |e: Error| {
-        log::warn!("the JMAP check failed, setup tries IMAP next: {e}");
+        log::warn!("the JMAP check failed: {e}");
         match e {
             Error::Auth(_) => ProblemKind::WrongPassword,
             Error::Offline(_) => ProblemKind::Offline,
@@ -1057,7 +1079,7 @@ async fn check_jmap(session: &str, user: &str, password: &str) -> Result<bool, P
     let jmap = hyperbox_jmap::Jmap::new(sign_in, session, &[]).map_err(kind)?;
     let check = async {
         if !jmap.connect().await.map_err(kind)?.submission {
-            log::warn!("the JMAP account cannot send, setup tries IMAP next");
+            log::warn!("the JMAP account cannot send");
             return Err(ProblemKind::CannotConnect);
         }
         let folders = jmap.folders().await.map_err(kind)?;
@@ -1066,7 +1088,7 @@ async fn check_jmap(session: &str, user: &str, password: &str) -> Result<bool, P
     tokio::time::timeout(setup::CHECK_TIMEOUT, check)
         .await
         .unwrap_or_else(|_| {
-            log::warn!("the JMAP check timed out, setup tries IMAP next");
+            log::warn!("the JMAP check timed out");
             Err(ProblemKind::CannotConnect)
         })
 }

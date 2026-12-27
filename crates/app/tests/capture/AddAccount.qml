@@ -6,7 +6,7 @@ import Hyperbox.Ui
 // the state.
 //   hyperbox-capture file://$PWD/crates/app/tests/capture/AddAccount.qml /tmp/setup/<state>-dark.png 1280 800 dark
 // The artboard's screens: welcome, address, checking, password, wrong, manual, proton, confirm,
-// calendar. The states with no screen of their own: adding (another account), invalid, looking,
+// calendar. The states with no screen of their own: manual-jmap, adding (another account), invalid, looking,
 // typed, icloud, gmail, google, microsoft, unverified, notFound, settings, failed, done, limits,
 // bridgeLooking, bridgeOff, trust, calendarNotFound, calendarChecking, calendarNotCalendar,
 // calendarPassword, waiting, blocked, browserError, syncing, finished. The demo service: no
@@ -222,6 +222,7 @@ Item {
             AccountSetup.found(found("lina@north.example", { source: "autoconfig", from: "autoconfig", verified: true }))
             break
         case "notFound":
+        case "manual-jmap":
         case "manual":
             other("you@north.example")
             flow.find()
@@ -315,6 +316,10 @@ Item {
             break
         case "manual":
             flow.primary() // Type settings
+            break
+        case "manual-jmap":
+            flow.primary()
+            flow.serverKind = "jmap"
             break
         case "bridgeOff":
             AccountSetup.bridgeFound(JSON.stringify({ ok: false }))

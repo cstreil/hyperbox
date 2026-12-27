@@ -564,6 +564,39 @@ fn only_a_jmap_session_body_counts() {
     }
 }
 
+#[tokio::test(start_paused = true)]
+async fn a_typed_jmap_server_is_a_host_or_a_url() {
+    let fake = Fake::default()
+        .jmap("https://mail.example.org/.well-known/jmap", JMAP_SESSION)
+        .jmap(JMAP_SESSION, JMAP_SESSION)
+        .jmap("https://mail.example.org:8443/.well-known/jmap", "ported");
+    for text in [
+        "mail.example.org",
+        " Mail.Example.org/ ",
+        "https://mail.example.org",
+        "https://mail.example.org/.well-known/jmap",
+        "mail.example.org/jmap/session",
+        JMAP_SESSION,
+    ] {
+        let session = typed_jmap(&fake, text).await;
+        assert_eq!(session.as_deref(), Some(JMAP_SESSION), "{text}");
+    }
+    let ported = typed_jmap(&fake, "mail.example.org:8443").await;
+    assert_eq!(ported.as_deref(), Some("ported"));
+
+    // Never asked: no encryption, a user in the address, no address at all.
+    let asked = fake.asked().len();
+    for text in [
+        "http://mail.example.org",
+        "lina@mail.example.org",
+        "",
+        "not a host",
+    ] {
+        assert_eq!(typed_jmap(&fake, text).await, None, "{text}");
+    }
+    assert_eq!(fake.asked().len(), asked);
+}
+
 /// A home router that never answers the SRV question must not lose the well-known session.
 #[tokio::test(start_paused = true)]
 async fn a_hanging_jmap_srv_lookup_keeps_the_well_known_session() {

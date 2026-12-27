@@ -172,9 +172,9 @@ Item {
               } },
             { what: "nothing found", until: () => another.settled && another.result === "notFound",
               then: () => click(another.primaryButton) },
-            { what: "server settings: the compact scene", until: () => another.settled && another.view === "manual" && another.sceneItem.width === 120,
+            { what: "server settings: the compact scene", until: () => another.settled && another.view === "manual" && another.sceneItem.width === 80,
               then: () => {
-                  check(test.same(another) && another.sceneItem.height === 137, "the same scene, 120 × 137")
+                  check(test.same(another) && another.sceneItem.height === 91, "the same scene, 80 × 91")
                   check(another.imapHostField.input.activeFocus, "the incoming server has focus")
                   // A short window: the page scrolls to the field with focus.
                   another.height = 480
@@ -194,7 +194,7 @@ Item {
               } },
             { what: "server settings: the checks keep the compact scene", layout: false, until: () => another.settled && another.view === "checking",
               then: () => {
-                  check(another.sceneItem.width === 120, "still compact")
+                  check(another.sceneItem.width === 80, "still compact")
                   AccountSetup.checked(JSON.stringify({ ok: false, side: "imap", kind: "connect" }))
               } },
             { what: "a failed connection: the form with its banner", until: () => another.settled && another.view === "manual" && another.problemBanner.visible,
@@ -206,7 +206,7 @@ Item {
             // size, so the column does not slide up and back down.
             { what: "Back: the scene keeps its size while the form fades out", layout: false,
               until: () => another.scenePage.stepFading && another.shownView === "manual",
-              then: () => check(another.sceneItem.width === 120, "compact during the exit, got " + another.sceneItem.width) },
+              then: () => check(another.sceneItem.width === 80, "compact during the exit, got " + another.sceneItem.width) },
             { what: "Back: what was found, the full scene", until: () => another.settled && another.view === "found" && another.sceneItem.width === 200,
               then: () => key(Qt.Key_Escape) },
 

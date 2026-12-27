@@ -32,6 +32,7 @@ use tokio::sync::OnceCell;
 
 use crate::{Login, MICROSOFT_365, PROFILES, Profile, by_domain, by_mx, domain_of, local_part};
 
+pub use jmap::typed_jmap;
 pub use net::{Net, Srv, SystemNet};
 pub use site::{same_site, site};
 /// Cancels a running [`Discovery::find`] (Back while it runs).

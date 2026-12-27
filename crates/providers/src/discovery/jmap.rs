@@ -6,9 +6,29 @@
 //! challenge, or a session with the core capability). The domain's own HTTPS vouches for its
 //! well-known URL; an SRV target off the domain's site is unverified, as for IMAP.
 
+use reqwest::Url;
 use tokio::time::{Instant, timeout_at};
 
 use super::{Candidate, Net, same_site};
+
+/// The JMAP session of the server a person typed: a host (`mail.example.org`, with a port or
+/// not), whose `/.well-known/jmap` is asked, or the full `https` URL of either resource.
+pub async fn typed_jmap(net: &impl Net, text: &str) -> Option<String> {
+    let text = text.trim();
+    let mut url = if text.contains("://") {
+        Url::parse(text)
+    } else {
+        Url::parse(&format!("https://{text}"))
+    }
+    .ok()?;
+    if url.scheme() != "https" || !url.username().is_empty() || url.password().is_some() {
+        return None;
+    }
+    if url.path() == "/" {
+        url.set_path("/.well-known/jmap");
+    }
+    net.jmap(url.as_str()).await
+}
 
 /// Every question ends at `deadline`, each on its own: an SRV lookup that hangs (some home
 /// routers never answer one) must not lose the well-known answer that came in time.
