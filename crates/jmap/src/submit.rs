@@ -1,7 +1,8 @@
 //! Sending (RFC 8621 §7): the message is uploaded, then one request imports it and submits it.
 //!
 //! - The envelope comes from the message's own header, as for SMTP: the sender from `Sender`
-//!   or `From`, the recipients from `To`, `Cc` and `Bcc`. The uploaded copy has no `Bcc`.
+//!   or `From`, the recipients from `To`, `Cc` and `Bcc`. The uploaded copy has no `Bcc`, but
+//!   for Mailflare ([`Place::reads_bcc`]).
 //! - The identity is the one whose address is the sender, or a wildcard identity of its
 //!   domain (`*@example.com`). None is `Rejected`: the server would refuse the From address.
 //! - `Email/import` puts the message in Drafts (`$draft`), and `EmailSubmission/set` refers to
@@ -35,9 +36,14 @@ pub(crate) async fn send(api: &Api, raw: &[u8]) -> Result<SentCopy> {
     let account = session.account.clone();
     let place = Place::find(api, &account).await?;
     let identity = identity(api, &account, &sender).await?;
+    let bytes = if place.reads_bcc() {
+        raw.to_vec()
+    } else {
+        headers::without_bcc(raw)
+    };
     let blob = api
         .upload(Body {
-            bytes: headers::without_bcc(raw),
+            bytes,
             kind: "message/rfc822",
         })
         .await?;
@@ -110,6 +116,14 @@ struct Place {
 }
 
 impl Place {
+    /// Mailflare ignores the envelope: it sends to the `To`, `Cc` and `Bcc` of the imported
+    /// message, and writes a new message without the `Bcc`. With the header gone, the people in
+    /// Bcc would get nothing, and no error would say so. No other server has a `~` in its ids
+    /// ([`is_id`]).
+    fn reads_bcc(&self) -> bool {
+        self.drafts.contains('~')
+    }
+
     async fn find(api: &Api, account: &str) -> Result<Self> {
         let query = |role: &str| Call {
             name: "Mailbox/query",

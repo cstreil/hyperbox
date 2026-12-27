@@ -120,16 +120,21 @@ async fn mail_syncs_opens_moves_and_goes_to_the_trash() {
     assert_eq!(mailboxes(), json!({ "mb1~trash": true }));
 }
 
+/// Mailflare takes the recipients from the imported message, not from the envelope: the Bcc
+/// stays in it, or those people get nothing.
 #[tokio::test]
-async fn a_message_is_sent_and_moves_to_sent() {
+async fn a_message_is_sent_with_its_bcc_and_moves_to_sent() {
     let fake = mailflare().await;
     let raw = b"From: Lina <lina@example.com>\r\nTo: omar@example.com\r\n\
-        Subject: Plans\r\nMessage-ID: <plans@example.com>\r\n\r\nSee you.\r\n";
+        Bcc: sam@example.com\r\nSubject: Plans\r\nMessage-ID: <plans@example.com>\r\n\r\n\
+        See you.\r\n";
     client(&fake).send(raw, None).await.unwrap();
     let state = fake.state();
     assert_eq!(state.submissions[0]["identityId"], "mb1~lina@example.com");
     let sent = state.emails.last().unwrap();
     assert_eq!(sent["mailboxIds"], json!({ "mb1~sent": true }));
+    let stored = &state.blobs[sent["blobId"].as_str().unwrap()];
+    assert!(String::from_utf8_lossy(stored).contains("Bcc: sam@example.com"));
 }
 
 /// A server with folders in folders: the name is the path. A parent that the server does not
