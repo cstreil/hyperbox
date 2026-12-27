@@ -38,6 +38,14 @@ async fn mailflare() -> FakeJmap {
     }
     let mut mail = email("e1", "mb1~inbox", "2026-12-20T08:00:00Z");
     mail["blobId"] = json!("msg~e1");
+    // Mailflare has no `headers` property, only the parsed ones.
+    let mail_fields = mail.as_object_mut().unwrap();
+    mail_fields.remove("headers");
+    mail_fields.insert(
+        "from".into(),
+        json!([{ "name": "Jürgen Groß", "email": "sam@example.com" }]),
+    );
+    mail_fields.insert("subject".into(), json!("Ihre Bestellbestätigung"));
     fake.add_email(mail);
     fake
 }
@@ -97,6 +105,14 @@ async fn mail_syncs_opens_moves_and_goes_to_the_trash() {
         |c| matches!(c, Change::Summary(s) if s.remote_id == "e1" && s.folders == ["mb1~inbox"]),
     );
     assert!(in_inbox, "{:?}", page.changes);
+    let headers = page.changes.iter().find_map(|c| match c {
+        Change::Summary(s) => Some(String::from_utf8_lossy(&s.headers)),
+        _ => None,
+    });
+    assert_eq!(
+        headers.as_deref(),
+        Some("From: \"Jürgen Groß\" <sam@example.com>\r\nSubject: Ihre Bestellbestätigung\r\n\r\n")
+    );
     assert_eq!(jmap.body("e1").await.unwrap(), raw("e1"));
 
     let to_travel = Action::Move {

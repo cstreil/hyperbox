@@ -24,7 +24,7 @@ This is the user's personal fork (`cstreil/hyperbox`) of `daedlock/hyperbox`. "T
 ## What this fork changes
 - **Usage data is off by default** (docs/adr/0026). Nothing is recorded or sent until the person turns it on. Keep it so, also after a merge from upstream: `State::default()` in `crates/analytics/src/store.rs` and `AnalyticsRust::default()` in `crates/app/src/analytics.rs`. The first run shows no usage data notice.
 - **Folders show as a tree.** A folder without a role has its full path as its name (`Work/Clients`) on IMAP and JMAP too, and the sidebar opens and closes each level. The tree comes from upstream's PR #893, without its folder choice, shared mailboxes and changed delete: compare with this version if upstream merges that PR.
-- **Mailflare works over JMAP.** Its ids have a `~`, which RFC 8620 does not allow, and each address is a mailbox over its folders (`crates/jmap/src/session.rs`, `folders.rs`; the tests are in `tests/jmap/mailflare.rs`).
+- **Mailflare works over JMAP.** Its ids have a `~`, which RFC 8620 does not allow, and each address is a mailbox over its folders (`crates/jmap/src/session.rs`, `folders.rs`; the tests are in `tests/jmap/mailflare.rs`). It gives no `headers`, so `email.rs` makes them from the parsed properties. Since Mailflare 0.5.8 its web UI has labels, not folders, but its JMAP still files mail in a folder (`messages.folder_id`): mail moved there over JMAP shows nowhere in the web UI, and a label set there does not show over JMAP.
 
 ## Do a task
 1. **Start**: read `CONTEXT.md` (glossary), the ADRs in `docs/adr/` that the task touches (follow them, or stop and report why one is wrong), and the `docs/agents/` file of each area you touch. `CONTRIBUTING.md` has the crate map.

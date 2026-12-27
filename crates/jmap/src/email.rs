@@ -6,6 +6,8 @@
 //! - The header section is made from the `headers` property (the Raw form keeps the folding):
 //!   a field name of printable ASCII without a colon, a value whose line breaks are folds. No
 //!   value can end the section or start a new field.
+//! - Mailflare gives no `headers`. Then the section is made from the parsed properties
+//!   (`from`, `subject`, `messageId`, …, §4.1.2 and §4.1.3).
 
 use std::collections::BTreeMap;
 
@@ -13,7 +15,7 @@ use hyperbox_core::contract::Result;
 use hyperbox_core::contract::model::Flags;
 use hyperbox_core::contract::source::RemoteSummary;
 use serde::Deserialize;
-use serde_json::Value;
+use serde_json::{Map, Value};
 
 use crate::error;
 use crate::session::is_id;
@@ -28,6 +30,15 @@ pub(crate) const SUMMARY: &[&str] = &[
     "receivedAt",
     "preview",
     "headers",
+    "from",
+    "replyTo",
+    "to",
+    "cc",
+    "bcc",
+    "subject",
+    "messageId",
+    "inReplyTo",
+    "references",
 ];
 /// The properties of a flag and folder change.
 pub(crate) const STATE: &[&str] = &["id", "mailboxIds", "keywords"];
@@ -55,6 +66,9 @@ pub(crate) struct Email {
     preview: Option<String>,
     #[serde(default)]
     headers: Option<Vec<Header>>,
+    /// The parsed header properties, read only when there is no `headers`.
+    #[serde(flatten)]
+    parsed: Map<String, Value>,
 }
 
 #[derive(Deserialize)]
@@ -113,18 +127,80 @@ impl Email {
     }
 
     pub(crate) fn summary(self, arrived: bool) -> Result<RemoteSummary> {
+        let headers = match self.headers.as_deref() {
+            Some(headers) if !headers.is_empty() => header_section(headers),
+            _ => header_section(&parsed_headers(&self.parsed)),
+        };
         Ok(RemoteSummary {
             arrived,
             provider_thread: self.thread_id.clone().filter(|t| is_id(t)),
             folders: self.folders()?,
             flags: self.flags(),
             received: self.received(),
-            headers: header_section(self.headers.as_deref().unwrap_or_default()),
+            headers,
             snippet: snippet(self.preview.as_deref().unwrap_or_default()),
             size: self.size.unwrap_or(0),
             remote_id: self.id,
         })
     }
+}
+
+/// The header fields that the parsed properties stand for. Their text is decoded, so a value
+/// is UTF-8 (RFC 6532).
+fn parsed_headers(email: &Map<String, Value>) -> Vec<Header> {
+    let list = |key: &str| {
+        email
+            .get(key)
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+    };
+    let address = |address: &Value| {
+        let email = address["email"].as_str()?.trim();
+        if email.is_empty() || email.contains(|c: char| c.is_whitespace() || "<>,;\"".contains(c)) {
+            return None;
+        }
+        Some(match address["name"].as_str().map(str::trim) {
+            None | Some("") => format!("<{email}>"),
+            Some(name) => {
+                let name = name.replace('\\', "\\\\").replace('"', "\\\"");
+                format!("\"{name}\" <{email}>")
+            }
+        })
+    };
+    let message_id = |id: &Value| {
+        let id = id.as_str()?.trim().trim_matches(['<', '>']);
+        (!id.is_empty()).then(|| format!("<{id}>"))
+    };
+    let mut fields: Vec<(&str, String)> = Vec::new();
+    for (name, key) in [
+        ("From", "from"),
+        ("Reply-To", "replyTo"),
+        ("To", "to"),
+        ("Cc", "cc"),
+        ("Bcc", "bcc"),
+    ] {
+        let all: Vec<String> = list(key).filter_map(address).collect();
+        fields.push((name, all.join(", ")));
+    }
+    let subject = email.get("subject").and_then(Value::as_str);
+    fields.push(("Subject", subject.unwrap_or_default().to_owned()));
+    for (name, key) in [
+        ("Message-ID", "messageId"),
+        ("In-Reply-To", "inReplyTo"),
+        ("References", "references"),
+    ] {
+        let all: Vec<String> = list(key).filter_map(message_id).collect();
+        fields.push((name, all.join(" ")));
+    }
+    fields
+        .into_iter()
+        .filter(|(_, value)| !value.is_empty())
+        .map(|(name, value)| Header {
+            name: name.to_owned(),
+            value: format!(" {value}"),
+        })
+        .collect()
 }
 
 /// The header section of the message, with the empty line that ends it.
@@ -232,6 +308,44 @@ mod tests {
             text,
             "Subject: Hi\r\n Bcc: evil@example.com\r\n body\r\n X: 1\r\nTo: a b c@example.com\r\n\r\n"
         );
+    }
+
+    /// `headers` missing: the parsed properties give the same Message, odd names included, and
+    /// no value adds a field.
+    #[test]
+    fn an_email_without_headers_is_read_from_its_parsed_properties() {
+        let value = json!({
+            "id": "e1", "mailboxIds": { "mb": true },
+            "from": [{ "name": "Straße, \"Chef\" \\ Söhne", "email": "sam@example.com" }],
+            "replyTo": [{ "name": null, "email": "answers@example.com" }],
+            "to": [
+                { "name": "Lina", "email": "lina@example.com" },
+                { "name": "x", "email": "a@example.com>\r\nBcc: evil@example.com" },
+                { "email": "omar@example.com" },
+            ],
+            "cc": null,
+            "subject": "Grüße: Rechnung\r\nBcc: evil@example.com",
+            "messageId": ["m1@example.com"],
+            "inReplyTo": ["<m0@example.com>"],
+            "references": ["r1@example.com", "m0@example.com"],
+        });
+        let s = Email::parse(&value).unwrap().summary(false).unwrap();
+        let account = hyperbox_core::contract::model::AccountId(1);
+        let (meta, _) = hyperbox_mime::parse(&s.headers, account, "e1", None).unwrap();
+        assert_eq!(meta.from.name.as_deref(), Some("Straße, \"Chef\" \\ Söhne"));
+        assert_eq!(meta.from.email, "sam@example.com");
+        assert_eq!(meta.reply_to[0].email, "answers@example.com");
+        let to: Vec<_> = meta.to.iter().map(|a| a.email.as_str()).collect();
+        assert_eq!(to, ["lina@example.com", "omar@example.com"]);
+        assert!(meta.cc.is_empty() && meta.bcc.is_empty());
+        assert!(
+            meta.subject.starts_with("Grüße: Rechnung"),
+            "{}",
+            meta.subject
+        );
+        assert_eq!(meta.message_id.as_deref(), Some("m1@example.com"));
+        assert_eq!(meta.in_reply_to.as_deref(), Some("m0@example.com"));
+        assert_eq!(meta.references, ["r1@example.com", "m0@example.com"]);
     }
 
     #[test]

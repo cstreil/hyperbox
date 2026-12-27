@@ -35,7 +35,9 @@ use crate::email::{self, Email};
 use crate::error;
 use crate::session::is_id;
 
-const CURSOR_TAG: &str = "jmap-mail1";
+/// A new number makes each account read its mail again, once: 2 gives the mail of a Mailflare
+/// account, saved with no sender and subject, both.
+const CURSOR_TAG: &str = "jmap-mail2";
 const OLDER_TAG: &str = "jmap-older1";
 const FOLDER_TAG: &str = "jmap-folder1";
 /// The most Emails in one page: headers only, a few KB each.
