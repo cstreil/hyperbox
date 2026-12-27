@@ -35,7 +35,7 @@ This is the user's personal fork (`cstreil/hyperbox`) of `daedlock/hyperbox`. "T
 
 ## This machine
 - A Mac with Apple silicon (M4, 10 cores, 16 GB). Run one cargo-heavy job at a time.
-- **The user's own Hyperbox is installed** (`/Applications/Hyperbox.app`) with real mail in `~/.hyperbox`. Never read, change or delete that folder, never start or stop that app. Never run a `--release` build or one with `HYPERBOX_PROFILE=release` without the user's approval: both use that folder. A debug build is the `Devel` profile (`~/.hyperbox-devel`, its own Keychain items).
+- **The user's own Hyperbox is installed** (`/Applications/Hyperbox.app`) with real mail in `~/.hyperbox`. It is a release build of this fork, made with `packaging/macos/install-local.sh`; run that script only when the user asks for a new version. Never read, change or delete that folder, never start or stop that app. Never run another `--release` build or one with `HYPERBOX_PROFILE=release` without the user's approval: both use that folder. A debug build is the `Devel` profile (`~/.hyperbox-devel`, its own Keychain items).
 - **Qt** comes from Qt's own builds, version 6.12.0 as in the release. Homebrew's Qt does not work (`docs/agents/macos.md`), but its `qmake6` is on the `PATH`, so always set `QMAKE`. If `~/Qt/6.12.0` is missing, ask the user, then:
 
   ```sh
