@@ -1,4 +1,4 @@
-# 0026: Usage analytics, on by default with an off switch
+# 0026: Usage analytics, off by default with a switch
 
 Date: 2026-12-08. Status: accepted. Relates to 0018 (logs and crash reports), 0016 (provider architecture: the `hyperbox-net` transport and the error kinds).
 
@@ -7,7 +7,7 @@ The owner wants to know which features people use and how they reach them, which
 
 The owner's decisions (2026-12-08):
 - PostHog, EU cloud (project "Hyperbox"). The website counts visits there already (cookieless, through `hyperbox.email/ingest`; `daedlock/hushbox-site`).
-- Analytics are **on by default**. The person can turn them off at any time with the switch "Send anonymous usage data" (Settings › General, beside the update setting, not Privacy, which is about the person's mail; the first run shows a notice with a way to turn it off). Before a person reaches the switch, the first events have gone: that is accepted. Turning it off sends one last `app.settings.usage_data.disabled` event, then nothing until the person turns it on again.
+- Analytics are **off by default** (this fork, 2026-12-27; upstream has them on). Nothing is recorded or sent until the person turns on the switch "Send anonymous usage data" (Settings › General, beside the update setting, not Privacy, which is about the person's mail), so the first run shows no notice, and its onboarding events do not go. Turning it off sends one last `app.settings.usage_data.disabled` event, then nothing until the person turns it on again.
 - **Granular** (the owner, 2026-12-08): each use of a feature is its own event, with the path the person took (a toolbar button, the context menu, a shortcut, the palette…); every setting is reported; the queue goes every minute or at 50 events; crashes and errors also go to PostHog's error tracking.
 - **Names** (the owner, 2026-12-08): every event name starts with `app.` and names the area, the thing and what happened: `app.<area>.<thing>.<past verb>` (`app.calendar.event.created`, `app.settings.changed`).
 - The country is kept. In-app feedback comes later.

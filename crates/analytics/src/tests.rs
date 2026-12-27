@@ -110,15 +110,31 @@ fn config(dir: &Path, fake: &Fake) -> Config {
     }
 }
 
-/// Runs the service on this thread with a paused clock; `steps` drives it, with its own handles
-/// on the fake and the folder.
+/// [`serve`] for a person who turned the switch on; a later run in the same folder keeps its state.
 async fn with_service<F, Fut>(dir: &Path, fake: &Fake, steps: F)
 where
     F: FnOnce(UnboundedSender<Command>, Fake, PathBuf) -> Fut,
-    Fut: std::future::Future<Output = ()>,
+    Fut: Future<Output = ()>,
+{
+    if !State::file(dir).exists() {
+        let on = State {
+            enabled: true,
+            ..State::default()
+        };
+        on.save(dir).unwrap();
+    }
+    serve(dir, fake, steps).await;
+}
+
+/// Runs the service on this thread with a paused clock; `steps` drives it, with its own handles
+/// on the fake and the folder.
+async fn serve<F, Fut>(dir: &Path, fake: &Fake, steps: F)
+where
+    F: FnOnce(UnboundedSender<Command>, Fake, PathBuf) -> Fut,
+    Fut: Future<Output = ()>,
 {
     let (tx, rx) = unbounded_channel();
-    let flag = Arc::new(AtomicBool::new(true));
+    let flag = Arc::new(AtomicBool::new(false));
     let local = LocalSet::new();
     let service = local.spawn_local(run(config(dir, fake), rx, flag, clock));
     // The service starts (and sets its timers) before the first step.
@@ -501,6 +517,25 @@ async fn a_refused_batch_is_dropped_not_sent_again() {
 }
 
 #[tokio::test(start_paused = true)]
+async fn a_new_install_sends_nothing_until_the_switch_goes_on() {
+    let (dir, fake) = (dir(), Fake::default());
+    serve(&dir, &fake, |tx, fake, dir| async move {
+        tx.send(Command::Record(Event::AccountAdded(Provider::Gmail)))
+            .unwrap();
+        tx.send(Command::Count(Count::RenderFallback)).unwrap();
+        advance(FIRST_TICK + TICK).await;
+        assert!(fake.batches().is_empty(), "nothing went");
+        let state = State::load(&dir);
+        assert!(state.id.is_none() && state.queue.is_empty() && state.counts.is_empty());
+        tx.send(Command::Switch(true, Where::Settings)).unwrap();
+        settle().await;
+        assert_eq!(fake.events(), ["app.settings.usage_data.enabled"]);
+        quit(&tx).await;
+    })
+    .await;
+}
+
+#[tokio::test(start_paused = true)]
 async fn off_sends_one_last_event_then_nothing_and_on_starts_a_new_id() {
     let (dir, fake) = (dir(), Fake::default());
     let first_id = {
@@ -694,12 +729,12 @@ async fn each_event_carries_its_runs_id_and_the_next_start_has_a_new_one() {
 }
 
 #[test]
-fn a_cut_or_broken_state_file_starts_again_with_the_switch_on() {
+fn a_cut_or_broken_state_file_starts_again_with_the_switch_off() {
     let dir = dir();
-    std::fs::write(State::file(&dir), b"{\"enabled\":fal").unwrap();
-    assert!(State::load(&dir).enabled);
+    std::fs::write(State::file(&dir), b"{\"enabled\":tru").unwrap();
+    assert!(!State::load(&dir).enabled);
     std::fs::write(State::file(&dir), b"{}").unwrap();
-    assert!(State::load(&dir).enabled);
+    assert!(!State::load(&dir).enabled);
 }
 
 #[test]

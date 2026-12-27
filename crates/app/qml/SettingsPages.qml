@@ -714,7 +714,7 @@ Item {
                 }
             }
         }
-        // Usage analytics (docs/adr/0026): on by default, one switch turns them off. The
+        // Usage analytics (docs/adr/0026): off by default, one switch turns them on. The
         // environment (HYPERBOX_NO_ANALYTICS, DO_NOT_TRACK) can block them; the switch then shows
         // off and cannot change.
         SettingGroup {

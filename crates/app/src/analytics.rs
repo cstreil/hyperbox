@@ -16,7 +16,7 @@ pub mod qobject {
         #[qobject]
         #[qml_element]
         #[qml_singleton]
-        /// The switch: on unless the person turned it off.
+        /// The switch: off unless the person turned it on.
         #[qproperty(bool, enabled, READ, NOTIFY)]
         /// `HYPERBOX_NO_ANALYTICS=1` or `DO_NOT_TRACK=1` is set: nothing is sent, and the switch
         /// stays off.
@@ -560,7 +560,7 @@ impl Default for AnalyticsRust {
     fn default() -> Self {
         let blocked = blocked();
         Self {
-            enabled: !blocked && hyperbox_analytics::global().is_none_or(Service::enabled),
+            enabled: !blocked && hyperbox_analytics::global().is_some_and(Service::enabled),
             blocked,
         }
     }

@@ -15,7 +15,7 @@ import "../qml"
 // narrow window, the section list). A state after a "+" sets up the page first: accounts+note (a
 // new sync window), account+N (the account at index N), privacy+blocked, booking+off,
 // booking+loading, booking+unreachable, booking+paused, booking+calError, general+usage (the
-// usage data group in view, on), general+usageoff (turned off, with its toast), general+usagelist
+// usage data group in view, off), general+usageon (turned on), general+usageoff (turned off, with its toast), general+usagelist
 // (its list open), general+faces and general+faces_<style> (the sender photos, with a style chosen), appearance+font (the font picker open), appearance+larger and appearance+smaller
 // (the text size), appearance+missing (a saved font that is not installed), appearance+system (the desktop's font), general+place_menuBar and general+place_dock_open (where Hyperbox shows, macOS: a choice, with its list open); run general+usage with HYPERBOX_NO_ANALYTICS=1 for the blocked state. Page "switch" records the change from the first section to
 // the second as frames in <dir>/<name>/fNNN-<ms>.png. The motion runs 8 times slower (the
@@ -129,11 +129,11 @@ Item {
         pages().system = fakeSystem
         pages().notifications.dockCount = badge === "unread" ? "unread" : "new"
     }
-    // The usage data states: the group scrolled into view, then turned off or its list opened.
+    // The usage data states: the group scrolled into view, then turned on or off or its list opened.
     function usage() {
         if (page !== "general" || !state.startsWith("usage")) return false
         const row = find(main.contentItem, i => i.objectName === "usageDataRow")
-        if (state === "usageoff") Analytics.setEnabled(false, "settings")
+        if (state === "usageon") Analytics.setEnabled(true, "settings")
         if (state === "usageoff") pages().showToast(qsTr("Hyperbox stopped sending usage data"), false)
         if (state === "usagelist") row.listOpen = true
         Qt.callLater(() => Scroll.reveal(find(main.contentItem, i => i.objectName === "privacyPolicyLink")))

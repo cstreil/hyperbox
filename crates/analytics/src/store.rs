@@ -32,10 +32,10 @@ pub struct Queued {
     pub run: String,
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct State {
-    /// On by default (owner, 2026-12-08).
+    /// Off until the person turns it on.
     pub enabled: bool,
     /// A random UUID v4, linked to no account; none while the switch is off.
     pub id: Option<String>,
@@ -53,28 +53,12 @@ pub struct State {
     pub settings_day: u64,
 }
 
-impl Default for State {
-    fn default() -> State {
-        State {
-            enabled: true,
-            id: None,
-            id_made: 0,
-            minute: 0,
-            active_day: 0,
-            counts: BTreeMap::new(),
-            queue: Vec::new(),
-            settings: Map::new(),
-            settings_day: 0,
-        }
-    }
-}
-
 impl State {
     pub fn file(dir: &Path) -> PathBuf {
         dir.join("analytics.json")
     }
 
-    /// The stored state; a missing or unreadable file starts again (with the switch on).
+    /// The stored state; a missing or unreadable file starts again (with the switch off).
     pub fn load(dir: &Path) -> State {
         match fs::read(State::file(dir)) {
             Ok(bytes) => serde_json::from_slice(&bytes).unwrap_or_else(|e| {

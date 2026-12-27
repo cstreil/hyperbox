@@ -271,11 +271,11 @@ Press <kbd>?</kbd> in the app to see every shortcut. Settings › Keyboard chang
 <summary><b>Usage data: what Hyperbox sends</b></summary>
 <br>
 
-Anonymous usage data shows which features people use and what breaks. Never your mail.
+Hyperbox sends no usage data unless you turn it on. Anonymous usage data shows which features people use and what breaks. Never your mail.
 
-**Turn it off:** Settings › General › Send anonymous usage data. With `DO_NOT_TRACK=1` or `HYPERBOX_NO_ANALYTICS=1`, Hyperbox sends nothing at all. Debug builds and `--demo` send nothing.
+**Turn it on or off:** Settings › General › Send anonymous usage data. With `DO_NOT_TRACK=1` or `HYPERBOX_NO_ANALYTICS=1`, the switch stays off. Debug builds and `--demo` send nothing.
 
-**It sends:**
+**When it is on, it sends:**
 - the app version, the system (OS, version, architecture, desktop, screen scale, GPU maker);
 - a random install ID, linked to no account;
 - your country (the server drops your IP address);
