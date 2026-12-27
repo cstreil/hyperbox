@@ -4,7 +4,8 @@ import Hyperbox
 import Hyperbox.Ui
 import "../../../ui/tests/support"
 
-// Enter through Settings in a populated demo. Discovery stays offline.
+// Enter through Settings in a populated demo. Discovery stays offline. This fork's app offers no
+// Google and Microsoft accounts: no button, no typed address, none from another mail app.
 Item {
     id: test
     readonly property bool busy: driver.busy
@@ -57,19 +58,33 @@ Item {
               then: () => click(button(pages, "Add account")) },
             { what: "adding another account offers the chooser", until: () => flow?.settled && flow.step === "welcome",
               then: () => {
-                  check(flow.googleButton.text === "Continue with Gmail" && flow.googleButton.visible, "Gmail is offered")
-                  check(flow.microsoftButton.text === "Continue with Microsoft" && flow.microsoftButton.visible, "Microsoft is offered")
-                  check(flow.otherButton.text === "Other provider" && flow.otherButton.visible, "Other provider is offered")
-                  click(flow.googleButton)
+                  check(!flow.googleButton.visible && !flow.microsoftButton.visible, "no Google and Microsoft buttons")
+                  check(flow.otherButton.text === "Continue with email" && flow.otherButton.visible && flow.otherButton.activeFocus, "one button, with focus")
+                  const account = (kind, address) => ({ kind: kind, address: address, added: false, found: {} })
+                  const before = flow.mailApps
+                  Migrate.scanned(JSON.stringify([
+                      { app: "geary", name: "Geary", accounts: [account("google", "a@gmail.com"), account("imap", "b@example.com")] },
+                      { app: "evolution", name: "Evolution", accounts: [account("microsoft", "c@outlook.com")] }]))
+                  check(flow.mailApps.length === 1 && flow.mailApps[0].accounts.length === 1 && flow.mailApps[0].accounts[0].kind === "imap",
+                        "only the IMAP account of the other apps, got " + JSON.stringify(flow.mailApps))
+                  flow.mailApps = before
+                  click(flow.otherButton)
               } },
-            { what: "Gmail asks for an app password while the Google sign-in is off",
-              until: () => flow.settled && flow.step === "gmailPassword" && flow.addressField.input.activeFocus,
-              then: () => click(flow.backButton) },
-            { what: "Back from the app password returns to the provider choices", until: () => flow.settled && flow.step === "welcome",
-              then: () => click(flow.otherButton) },
-            { what: "Other provider asks for an address", until: () => flow.settled && flow.step === "address" && flow.addressField.input.activeFocus,
+            { what: "a Gmail address", until: () => flow.settled && flow.step === "address" && flow.addressField.input.activeFocus,
               then: () => {
-                  for (const c of test.address) events.keyClickChar(c, Qt.NoModifier, -1)
+                  for (const c of "sam@gmail.com") events.keyClickChar(c, Qt.NoModifier, -1)
+                  click(flow.primaryButton)
+              } },
+            { what: "it is refused at its field", until: () => flow.settled && flow.addressField.error.includes("Google"),
+              then: () => {
+                  check(flow.step === "address" && flow.found === null && flow.addressField.input.activeFocus, "the address stays to correct")
+                  flow.addressField.input.text = "sam@outlook.com"
+                  check(flow.addressField.error === "", "a new address clears the error")
+                  click(flow.primaryButton)
+              } },
+            { what: "an Outlook address too", until: () => flow.settled && flow.addressField.error.includes("Microsoft"),
+              then: () => {
+                  flow.addressField.input.text = test.address
                   click(flow.primaryButton)
               } },
             { what: "Fastmail discovery completes", until: () => flow.result === "provider",

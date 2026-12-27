@@ -435,6 +435,7 @@ Item {
         active: root.adding
         sourceComponent: AddAccount {
             firstRun: false
+            offersGoogleMicrosoft: false
             fromApps: root.addingFromApps
             onClosed: root.adding = false
             onAdded: (name, calendars) => {

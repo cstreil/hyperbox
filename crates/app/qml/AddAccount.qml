@@ -132,6 +132,12 @@ Rectangle {
     }
     readonly property string limitText: qsTr("Until Google ends its review of Hyperbox, Google limits how many people can sign in to Hyperbox, and that limit is full. An app\u00a0password still connects mail and sending.")
 
+    // Offers Google and Microsoft accounts. Off (this fork's app, Main and Settings): the chooser
+    // has no button for them, a typed address of theirs is refused, and accounts of other mail apps
+    // that are theirs are not offered. Accounts already in Hyperbox stay as they are.
+    property bool offersGoogleMicrosoft: true
+    function refusesProvider(profile) { return !offersGoogleMicrosoft && (profile === "google" || profile === "microsoft") }
+
     // ---- Gmail (artboard GmailConnect) ----
 
     // Hyperbox's own Google sign-in. Google lets an unverified app sign in only a fixed number of
@@ -984,6 +990,11 @@ Rectangle {
             problem = { kind: "duplicate" }
             return
         }
+        if (refusesProvider(answer.profile)) {
+            problem = { kind: "provider" }
+            addressField.input.forceActiveFocus()
+            return
+        }
         fill(answer)
         if (step === "gmailPassword") {
             if (hasSettings) connect()
@@ -1659,7 +1670,7 @@ Rectangle {
         if (locked) return
         const reason = keyArrival ? Qt.TabFocusReason : Qt.OtherFocusReason
         switch (shownView) {
-        case "welcome": root.googleButton.forceActiveFocus(); break
+        case "welcome": chooser.first.forceActiveFocus(); break
         case "waiting": sceneCancel.forceActiveFocus(reason); break
         case "gmail":
         case "gmailHelp":
@@ -1723,7 +1734,12 @@ Rectangle {
     // added since then is no longer offered).
     Connections {
         target: Migrate
-        function onScanned(json) { root.mailApps = JSON.parse(json) }
+        function onScanned(json) {
+            const apps = JSON.parse(json)
+            root.mailApps = root.offersGoogleMicrosoft ? apps
+                : apps.map(app => Object.assign(app, { accounts: app.accounts.filter(a => !root.refusesProvider(a.kind)) }))
+                    .filter(app => app.accounts.length > 0)
+        }
     }
     Component.onCompleted: {
         Migrate.scan()
@@ -1888,7 +1904,8 @@ Rectangle {
         : view === "browserError" && googleRefusal ? googleState : "")
         + (importing ? "/" + importIndex : "")
 
-    readonly property string chooserBody: qsTr("Read Gmail, Outlook, iCloud and all your other mail in one fast inbox.")
+    readonly property string chooserBody: offersGoogleMicrosoft ? qsTr("Read Gmail, Outlook, iCloud and all your other mail in one fast inbox.")
+        : qsTr("Read iCloud and all your other mail in one fast inbox.")
     // The day Google ends the own app's sign-in, from Google's answer: "9 December".
     readonly property string testingDate: testingEnds > 0
         ? Qt.formatDate(new Date(testingEnds), "d MMMM").replace(" ", "\u00a0") : ""
@@ -2185,6 +2202,7 @@ Rectangle {
                 Layout.preferredWidth: 300
                 working: root.working
                 googleSignIn: root.googleSignIn
+                offersGoogleMicrosoft: root.offersGoogleMicrosoft
                 onPicked: key => root.pick(key)
             }
             // MoveIn welcome-file: a quiet way in for a Hyperbox from another computer.
@@ -2725,7 +2743,8 @@ Rectangle {
                     icon: "mail"
                     placeholderText: root.shownView === "gmailPassword" ? qsTr("Email address") : "name@example.com"
                     readOnly: root.working || root.connected
-                    error: root.problemKind === "invalid" ? qsTr("Type a full email address, for example name@example.com.") : ""
+                    error: root.problemKind === "invalid" ? qsTr("Type a full email address, for example name@example.com.")
+                        : root.problemKind === "provider" ? qsTr("This version of Hyperbox does not add Google and Microsoft accounts.") : ""
                     text: root.address
                     onTextChanged: root.address = text
                 }
@@ -3048,10 +3067,12 @@ Rectangle {
     }
 
     // The chooser's three choices (artboard MailOnboard welcome): Google first and filled, then
-    // Microsoft, then Other provider as a ghost.
+    // Microsoft, then Other provider as a ghost. Without the first two, one button.
     component ProviderButtons: ColumnLayout {
         property bool working: false
         property bool googleSignIn: true
+        property bool offersGoogleMicrosoft: true
+        readonly property Item first: offersGoogleMicrosoft ? google : other
         readonly property alias google: google
         readonly property alias microsoft: microsoft
         readonly property alias other: other
@@ -3059,6 +3080,7 @@ Rectangle {
         spacing: 8
         Button {
             id: google
+            visible: parent.offersGoogleMicrosoft
             Layout.fillWidth: true
             variant: "primary"
             size: "lg"
@@ -3073,6 +3095,7 @@ Rectangle {
         }
         Button {
             id: microsoft
+            visible: parent.offersGoogleMicrosoft
             Layout.fillWidth: true
             size: "lg"
             icon.name: "microsoft"
@@ -3083,10 +3106,10 @@ Rectangle {
         Button {
             id: other
             Layout.fillWidth: true
-            variant: "ghost"
+            variant: parent.offersGoogleMicrosoft ? "ghost" : "primary"
             size: "lg"
             icon.name: "mail"
-            text: qsTr("Other provider")
+            text: parent.offersGoogleMicrosoft ? qsTr("Other provider") : qsTr("Continue with email")
             enabled: !parent.working
             onClicked: parent.picked("other")
         }
