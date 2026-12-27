@@ -3,8 +3,11 @@
 //!
 //! A mailbox list that changed between two query pages (a new `queryState`) is `Server`: a
 //! later try reads it whole. A missing folder would look like a deleted one to the engine.
+//!
+//! A folder without a role has its full path as its name (`Work/Clients`), from the `parentId`s:
+//! the sidebar makes its tree from it, and two folders with one name stay apart.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 use hyperbox_core::contract::model::FolderRole;
 use hyperbox_core::contract::source::RemoteFolder;
@@ -91,35 +94,74 @@ pub(crate) async fn folders(api: &Api) -> Result<Vec<RemoteFolder>> {
             }),
         })
         .collect();
-    let mut roles = HashSet::new();
-    let mut top = HashSet::new();
-    let mut folders = Vec::with_capacity(ids.len());
+    let mut mailboxes: Vec<Mailbox> = Vec::with_capacity(ids.len());
     for answer in api.call(&calls).await? {
         let got: Got = serde_json::from_value(answer).map_err(|_| error::unreadable())?;
-        for mailbox in got.list {
-            if !seen.contains(&mailbox.id) {
-                return Err(error::unreadable());
-            }
+        if got.list.iter().any(|m| !seen.contains(&m.id)) {
+            return Err(error::unreadable());
+        }
+        mailboxes.extend(got.list);
+    }
+    Ok(named(&mailboxes))
+}
+
+/// The mailboxes as Folders, with their roles and paths.
+fn named(mailboxes: &[Mailbox]) -> Vec<RemoteFolder> {
+    let by_id: HashMap<&str, &Mailbox> = mailboxes.iter().map(|m| (m.id.as_str(), m)).collect();
+    let root = root(mailboxes, &by_id);
+    let parent = |m: &Mailbox| {
+        let id = m.parent_id.as_deref().filter(|id| Some(*id) != root)?;
+        by_id.get(id).copied()
+    };
+    let mut roles = HashSet::new();
+    let mut folders: Vec<RemoteFolder> = mailboxes
+        .iter()
+        .filter(|m| Some(m.id.as_str()) != root)
+        .map(|m| RemoteFolder {
+            remote_id: m.id.clone(),
+            name: m.name.clone().unwrap_or_default(),
             // Two folders with one role: the first keeps it.
-            let role = mailbox
+            role: m
                 .role
                 .as_deref()
                 .and_then(role)
-                .filter(|role| roles.insert(*role));
-            if mailbox.parent_id.is_none() {
-                top.insert(mailbox.id.clone());
-            }
-            folders.push(RemoteFolder {
-                name: mailbox.name.unwrap_or_default(),
-                remote_id: mailbox.id,
-                role,
-            });
-        }
-    }
+                .filter(|role| roles.insert(*role)),
+        })
+        .collect();
     // A server that gives a mailbox no role (a self-hosted one, a folder made by hand): names
     // give the roles that no mailbox has; a localized one only at the top level.
-    folder_names::assign_roles(&mut folders, |f| top.contains(&f.remote_id));
-    Ok(folders)
+    folder_names::assign_roles(&mut folders, |f| {
+        by_id
+            .get(f.remote_id.as_str())
+            .is_some_and(|m| parent(m).is_none())
+    });
+    for folder in folders.iter_mut().filter(|f| f.role.is_none()) {
+        let mut levels = Vec::new();
+        let mut at = by_id.get(folder.remote_id.as_str()).copied();
+        // The server's parents can make a circle: each mailbox is one level at most.
+        while let Some(m) = at.filter(|m| levels.iter().all(|l: &&Mailbox| l.id != m.id)) {
+            levels.push(m);
+            at = parent(m);
+        }
+        let names: Vec<&str> = levels
+            .iter()
+            .rev()
+            .map(|m| m.name.as_deref().unwrap_or_default())
+            .collect();
+        folder.name = names.join("/");
+    }
+    folders
+}
+
+/// The mailbox that only holds the account's own mailboxes, the Inbox too: Mailflare has one for
+/// each address (`Ada <ada@example.com>`), with no mail in it. It is not a folder that people
+/// made, so neither the list nor a path has it.
+fn root<'a>(mailboxes: &'a [Mailbox], by_id: &HashMap<&str, &'a Mailbox>) -> Option<&'a str> {
+    let inbox = mailboxes
+        .iter()
+        .find(|m| m.role.as_deref().and_then(role) == Some(FolderRole::Inbox))?;
+    let root = by_id.get(inbox.parent_id.as_deref()?)?;
+    (root.role.is_none() && root.parent_id.is_none()).then_some(root.id.as_str())
 }
 
 /// A JMAP mailbox role (the IANA "IMAP Mailbox Name Attributes" registry, lowercase).

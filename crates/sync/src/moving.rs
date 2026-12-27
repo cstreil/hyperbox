@@ -656,12 +656,14 @@ fn folder_map(
         .iter()
         .filter(|f| !map.contains_key(&f.remote_id))
         .collect();
+    // An IMAP Folder's name is its path (`Work/2024`), a Graph Folder's only its last level.
     for f in unmapped {
-        if !unique(&f.name, imap.iter().map(|f| f.name.as_str())) {
+        let name = last_level(&f.name);
+        if !unique(name, imap.iter().map(|f| last_level(&f.name))) {
             continue;
         }
         if let Some(g) = graph.iter().find(|g| {
-            g.name.eq_ignore_ascii_case(&f.name)
+            g.name.eq_ignore_ascii_case(name)
                 && !taken.contains(&g.remote_id)
                 && unique(&g.name, graph.iter().map(|g| g.name.as_str()))
         }) {
@@ -670,6 +672,10 @@ fn folder_map(
         }
     }
     map
+}
+
+fn last_level(name: &str) -> &str {
+    name.rsplit('/').next().unwrap_or(name)
 }
 
 /// Whether only one of `names` is `name` (in any case).

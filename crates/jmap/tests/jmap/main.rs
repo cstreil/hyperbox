@@ -16,6 +16,7 @@ use serde_json::{Value, json};
 
 mod actions;
 mod folder_page;
+mod mailflare;
 mod push;
 mod submit;
 mod sync;

@@ -89,7 +89,7 @@ fn listed(dir: &Path) -> (State, AccountId) {
             &[
                 remote("INBOX", "Inbox", Some(FolderRole::Inbox)),
                 remote("Archive", "Archive", Some(FolderRole::Archive)),
-                remote("Work/2024", "2024", None),
+                remote("Work/2024", "Work/2024", None),
             ],
         )
         .unwrap();
@@ -125,6 +125,26 @@ fn listed(dir: &Path) -> (State, AccountId) {
     )
     .unwrap();
     (s, account)
+}
+
+/// With no Message to go by, a nested IMAP Folder finds its Graph Folder by its last level, but
+/// not when two Folders have it.
+#[test]
+fn a_nested_folder_maps_by_its_last_level() {
+    let imap = |name: &str| Folder {
+        id: FolderId(1),
+        account: AccountId(1),
+        remote_id: name.into(),
+        name: name.into(),
+        role: None,
+    };
+    let folders = [imap("Work/Travel"), imap("Work/2024"), imap("Home/2024")];
+    let graph = [remote("gT", "travel", None), remote("g24", "2024", None)];
+    let map = folder_map(&[], &folders, &graph, &[]);
+    assert_eq!(
+        map,
+        HashMap::from([("Work/Travel".to_owned(), "gT".to_owned())])
+    );
 }
 
 /// The Account's messages (remote id, local id, Folder remote ids, has a body), its mail
