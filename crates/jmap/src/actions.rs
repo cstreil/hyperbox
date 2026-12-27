@@ -21,7 +21,7 @@ use serde_json::{Map, Value, json};
 
 use crate::api::{Api, Body, Call};
 use crate::error;
-use crate::session::is_id;
+use crate::session::{is_id, mailbox_path};
 
 pub(crate) async fn apply(api: &Api, action: &Action) -> Result<Applied> {
     let (remote_id, patch) = match action {
@@ -120,10 +120,10 @@ fn moved(add: &[String], remove: &[String]) -> Result<Value> {
         }
     }
     for id in remove {
-        patch.insert(format!("mailboxIds/{id}"), Value::Null);
+        patch.insert(mailbox_path(id), Value::Null);
     }
     for id in add {
-        patch.insert(format!("mailboxIds/{id}"), Value::Bool(true));
+        patch.insert(mailbox_path(id), Value::Bool(true));
     }
     Ok(Value::Object(patch))
 }

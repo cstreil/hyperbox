@@ -216,12 +216,23 @@ fn limit(core: &Value, name: &str, max: usize) -> Result<usize> {
     Ok(usize::try_from(n).unwrap_or(usize::MAX).min(max))
 }
 
-/// A JMAP `Id` (RFC 8620 §1.2).
+/// An `Id` this crate takes. RFC 8620 §1.2 allows letters, digits, `-` and `_`; Mailflare also
+/// writes `~`, and an address in its identity ids (`mb1~inbox`, `mb1~ada@example.com`). So any
+/// visible ASCII is taken, but not `/`, `\` and `"`, not a `#` at the start (it refers to an
+/// object the same request creates), and not `.` or `..`, which a URL reads as a path step.
 pub(crate) fn is_id(id: &str) -> bool {
     (1..=255).contains(&id.len())
+        && !id.starts_with('#')
+        && !matches!(id, "." | "..")
         && id
             .bytes()
-            .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
+            .all(|b| b.is_ascii_graphic() && !matches!(b, b'/' | b'\\' | b'"'))
+}
+
+/// The patch path of the mailbox `id` in an Email (`mailboxIds/<id>`): a JSON pointer, where
+/// `~` is written `~0` (RFC 6901 §3). An id never has a `/` ([`is_id`]).
+pub(crate) fn mailbox_path(id: &str) -> String {
+    format!("mailboxIds/{}", id.replace('~', "~0"))
 }
 
 fn no_mail() -> Error {

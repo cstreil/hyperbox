@@ -828,9 +828,11 @@ fn patched(email: &Value, patch: &Value) -> Result<Value, String> {
     let mut next = email.clone();
     for (path, value) in patch.as_object().ok_or_else(invalid)? {
         let (property, key) = match path.split_once('/') {
-            Some((property, key)) => (property, Some(key)),
+            // The rest is one JSON pointer token (RFC 6901 §4).
+            Some((property, key)) => (property, Some(key.replace("~1", "/").replace("~0", "~"))),
             None => (path.as_str(), None),
         };
+        let key = key.as_deref();
         if property != "keywords" && property != "mailboxIds" {
             return Err(invalid());
         }

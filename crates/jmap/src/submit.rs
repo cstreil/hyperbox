@@ -20,7 +20,7 @@ use serde_json::{Map, Value, json};
 
 use crate::api::{Api, Body, Call};
 use crate::error;
-use crate::session::is_id;
+use crate::session::{is_id, mailbox_path};
 
 pub(crate) async fn send(api: &Api, raw: &[u8]) -> Result<SentCopy> {
     let session = api.session_in(Lane::Now).await?;
@@ -44,8 +44,8 @@ pub(crate) async fn send(api: &Api, raw: &[u8]) -> Result<SentCopy> {
 
     let mut on_success = Map::new();
     if let Some(sent) = &place.sent {
-        on_success.insert(format!("mailboxIds/{}", place.drafts), Value::Null);
-        on_success.insert(format!("mailboxIds/{sent}"), Value::Bool(true));
+        on_success.insert(mailbox_path(&place.drafts), Value::Null);
+        on_success.insert(mailbox_path(sent), Value::Bool(true));
     }
     on_success.insert("keywords/$draft".into(), Value::Null);
     let rcpt_to: Vec<Value> = recipients.iter().map(|r| json!({ "email": r })).collect();
