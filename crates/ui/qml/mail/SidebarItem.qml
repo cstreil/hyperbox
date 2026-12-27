@@ -32,6 +32,10 @@ T.Button {
     // The words of the health icon (its tooltip and screen-reader name).
     property string healthText
     property string trailingIcon
+    // A row with rows under it: a chevron at its end that opens and closes them.
+    property bool expandable: false
+    property bool expanded: true
+    signal expandToggled()
     // Keys at the end, shown on hover and focus only (.hb-sidebar__foot): Settings "Ctrl ,".
     property string kbd
     // The tooltip: the name and its key ("Work", "G 2").
@@ -65,7 +69,7 @@ T.Button {
     Accessible.name: text + (count > 0 ? ", " + (countDanger ? qsTr("%n waiting", "", count)
             : countUnread ? qsTr("%n unread", "", count) : qsTr("%n new", "", count)) : "")
         + (health !== "" ? ", " + healthText : "") + (current ? ", " + qsTr("current") : "")
-    Accessible.description: tipKbd
+    Accessible.description: expandable ? (expanded ? qsTr("Open") : qsTr("Closed")) : tipKbd
 
     contentItem: RowLayout {
         spacing: control.spacing
@@ -128,6 +132,17 @@ T.Button {
             name: control.trailingIcon
             size: 12
             color: control.foreground
+        }
+        Icon {
+            visible: control.expandable
+            name: control.expanded ? "chevron-down" : "chevron-right"
+            size: 12
+            color: control.foreground
+            // The whole end of the row takes the click, and the row does not.
+            MouseArea {
+                anchors { fill: parent; margins: -9 }
+                onClicked: control.expandToggled()
+            }
         }
         Kbd {
             visible: control.kbd !== ""

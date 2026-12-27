@@ -143,7 +143,7 @@ QtObject {
         const seen = {}
         const out = []
         for (const a of accounts) for (const row of a.rows ?? []) {
-            if (!row.folder || seen[row.folder]) continue
+            if (!row.folder || row.group || seen[row.folder]) continue
             seen[row.folder] = true
             out.push({ label: row.label, hint: row.folder !== row.label ? row.folder : "", icon: "folder",
                        account: a.tone ?? 0, clause: 'in:"' + row.folder.replace(/"/g, "") + '"' })

@@ -163,6 +163,11 @@ pub struct Row {
     /// 0 at the top level; 1 for a sub-folder, and so on.
     pub depth: usize,
     pub counted: Counted,
+    /// A level of the tree with no Folder of its own: the server lists none, or it has a role
+    /// (`Archive/2025` under the Archive mailbox). It only opens and closes.
+    pub group: bool,
+    /// It has rows under it.
+    pub parent: bool,
 }
 
 /// The mailboxes every Account has, in sidebar order: key, label, icon, count.
@@ -185,9 +190,8 @@ const CATEGORIES: [&str; 4] = [
     "CATEGORY_FORUMS",
 ];
 
-/// The sidebar rows of an Account: its mailboxes, its Gmail categories, then its own Folders
-/// A–Z, each sub-folder under its parent (`/` separates the parts, as Gmail and most IMAP
-/// servers do). Folders with a role are the mailboxes above (Important stays hidden).
+/// The sidebar rows of an Account: its mailboxes, its Gmail categories, then the [`tree`] of
+/// its own Folders.
 pub fn rows(folders: &[Folder]) -> Vec<Row> {
     let mut rows: Vec<Row> = MAILBOXES
         .iter()
@@ -198,6 +202,8 @@ pub fn rows(folders: &[Folder]) -> Vec<Row> {
             icon,
             depth: 0,
             counted,
+            group: false,
+            parent: false,
         })
         .collect();
     for id in CATEGORIES {
@@ -205,14 +211,44 @@ pub fn rows(folders: &[Folder]) -> Vec<Row> {
             rows.push(folder_row(f, 0, Counted::None));
         }
     }
-    let mut own: Vec<&Folder> = folders
+    rows.extend(tree(folders));
+    rows
+}
+
+/// The Folders with no role A–Z, each sub-folder under its parent (`/` separates the parts of
+/// a name). A parent that is no such Folder gets a `group` row. Folders with a role are
+/// mailboxes of their own (Important stays hidden).
+fn tree(folders: &[Folder]) -> Vec<Row> {
+    let key = |name: &str| -> Vec<String> { name.split('/').map(str::to_lowercase).collect() };
+    let mut own: Vec<(Vec<String>, &Folder)> = folders
         .iter()
         .filter(|f| f.role.is_none() && !CATEGORIES.contains(&f.remote_id.as_str()))
+        .map(|f| (key(&f.name), f))
         .collect();
-    own.sort_by_cached_key(|f| f.name.split('/').map(str::to_lowercase).collect::<Vec<_>>());
-    for f in own {
-        let depth = f.name.matches('/').count();
-        rows.push(folder_row(f, depth, Counted::Unread));
+    own.sort_by(|a, b| a.0.cmp(&b.0));
+    let mut rows: Vec<Row> = Vec::new();
+    // The levels above the next row, as the last row has them.
+    let mut open: Vec<String> = Vec::new();
+    for (path, f) in own {
+        let shared = open.iter().zip(&path).take_while(|(a, b)| a == b).count();
+        let parts: Vec<&str> = f.name.split('/').collect();
+        for depth in shared..path.len() - 1 {
+            rows.push(Row {
+                key: "",
+                folder: parts[..=depth].join("/"),
+                label: parts[depth].to_owned(),
+                icon: "folder",
+                depth,
+                counted: Counted::None,
+                group: true,
+                parent: true,
+            });
+        }
+        rows.push(folder_row(f, path.len() - 1, Counted::Unread));
+        open = path;
+    }
+    for i in 1..rows.len() {
+        rows[i - 1].parent = rows[i].depth > rows[i - 1].depth;
     }
     rows
 }
@@ -225,6 +261,8 @@ fn folder_row(f: &Folder, depth: usize, counted: Counted) -> Row {
         icon: "folder",
         depth,
         counted,
+        group: false,
+        parent: false,
     }
 }
 
@@ -357,5 +395,45 @@ mod tests {
         assert_eq!(shown[7].2, Counted::None, "a category has no count");
         assert_eq!(shown[11].1, 1, "a sub-folder is one level in");
         assert_eq!(shown[3].2, Counted::Total, "Drafts counts every thread");
+    }
+
+    /// A level that the server does not list as a folder, and one that is a mailbox (Archive),
+    /// are groups; two folders with one name stay under their own parents.
+    #[test]
+    fn the_tree_has_a_group_for_each_level_without_a_folder() {
+        let folders = [
+            folder(1, "Archive", "Archive", Some(FolderRole::Archive)),
+            folder(2, "Archive/2025", "Archive/2025", None),
+            folder(3, "Work/North", "Work/North", None),
+            folder(4, "Work/North/Bills", "Work/North/Bills", None),
+            folder(5, "Work/South/Bills", "work/South/Bills", None),
+            folder(6, "Travel", "Travel", None),
+        ];
+        let shown: Vec<(String, String)> = rows(&folders)[MAILBOXES.len()..]
+            .iter()
+            .map(|r| {
+                let mark = match (r.group, r.parent) {
+                    (true, _) => "*",
+                    (_, true) => "+",
+                    _ => "",
+                };
+                let label = format!("{}{}{mark}", "-".repeat(r.depth), r.label);
+                (label, r.folder.clone())
+            })
+            .collect();
+        let shown: Vec<(&str, &str)> = shown.iter().map(|(l, f)| (&**l, &**f)).collect();
+        assert_eq!(
+            shown,
+            [
+                ("Archive*", "Archive"),
+                ("-2025", "Archive/2025"),
+                ("Travel", "Travel"),
+                ("Work*", "Work"),
+                ("-North+", "Work/North"),
+                ("--Bills", "Work/North/Bills"),
+                ("-South*", "work/South"),
+                ("--Bills", "work/South/Bills"),
+            ]
+        );
     }
 }

@@ -3,8 +3,8 @@
 //! and again after the engine changes the store (at most a few times a second during a sync).
 //!
 //! `json`: `{ unified, drafts, outbox: { count, failed, scheduled }, accounts: [{ id, name, tone,
-//! address, unread, new, unified, rows: [{ key, folder, label, icon, depth, count }] }] }`. The
-//! top `unified` is the Unified Inbox's unread count, `drafts` its local and distinct server drafts,
+//! address, unread, new, unified, rows: [{ key, folder, label, icon, depth, group, parent,
+//! count }] }] }` (`mailbox::Row`). The top `unified` is the Unified Inbox's unread count, `drafts` its local and distinct server drafts,
 //! both without the Accounts that are out of the unified mailboxes (an Account's `unified` is
 //! false). `unread` is an Account's Inbox unread count. A row's `count` is -1 when the row shows no
 //! count (`mailbox::Counted::None`).
@@ -140,6 +140,8 @@ fn read(
                 "label": row.label,
                 "icon": row.icon,
                 "depth": row.depth,
+                "group": row.group,
+                "parent": row.parent,
                 "count": count,
             }));
         }

@@ -27,6 +27,22 @@ QtObject {
     // The Unified Inbox's unread threads, read or not since you looked: the Dock badge's other count.
     readonly property int unreadTotal: nav.unified ?? 0
 
+    // The folders whose sub-folders the sidebar hides, by `Sidebar.folderKey`; kept between runs.
+    readonly property alias closedFolders: folderTree.closed
+    function setFolderOpen(key, open) {
+        const closed = Object.assign({}, folderTree.closed)
+        if (open) delete closed[key]
+        else closed[key] = true
+        folderTree.closed = closed
+    }
+    // Opens the folders above `folder` (`keys`, from `Sidebar.keysAbove`), so its row shows.
+    function openFolders(keys) {
+        if (!keys.some(key => folderTree.closed[key])) return
+        const closed = Object.assign({}, folderTree.closed)
+        for (const key of keys) delete closed[key]
+        folderTree.closed = closed
+    }
+
     // C2: you look at an account while its Inbox, or the Unified Inbox, is on screen and the
     // window has focus. Its mark moves to now when you start and when you stop looking, and when
     // mail comes while you look. An account without a mark gets one, so its first sync is not new.
@@ -67,6 +83,12 @@ QtObject {
             location: AppInfo.settingsFile
             category: "counts"
             property var marks: ({})
+        },
+        Settings {
+            id: folderTree
+            location: AppInfo.settingsFile
+            category: "folderTree"
+            property var closed: ({})
         }
     ]
 }

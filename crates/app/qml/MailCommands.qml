@@ -68,7 +68,7 @@ Item {
                 .concat([{id: "shortcuts", label: qsTr("Keyboard shortcuts"), icon: "keyboard", kbd: Keymap.hint("workspace.shortcuts"), run: () => commands.openShortcuts("palette")}])
             const folders = [{id: "folder:-1:inbox:", label: qsTr("Unified Inbox"), icon: "inbox", run: () => shell.go(-1, "inbox", "")}]
             for (const a of shell.nav.accounts) {
-                for (const row of a.rows) {
+                for (const row of a.rows.filter(row => !row.group)) {
                     folders.push({id: "folder:" + a.id + ":" + row.key + ":" + row.folder, label: row.folder || row.label, hint: a.name,
                                   account: a.tone, icon: row.icon, run: () => shell.go(a.id, row.key, row.folder)})
                 }
