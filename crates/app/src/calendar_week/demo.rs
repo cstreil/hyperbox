@@ -121,6 +121,32 @@ pub(super) fn fixture(accounts: &[Account]) -> Result<SqliteStore> {
             })
             .into();
         }
+        // The open invitation of the approved Agenda artboard: an unanswered guest, named by
+        // its organizer, so the row shows the hollow bar, the organizer's name and Reply.
+        if title == "Interview debrief" {
+            details.role = Role::Guest;
+            details.own_guest_copy = true;
+            details.response = Some(Rsvp::Unanswered);
+            details.guests = [
+                ("Sara Nabil", GuestStatus::Organizer, false),
+                ("Omar Farouk", GuestStatus::Yes, false),
+                ("Karim Mansour", GuestStatus::Maybe, false),
+                ("You", GuestStatus::Unanswered, true),
+            ]
+            .map(|(name, status, is_self)| Guest {
+                name: name.into(),
+                email: format!(
+                    "{}@example.com",
+                    name.split_whitespace()
+                        .next()
+                        .unwrap_or("guest")
+                        .to_lowercase()
+                ),
+                status,
+                is_self,
+            })
+            .into();
+        }
         if title == "Product sync" && conflict_case().is_some() {
             // The conflict demo: the person organizes it, so both choices are theirs.
             details.role = Role::Organizer;
@@ -159,6 +185,8 @@ pub(super) fn fixture(accounts: &[Account]) -> Result<SqliteStore> {
         (2, 3, "Ferrous Days", "Projects"),
         (3, 1, "Dalia’s birthday", "Birthdays"),
         (4, 4, "Trip to Alexandria", "Personal"),
+        // Crosses the border between the first two agenda chunks.
+        (44, 5, "Winter break", "Personal"),
     ] {
         let Some(&calendar) = by_name.get(cal) else {
             continue;
@@ -415,6 +443,11 @@ const TIMED: &[(i32, i16, i16, &str, &str, &str)] = &[
     (9, 600, 660, "Calendar sync", "Team", ""),
     (10, 600, 660, "Release review", "Releases", ""),
     (11, 600, 660, "Ship notes", "Projects", ""),
+    // Outside the opened weeks: the agenda loads them in its earlier and later chunks.
+    (-20, 600, 660, "October planning", "Team", "Room 1"),
+    (-19, 780, 840, "Lunch with Sam", "Personal", "Cafe"),
+    (58, 600, 660, "New year review", "Team", "Garden room"),
+    (59, 780, 840, "Lunch with the team", "Team", "Garden room"),
 ];
 
 #[cfg(test)]

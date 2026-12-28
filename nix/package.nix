@@ -22,6 +22,8 @@ let
   qtModules = with qt6; [
     qtbase
     qtdeclarative
+    qttools # lrelease and lupdate for the translations
+    qttranslations # Qt's own qtbase_<lang>.qm, embedded in the binary
     qtwayland
     qtwebengine # Qt PDF
     qtmultimedia

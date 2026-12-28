@@ -13,6 +13,12 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 
 qmake=${QMAKE:-$HOME/Qt/6.12.0/macos/bin/qmake}
+# The translations are compiled with Qt's lrelease at build time.
+for key in QT_HOST_BINS QT_HOST_LIBEXECS; do
+  lrelease="$("$qmake" -query "$key")/lrelease"
+  [ -x "$lrelease" ] && break
+done
+[ -x "${lrelease:-}" ] || { echo "Qt at $qmake has no lrelease: install Qt's Linguist tools" >&2; exit 1; }
 export QMAKE=$qmake
 export MACOSX_DEPLOYMENT_TARGET=${MACOSX_DEPLOYMENT_TARGET:-15.0}
 export CARGO_BUILD_RUSTC_WRAPPER=${CARGO_BUILD_RUSTC_WRAPPER:-}

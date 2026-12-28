@@ -53,7 +53,10 @@ QtObject {
                 monthShort: "MMM",
                 weekdayLong: "dddd",
                 weekdayShort: "ddd",
-                day: "d"
+                day: "d",
+                gapDay: "dddd d",
+                gapDayMonth: "dddd d MMMM",
+                gapDayMonthShort: "ddd d MMM"
             },
             de: {
                 monthDay: "d. MMM",
@@ -72,7 +75,10 @@ QtObject {
                 monthShort: "MMM",
                 weekdayLong: "dddd",
                 weekdayShort: "ddd",
-                day: "d"
+                day: "d",
+                gapDay: "dddd, d.",
+                gapDayMonth: "dddd, d. MMMM",
+                gapDayMonthShort: "ddd, d. MMM"
             }
         })
     }

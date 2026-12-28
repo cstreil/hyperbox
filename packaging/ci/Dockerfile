@@ -18,6 +18,7 @@ RUN echo "Server = https://archive.archlinux.org/repos/$ARCH_SNAPSHOT/\$repo/os/
 # machines': mail pages fall back to Liberation (Arial, Times New Roman) and Noto.
 RUN pacman -Syyuu --noconfirm --needed base-devel git clang lld rustup sccache cargo-nextest python \
       qt6-base qt6-declarative qt6-shadertools qt6-svg qt6-multimedia qt6-wayland qt6-webengine \
+      qt6-tools qt6-translations \
       xorg-server-xvfb xorg-xauth xkeyboard-config mesa sqlite dbus \
       ttf-dejavu ttf-liberation noto-fonts \
   && pacman -Scc --noconfirm

@@ -53,14 +53,15 @@ RowLayout {
         spacing: 0
         IconButton {
             text: bar.viewMode === "month" ? qsTr("Previous month") : bar.viewMode === "day" ? qsTr("Previous day") : qsTr("Previous week")
-            kbd: Keymap.hint("workspace.previous"); size: "sm"; icon.name: "chevron-left"; onClicked: bar.stepRequested(-1)
+            kbd: bar.viewMode === "agenda" ? "" : Keymap.hint("workspace.previous"); size: "sm"; icon.name: "chevron-left"; onClicked: bar.stepRequested(-1)
         }
         IconButton {
             text: bar.viewMode === "month" ? qsTr("Next month") : bar.viewMode === "day" ? qsTr("Next day") : qsTr("Next week")
-            kbd: Keymap.hint("workspace.next"); size: "sm"; icon.name: "chevron-right"; onClicked: bar.stepRequested(1)
+            kbd: bar.viewMode === "agenda" ? "" : Keymap.hint("workspace.next"); size: "sm"; icon.name: "chevron-right"; onClicked: bar.stepRequested(1)
         }
     }
     CrossFadeLabel {
+        objectName: "calendarTitle"
         Layout.minimumWidth: 0
         Layout.fillWidth: false
         text: Format.named(bar.titleMode === "day" ? "monthDay" : "monthLong", bar.title)
@@ -127,11 +128,13 @@ RowLayout {
         objectName: "calendarViewMode"
         visible: !bar.compact || bar.pageWidth >= 600
         label: qsTr("Calendar view"); value: bar.viewMode
-        options: [{value: "day", label: qsTr("Day")}, {value: "week", label: qsTr("Week")}, {value: "month", label: qsTr("Month")}]
+        options: [{value: "day", label: qsTr("Day")}, {value: "week", label: qsTr("Week")}, {value: "month", label: qsTr("Month")},
+            {value: "agenda", label: qsTr("Agenda")}]
         onActivated: mode => bar.viewRequested(mode)
     }
     SearchField {
         id: search
+        objectName: "calendarSearch"
         kbd: Keymap.hint("workspace.search")
         Layout.preferredWidth: 160
         visible: bar.pageWidth >= 1160

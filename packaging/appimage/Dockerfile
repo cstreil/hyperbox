@@ -48,6 +48,12 @@ RUN case "$TARGETARCH" in \
   # and missed every symbol. Qt keeps its versioned files; the app links the system's ICU, as the
   # x86_64 build does (Qt's x86_64 build ships no link names).
   && rm -f /opt/qt/current/lib/libicuuc.so /opt/qt/current/lib/libicui18n.so /opt/qt/current/lib/libicudata.so
+# The translations (crates/app/i18n/*.ts) are compiled with Qt's lrelease at build time. Qt's
+# desktop install includes it; fail here with the reason if a Qt archive ever leaves it out.
+RUN for d in /opt/qt/current/bin /opt/qt/current/libexec; do \
+      [ -x "$d/lrelease" ] && exit 0; \
+    done; \
+    echo "Qt has no lrelease: install Qt's Linguist tools (qttools)" >&2; exit 1
 # vpk (Velopack's packer, docs/adr/0017) makes the AppImage, the update packages and the feed.
 # The same version as the velopack crate in crates/app/Cargo.toml.
 ARG VPK_VERSION=1.3.39-g8d2844f

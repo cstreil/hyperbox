@@ -151,9 +151,16 @@ ColumnLayout {
         readonly property int focusIndex: live ? mini.dayNumber(mini.keyboardDate) - firstNumber : -1
         onFocusIndexChanged: {
             const before = buttons.itemAt(focused), after = buttons.itemAt(focusIndex)
-            if (before) before.focusPolicy = Qt.ClickFocus
-            if (after) after.focusPolicy = Qt.StrongFocus
             focused = focusIndex
+            if (after) {
+                after.pendingClickFocus = false
+                after.focusPolicy = Qt.StrongFocus
+            }
+            if (before && before !== after) {
+                // An active focus item keeps its policy until the focus leaves it.
+                if (before.activeFocus) before.pendingClickFocus = true
+                else before.focusPolicy = Qt.ClickFocus
+            }
         }
         property int focused: -1
         function mark(i) {
@@ -190,6 +197,11 @@ ColumnLayout {
                     // Set by the page (`mark`).
                     property bool within: false
                     property int count: 0
+                    property bool pendingClickFocus: false
+                    onActiveFocusChanged: if (!activeFocus && pendingClickFocus) {
+                        pendingClickFocus = false
+                        focusPolicy = Qt.ClickFocus
+                    }
                     Accessible.selected: within
                     Layout.fillWidth: true; Layout.preferredWidth: 1; Layout.preferredHeight: 27
                     padding: 0; hoverEnabled: true

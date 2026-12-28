@@ -13,7 +13,7 @@ depends=(
   'gcc-libs' 'glibc' 'hicolor-icon-theme' 'icu'
   'qt6-base' 'qt6-declarative' 'qt6-multimedia' 'qt6-svg' 'qt6-wayland' 'qt6-webengine'
 )
-makedepends=('cargo' 'clang' 'git' 'qt6-shadertools')
+makedepends=('cargo' 'clang' 'git' 'qt6-shadertools' 'qt6-tools' 'qt6-translations')
 optdepends=(
   'gnome-keyring: keeps account secrets (or another Secret Service, such as KeePassXC or kwallet)'
   'xdg-desktop-portal: start at login and background permission'

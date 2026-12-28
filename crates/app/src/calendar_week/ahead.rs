@@ -58,7 +58,10 @@ impl Key {
             "day" => Some(1),
             "week" => Some(7),
             "month" => Some(42),
-            _ => None,
+            mode => mode
+                .strip_prefix("agenda:")
+                .and_then(|days| days.parse::<usize>().ok())
+                .filter(|days| (1..=range::MAX_AGENDA_DAYS).contains(days)),
         }
     }
 }
@@ -113,17 +116,32 @@ pub(super) async fn layout(key: Key) -> (u64, hyperbox_core::contract::Result<St
             )),
         );
     };
+    let agenda = key.mode.starts_with("agenda:");
     let json = s
         .calendar_read(move |store| {
-            range::read_days(
-                store,
-                &key.start,
-                &key.scope,
-                &key.hidden,
-                &jiff::tz::TimeZone::system(),
-                days,
-                super::colors::grounds(&key.theme).as_ref(),
-            )
+            let tz = jiff::tz::TimeZone::system();
+            let grounds = super::colors::grounds(&key.theme);
+            if agenda {
+                range::read_agenda(
+                    store,
+                    &key.start,
+                    days,
+                    &key.scope,
+                    &key.hidden,
+                    &tz,
+                    grounds.as_ref(),
+                )
+            } else {
+                range::read_days(
+                    store,
+                    &key.start,
+                    &key.scope,
+                    &key.hidden,
+                    &tz,
+                    days,
+                    grounds.as_ref(),
+                )
+            }
         })
         .await;
     (epoch, json)

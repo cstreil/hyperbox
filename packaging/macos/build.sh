@@ -32,6 +32,12 @@ channel="macos-$arch"
 identity=${APPLE_SIGN_IDENTITY:-}
 notary=${APPLE_NOTARY_PROFILE:-}
 qmake=${QMAKE:-qmake6}
+# The translations are compiled with Qt's lrelease at build time.
+for key in QT_HOST_BINS QT_HOST_LIBEXECS; do
+  lrelease="$("$qmake" -query "$key")/lrelease"
+  [ -x "$lrelease" ] && break
+done
+[ -x "${lrelease:-}" ] || { echo "Qt at $qmake has no lrelease: install Qt's Linguist tools" >&2; exit 1; }
 # codesign that signs the app's parts one by one and asks again for a lost timestamp, for vpk and
 # the DMG (the Mac mini's line loses requests; see the wrapper).
 export PATH="$PWD/packaging/macos/codesign-shim:$PATH"

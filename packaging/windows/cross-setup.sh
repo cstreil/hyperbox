@@ -28,6 +28,10 @@ case $ARCH in
 esac
 HOST_QT=$(realpath "$1")
 PREFIX=$(realpath -m "${2:-$default_prefix}")
+if [ ! -x "$HOST_QT/bin/lrelease" ] && [ ! -x "$HOST_QT/libexec/lrelease" ]; then
+    echo "Qt at $HOST_QT has no lrelease: install Qt's Linguist tools (qttools)" >&2
+    exit 1
+fi
 QT_VERSION=$("$HOST_QT/bin/qmake" -query QT_VERSION)
 V=${QT_VERSION//./}
 WIN=$PREFIX/$QT_ARCH
