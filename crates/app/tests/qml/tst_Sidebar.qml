@@ -41,10 +41,8 @@ Item {
         }
         return null
     }
-    function openMenuItem(text) {
-        const item = control(overlay, text)
-        return item?.menu?.opened ? item : null
-    }
+    function switcher() { return findBy(shell, c => c.objectName === "accountSwitcher") }
+    function menuItem(text) { return findBy(overlay, c => c.triggered !== undefined && c.text === text) }
     function click(text) {
         const c = control(workspace, text)
         check(c !== null, "a control " + text)
@@ -74,20 +72,6 @@ Item {
     readonly property var fastmail: shell.sidebarAccounts.find(a => a.name === "Fastmail")
     // Fastmail's unread threads before the reader reads one.
     property int unreadBefore: 0
-    readonly property var panel: control(shell, "Compose")?.parent?.parent ?? null
-    // A mark in the rail: its name starts its tooltip text ("Fastmail · 2 new").
-    function mark(name) {
-        const find = item => {
-            for (const c of item.children) {
-                if (!c.visible) continue
-                if (c.clicked !== undefined && c.tone !== undefined && (c.text === name || c.text.startsWith(name + " · "))) return c
-                const found = find(c)
-                if (found) return found
-            }
-            return null
-        }
-        return find(workspace.rail)
-    }
     function press(item) {
         check(item !== null, "a control to press")
         if (item) events.mouseClick(item, item.width / 2, item.height / 2, Qt.LeftButton, Qt.NoModifier, -1)
@@ -122,12 +106,15 @@ Item {
         id: driver
         timeout: 3000
         steps: [
-            { what: "the Unified Inbox with three accounts", until: () => shell.nav.accounts.length === 3 && shell.threads.threadCount === 16 && test.mark("Work") !== null,
+            { what: "the Unified Inbox with three accounts", until: () => shell.nav.accounts.length === 3 && shell.threads.threadCount === 16 && test.switcher() !== null,
               then: () => {
                   check(shell.windowTitle === "Unified Inbox · Hyperbox", "the window title, got " + shell.windowTitle)
                   check(workspace.rail.scopeIndex === -1, "the rail shows all accounts")
-                  test.press(test.mark("Work"))
+                  check(!workspace.rail.visible, "the rail is hidden while the sidebar stands alone")
+                  test.press(test.switcher())
               } },
+            { what: "the account menu opens", until: () => test.menuItem("Work") !== null,
+              then: () => test.press(test.menuItem("Work")) },
             { what: "Work's Inbox", until: () => shell.scope === test.work.id && test.list.listView.count > 0 && test.list.listView.count < 16,
               then: () => {
                   check(test.list.title === "Inbox", "the title is Inbox, got " + test.list.title)
@@ -142,7 +129,11 @@ Item {
                   check(test.emptyState().title === "Nothing in Clients", "the empty folder, got " + test.emptyState().title)
                   check(shell.windowTitle === "Clients · Work · Hyperbox", "the window title, got " + shell.windowTitle)
                   check(test.control(shell, "Clients").current, "Clients is the current row")
-                  test.list.listView.forceActiveFocus()
+                  test.window.requestActivate()
+              } },
+            { what: "the window is active for the keys", until: () => shell.Window.active,
+              then: () => {
+                  test.list.listView.forceActiveFocus(Qt.TabFocusReason)
                   test.keys(Qt.Key_G, Qt.Key_S)
               } },
             { what: "G S: Work's Starred", until: () => shell.mailbox === "starred",
@@ -237,16 +228,22 @@ Item {
                   viewport.width = 1280
                   shell.go(-1, "starred", "")
               } },
-            { what: "Fastmail's new mail on its mark and in the Unified Inbox total",
+            { what: "Fastmail's new mail in the Unified Inbox total",
               until: () => shell.sidebarAccounts.find(a => a.name === "Fastmail").new > 0 && test.control(shell, "Unified Inbox") !== null,
               then: () => {
                   const n = shell.sidebarAccounts.find(a => a.name === "Fastmail").new
-                  check(test.mark("Fastmail").text === "Fastmail · " + n + " new" && test.mark("Fastmail").pill.text === String(n), "the mark shows the new mail")
                   check(test.control(shell, "Unified Inbox").count === shell.newTotal && shell.newTotal >= n, "the Unified Inbox shows the total")
                   check(workspace.rail.mailCount === shell.newTotal, "the Mail button shows the total")
                   check(test.control(shell, "Drafts").count === 0, "Drafts shows no number")
                   test.window.requestActivate()
-                  test.press(test.mark("Fastmail"))
+                  test.press(test.switcher())
+              } },
+            { what: "the switcher menu lists Fastmail's new mail", until: () => test.menuItem("Fastmail") !== null,
+              then: () => {
+                  const n = shell.sidebarAccounts.find(a => a.name === "Fastmail").new
+                  check(test.menuItem("Fastmail").meta === n + " new", "the menu shows the new mail, got " + test.menuItem("Fastmail").meta)
+                  check(test.menuItem("Fastmail").kbd !== "", "the menu shows the shortcut")
+                  test.press(test.menuItem("Fastmail"))
               } },
             // C2: its Inbox on screen with the window focused clears the count, and keeps it cleared.
             { what: "looking at Fastmail's Inbox clears its count",
@@ -270,10 +267,12 @@ Item {
                   check(test.window.activeFocusItem.text === "Inbox", "the current mailbox has the focus, got " + test.window.activeFocusItem.text)
                   test.keys(Qt.Key_Tab)
               } },
-            // The mailbox list is one Tab stop: Tab leaves it.
-            { what: "Tab leaves the mailbox list", until: () => !(test.window.activeFocusItem instanceof SidebarItem),
+            // The mailbox list is one Tab stop: Tab leaves it (for the foot's Settings row).
+            { what: "Tab leaves the mailbox list", until: () => !test.window.activeFocusItem?.tabStop,
               then: () => {
-                  check(test.control(shell, "Inbox").count === 0 && !test.mark("Fastmail").pill.visible, "no new mail: no number on the mark")
+                  check(test.window.activeFocusItem.objectName === "workspaceSettings", "Tab reaches the foot's Settings, got " + test.window.activeFocusItem)
+                  check(test.control(shell, "Inbox").count === 0 && shell.sidebarAccounts.find(a => a.name === "Fastmail").new === 0
+                      && workspace.rail.mailCount === 0, "no new mail: no number")
                   shell.countUnread = true
               } },
             // Settings › Appearance › Sidebar counts: the unread threads show while the Inbox is on screen.
@@ -282,7 +281,7 @@ Item {
                   test.unreadBefore = test.fastmail.unread
                   check(shell.Window.active && shell.scope === test.fastmail.id, "Fastmail's Inbox is on screen")
                   check(test.control(shell, "Inbox").count === test.unreadBefore, "the Inbox shows its unread threads")
-                  check(test.mark("Fastmail").pill.text === String(test.unreadBefore) && test.mark("Fastmail").text === "Fastmail · " + test.unreadBefore + " unread", "the mark has its number, got " + test.mark("Fastmail").text)
+                  check(shell.sidebarAccounts.find(a => a.name === "Fastmail").unread === test.unreadBefore, "the account has its unread count")
                   check(workspace.rail.mailCount === shell.unreadTotal, "the Mail button shows every unread thread")
                   check(shell.newTotal === 0, "the new mail does not change")
                   const rows = Array.from({ length: test.list.listView.count }, (_, i) => test.list.listView.itemAtIndex(i))
@@ -296,7 +295,8 @@ Item {
                   check(workspace.rail.mailCount === shell.unreadTotal, "the Mail button follows")
                   shell.countUnread = false
               } },
-            { what: "New mail again", until: () => test.control(shell, "Inbox").count === 0 && !test.mark("Fastmail").pill.visible && workspace.rail.mailCount === 0 },
+            { what: "New mail again", until: () => test.control(shell, "Inbox").count === 0
+                  && shell.sidebarAccounts.find(a => a.name === "Fastmail").new === 0 && workspace.rail.mailCount === 0 },
         ]
     }
 }

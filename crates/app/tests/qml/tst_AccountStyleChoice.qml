@@ -7,8 +7,8 @@ import "../../../ui/tests/support"
 // Run by crates/app/tests/qml.rs. Settings › Appearance › Account in the list: four cards (Bar, Dot,
 // Icon, Avatar), two per row, with a preview each; a click chooses; one tab stop, the arrows choose; the chosen card has the fg edge
 // and its check; the previews show the person's accounts (their colors and icons) with three or
-// more, else the samples; Comfortable makes the rows taller and keeps the Dot style's dot by the
-// time; one card per row when the room is short.
+// more, else the samples; Comfortable (the default) makes the rows taller and keeps the Dot style's
+// dot by the time; Compact makes them shorter; one card per row when the room is short.
 Item {
     id: test
     readonly property bool busy: driver.busy
@@ -29,6 +29,7 @@ Item {
         return out
     }
     property real compactHeight: 0
+    property real comfortHeight: 0
 
     property var chosen: []
     Column {
@@ -73,11 +74,19 @@ Item {
                   test.key(Qt.Key_Up)
                   check(choice.value === "bar", "Up stops at the first")
                   const dot = choice.cards.itemAt(1)
+                  check(choice.density === "comfortable" && choice.comfortable, "Comfortable is the default density")
+                  check(named(dot, "previewTimeDot").length === 3, "Comfortable: the dot by the time")
+                  test.comfortHeight = dot.height
+                  choice.density = "compact"
+              } },
+            { what: "Compact: shorter rows, the dot still by the time", until: () => choice.cards.itemAt(1).height < test.comfortHeight,
+              then: () => {
+                  const dot = choice.cards.itemAt(1)
                   check(named(dot, "previewTimeDot").length === 3, "Compact: the dot by the time")
                   test.compactHeight = dot.height
                   choice.density = "comfortable"
               } },
-            { what: "Comfortable: taller rows, the dot still by the time", until: () => choice.cards.itemAt(1).height > test.compactHeight,
+            { what: "Comfortable: taller rows again, the dot still by the time", until: () => choice.cards.itemAt(1).height > test.compactHeight,
               then: () => {
                   const dot = choice.cards.itemAt(1)
                   check(named(dot, "previewTimeDot").length === 3, "Comfortable: the dot by the time")

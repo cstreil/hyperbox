@@ -15,7 +15,8 @@ T.Button {
     property bool countUnread: false
     // The Outbox has a message that was not sent: the count is `danger`.
     property bool countDanger: false
-    // The mailbox on screen (aria-current="page"): fill, fg, weight 600.
+    // The mailbox on screen (aria-current="page"): fill, fg, weight 600; on the standalone
+    // panel weight 500, with its icon in the accent color.
     property bool current: false
     // The account you are in: fg and weight 600, no fill.
     property bool scope: false
@@ -47,6 +48,11 @@ T.Button {
     property string forceState: ""
     // On the panel island (sidebar.md direction B): the island's surface fills, not the chrome's.
     property bool onIsland: false
+    // The sidebar stands alone beside the sheet (no app rail): quiet names, the current row at
+    // weight 500 with an accent icon, and the mockup's 8 px row padding.
+    property bool standalone: false
+    // False for the standalone panel's folders: the indent places them, with no icon column.
+    property bool iconShown: true
 
     // The tooltip has the exact number when the row shows a short one.
     readonly property string exactCount: count < 1000 || health !== "" ? ""
@@ -54,12 +60,15 @@ T.Button {
     readonly property bool showHover: hovered || forceState === "hover"
     readonly property bool showActive: down || forceState === "active"
     readonly property bool strong: current || scope
-    readonly property color foreground: dropTarget ? Theme.accentOnSoft : strong || showHover ? Theme.fg : Theme.fgMuted
+    readonly property color foreground: dropTarget ? Theme.accentOnSoft
+        : standalone ? (strong || unread || showHover ? Theme.fg : Theme.fgMuted)
+        : (strong || showHover ? Theme.fg : Theme.fgMuted)
 
     implicitWidth: Math.round(Math.max(implicitBackgroundWidth + leftInset + rightInset, implicitContentWidth + leftPadding + rightPadding))
     implicitHeight: Math.round(Math.max(implicitBackgroundHeight + topInset + bottomInset, implicitContentHeight + topPadding + bottomPadding))
     // .hb-folders__item: height 30, padding 0 10px, gap 10px; .hb-side__item--d1/d2: 30/50 px.
-    leftPadding: [10, 30, 50][Math.min(depth, 2)]
+    // Standalone: padding 0 8px, the mockup's .row.
+    leftPadding: (standalone ? [8, 24, 40] : [10, 30, 50])[Math.min(depth, 2)]
     rightPadding: 10
     topPadding: 0
     bottomPadding: 0
@@ -77,6 +86,7 @@ T.Button {
         spacing: control.spacing
         // .hb-side__mark: 15 px wide, the mark centered.
         Item {
+            visible: control.iconShown
             implicitWidth: 15
             implicitHeight: 15
             Icon {
@@ -84,7 +94,7 @@ T.Button {
                 anchors.centerIn: parent
                 name: control.icon.name
                 size: 15
-                color: control.foreground
+                color: control.standalone && control.strong && control.tone === 0 ? Theme.accent : control.foreground
             }
             AccountMark {
                 visible: control.tone > 0
@@ -96,7 +106,8 @@ T.Button {
             Layout.fillWidth: true
             Layout.minimumWidth: 0
             style: Theme.text.control
-            font.weight: control.strong || control.unread ? 600 : 400
+            font.weight: control.standalone ? (control.strong ? 500 : control.unread ? 600 : 400)
+                : control.strong || control.unread ? 600 : 400
             color: control.unread && !control.dropTarget ? Theme.fg : control.foreground
             elide: Text.ElideRight
             text: control.text
@@ -105,7 +116,7 @@ T.Button {
         RollingNumber {
             visible: control.count > 0 && control.health === ""
             style: Theme.text.caption
-            color: control.countDanger ? Theme.danger : Theme.fgSubtle
+            color: control.countDanger ? Theme.danger : control.standalone && control.current ? Theme.fg : Theme.fgSubtle
             value: control.count
         }
         // .hb-side__health: a 14 px icon.

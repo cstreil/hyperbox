@@ -43,7 +43,8 @@ Item {
         return ids.map(id => shell.threads.rowOf(id)).sort((a, b) => a - b).join(",")
     }
     // A point in the view: on the row's checkbox, or in the middle of the row.
-    function onBox(index) { const r = row(index); return r.mapToItem(view, r.leftInset + 10 + 7, r.height / 2) }
+    // The 14 px lead column starts at the 8 px inset (ThreadRowLayout.leadWidth).
+    function onBox(index) { const r = row(index); return r.mapToItem(view, r.leftInset + 7, r.height / 2) }
     function onBody(index) { const r = row(index); return r.mapToItem(view, r.width / 2, r.height / 2) }
     function press(p) {
         input.mouseMove(view, p.x, p.y, -1, Qt.NoButton, Qt.NoModifier)
@@ -84,7 +85,7 @@ Item {
               } },
             { what: "a drag from a checked box unchecks", until: () => shell.threads.checkedCount === 0,
               then: () => {
-                  const a = onBody(5), b = onBody(8)
+                  const a = onBody(1), b = onBody(3)
                   press(a)
                   drag(a, b)
                   release(b)
@@ -99,13 +100,13 @@ Item {
             { what: "a click on a box still toggles", until: () => shell.threads.checkedCount === 1,
               then: () => {
                   check(checkedRows() === "3", "row 3 is checked: " + checkedRows())
-                  const r = row(6)
+                  const r = row(2)
                   const a = r.mapToItem(view, r.leftInset + 2, r.height / 2)
                   input.mouseClick(view, a.x, a.y, Qt.LeftButton, Qt.NoModifier, -1)
               } },
             { what: "a click in the checkbox area beside the box toggles", until: () => shell.threads.checkedCount === 2,
               then: () => {
-                  check(checkedRows() === "3,6", "rows 3 and 6 are checked: " + checkedRows())
+                  check(checkedRows() === "2,3", "rows 2 and 3 are checked: " + checkedRows())
                   shell.threads.clearChecked()
                   topBefore = view.contentY
                   const a = onBox(0), b = Qt.point(a.x, view.height - 4)
@@ -114,10 +115,10 @@ Item {
               } },
             { what: "holding at the bottom edge scrolls", until: () => view.contentY > topBefore + 200,
               then: () => {
-                  const n = shell.threads.checkedCount
                   const last = view.indexAt(view.width / 2, view.contentY + view.height - 4)
-                  check(n > 8 && checkedRows().startsWith("0,1,2"), "the rows from the start to the pointer: " + n)
-                  check(last < 0 || n >= last, "the rows under the pointer are checked: " + n + " of " + last)
+                  const expected = Array.from({ length: last + 1 }, (_, i) => i).join(",")
+                  check(last >= 0 && checkedRows() === expected, "the rows from the start to the pointer are checked: "
+                        + checkedRows() + " of " + expected)
                   release(Qt.point(onBox(0).x, view.height - 4))
               } },
             { what: "the scroll stops at release", until: () => true,

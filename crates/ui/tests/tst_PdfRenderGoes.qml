@@ -3,15 +3,14 @@ import QtQuick
 import Hyperbox.Ui
 import "support"
 
-// A PDF tile that goes at once must not crash the app. Qt PDF's PdfPageImage hands its document's
-// file and QPdfDocument to the image reader thread; a tile that went right after it showed (a
-// list that changes rows) freed both, and as the last document also stopped PDFium, while the
-// reader thread still read them (a crash at the first PDF opened, on macOS). Each round makes a
-// tile, with no other PDF document open, gives every other one its thumbnail in the same step,
-// and destroys it 0 to 3 ms later; MALLOC_PERTURB_ fills freed memory, so a read after the free
-// crashes. The race does not hit every run: the last checks fail on any tile that holds a
-// PdfPageImage, and on a tile that shows no page from its file (an attached message's files
-// have no cached thumbnail).
+// A PDF on a message is a plain file row: it makes no PdfPageImage and opens no PDFium document,
+// so creating and destroying such rows at once never leaves a PDF image behind or crashes the
+// app. Qt PDF's PdfPageImage hands its document's file and QPdfDocument to the image reader
+// thread; a tile that went right after it showed freed both while the reader thread read them
+// (a crash at the first PDF opened, on macOS). Each round makes a row, gives every other one a
+// thumbnail source in the same step, and destroys it 0 to 3 ms later; MALLOC_PERTURB_ fills freed
+// memory, so a read after the free crashes. The last checks fail on any row that holds a
+// PdfPageImage or shows a thumbnail.
 Item {
     id: test
     readonly property bool busy: driver.busy
@@ -60,13 +59,20 @@ Item {
     StepDriver {
         id: driver
         steps: [
-            { what: "the cached thumbnail shows", until: () => cached.thumbnailShown, then: () => churn.start() },
+            { what: "the cached row has no page", until: () => cached.height > 0, then: () => {
+                  test.check(cached.plainFile && !cached.thumbnailShown, "a PDF row shows no thumbnail")
+                  test.check(!test.holdsPdfPageImage(cached), "the row holds no PdfPageImage")
+                  churn.start()
+              } },
             { what: "every round ended", timeout: 30000, until: () => churn.done },
-            // The reader thread finishes the jobs it had started.
+            // The reader thread finishes any jobs it had started.
             { what: "the jobs after the last round", until: () => driver.waited >= 1000,
               then: () => test.bare = tileComponent.createObject(test, { source: test.page, y: 200 }) },
-            { what: "a PDF with no cached thumbnail shows its page from the file", until: () => test.bare.thumbnailShown,
-              then: () => test.check(!test.holdsPdfPageImage(test.bare), "the tile holds no PdfPageImage") },
+            { what: "a PDF row never holds a page image", until: () => test.bare.height > 0,
+              then: () => {
+                  test.check(!test.bare.thumbnailShown, "no thumbnail on a plain file row")
+                  test.check(!test.holdsPdfPageImage(test.bare), "the row holds no PdfPageImage")
+              } },
         ]
     }
 }

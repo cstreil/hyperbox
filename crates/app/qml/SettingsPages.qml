@@ -1027,9 +1027,9 @@ Item {
                             id: accountStyleControl
                             Layout.fillWidth: true
                             Layout.topMargin: 6
-                            value: root.appearance.accountStyle ?? "bar"
+                            value: root.appearance.accountStyle ?? "dot"
                             accounts: root.accounts
-                            density: root.appearance.density ?? "compact"
+                            density: root.appearance.density ?? "comfortable"
                             onActivated: v => root.appearance.accountStyle = v
                         }
                     ]

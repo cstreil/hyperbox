@@ -54,8 +54,8 @@ Item {
             { until: () => driver.waited >= 350, then: () => {
                 check(stack.failedBodies[test.messageId] === "failed", "a metadata refresh does not retry a failed download")
                 const button = retry()
-                check(button && button.mapToItem(card(), button.width, 0).x <= card().width - 17,
-                      "Retry is inset inside the card")
+                check(button && button.mapToItem(card(), button.width, 0).x <= card().width + 0.5,
+                      "Retry ends inside the message column")
                 if (button) events.mouseClick(button, button.width / 2, button.height / 2, Qt.LeftButton, Qt.NoModifier, -1)
             }},
             { until: () => stack.messages.length && !stack.byId[test.messageId]?.loading && !retry(), then: () => {

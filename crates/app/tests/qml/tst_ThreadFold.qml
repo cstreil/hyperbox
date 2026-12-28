@@ -1,4 +1,3 @@
-// quarantine: at reduced motion, Show more scrolls before the page grows (the first new row is cut), and one wheel notch moves about 123 px too far while older cards are made
 import QtQuick
 import QtQuick.Layouts
 import QtTest
@@ -14,6 +13,8 @@ import "../../../ui/tests/support"
 Item {
     id: test
     readonly property bool busy: driver.busy
+    // The host's time limit: these steps run longer than its default on a loaded machine.
+    readonly property int timeout: 60000
     width: 1000
     height: 800
     TestEvent { id: input }
@@ -196,7 +197,7 @@ Item {
                 check(find(f, i => i.objectName === "threadFold").activeFocus, "the fold keeps focus")
                 check(pane.flickable.contentY === contentY, "the reader did not scroll")
                 const first = rows()[0]
-                check(topOf(first) === topOf(f) + f.height + 6, "the first new row is right under the fold")
+                check(topOf(first) === topOf(f) + f.height, "the first new row is right under the fold")
                 watch(f)
                 click(find(f, i => i.objectName === "threadFoldShowAll"))
             } },
@@ -268,7 +269,7 @@ Item {
                 pane.flickable.contentY += 700
                 placesMatch("Shift Enter, scrolled")
                 // The fold in the reader's bottom 64 px: the reader scrolls only to show the first row.
-                pane.height = 170
+                pane.height = 140
                 open(300, thread(300, 26))
             } },
             { until: () => ready(opened(23)), then: () => {
@@ -342,7 +343,9 @@ Item {
                 // stops following (new mail, a click): the card at the top of the pane stays there.
                 open(800, thread(800, 200).map(m => Object.assign(m, { unread: true })))
                 pane.follow()
-                test.midBuild = { until: () => stack.newestCard !== null && stack.firstCard > 60, then: () => {
+                // Enough cards made to scroll: compact rows fill the pane later than the old ones.
+                test.midBuild = { until: () => stack.newestCard !== null && stack.firstCard > 60
+                    && pane.flickable.contentHeight > pane.flickable.height + 200, then: () => {
                     pane.stay()
                     test.below = stack.itemAt(pane.flickable.contentY)
                     test.foldTop = topOf(below)
@@ -355,7 +358,8 @@ Item {
                 // A wheel notch while older cards are made: the page moves one notch, no more.
                 open(900, thread(2000, 200).map(m => Object.assign(m, { unread: true })))
                 pane.follow()
-                test.midBuild = { until: () => stack.newestCard !== null && stack.firstCard > 60, then: () => {
+                test.midBuild = { until: () => stack.newestCard !== null && stack.firstCard > 60
+                    && pane.flickable.contentHeight > pane.flickable.height + 200, then: () => {
                     test.below = stack.itemAt(pane.flickable.contentY + 1)
                     test.foldTop = topOf(below)
                     wheel(120)

@@ -53,7 +53,6 @@ Item {
     function compare() {
         const skeleton = find(waiting, c => c instanceof ThreadRowSkeleton)
         const placeholders = skeleton.children.filter(c => c instanceof ThreadRowLayout)
-        const comfortable = density === "comfortable"
         for (let i = 0; i < 3; i++) {
             const a = placeholders[i], b = filled.listView.itemAtIndex(i)
             check(a.width === b.width && a.height === b.height, "row " + i + " dimensions")
@@ -61,16 +60,7 @@ Item {
             check(y === realY, "row " + i + " starts at " + y + " vs " + realY)
             compareCell(a.senderItems[0].children[0], b.senderItems[0], a, b, "sender")
             compareCell(a.subjectItems[0].children[0], b.subjectItems[2], a, b, "subject")
-            compareCell(a.metaItems[1].children[0], Array.from(b.metaItems).find(c => c instanceof MailTimestamp), a, b, "time")
-            const size = comfortable ? 32 : 20
-            const circle = find(a, c => c.visible && c.width === size && c.radius === size / 2)
-            const avatar = find(b, c => c instanceof Avatar && c.visible)
-            check(!!circle && !!avatar && avatar.size === size, "avatar density")
-            if (circle && avatar) {
-                check(circle.mapToItem(a, 0, 0).x === avatar.mapToItem(b, 0, 0).x &&
-                      circle.mapToItem(a, 0, 0).y === avatar.mapToItem(b, 0, 0).y &&
-                      circle.width === avatar.width && circle.height === avatar.height, "avatar bounds")
-            }
+            compareCell(a.timeItems[0].children[0], Array.from(b.timeItems).find(c => c instanceof MailTimestamp), a, b, "time")
         }
     }
     // The old limit was for the whole test, not for each step.

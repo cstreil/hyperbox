@@ -164,7 +164,7 @@ Item {
             } },
             { what: "Shift R runs Reply all", until: () => shell.compose.replyState?.kind === "replyAll",
               then: () => { shell.compose.closeReply(); view.forceActiveFocus() } },
-            { what: "toolbar Move", until: () => !actions.menu.visible, then: () => click(button(shell.readerPane.toolbar, "Move")) },
+            { what: "toolbar Move", until: () => !actions.menu.visible, then: () => click(button(shell.readerPane.toolbar, "Move to folder")) },
             { what: "picker", until: () => actions.picker.visible && actions.picker.items.length, then: () => {
                 check(actions.picker.items.some(f => f.current), "checks source folder")
                 key(Qt.Key_Escape)

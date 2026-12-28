@@ -4,8 +4,8 @@ import QtQuick.Templates as T
 import Hyperbox.Ui
 
 // The fold in a long thread (Hyperbox UI ThreadFold README): a run of read
-// messages between the messages that always show. It has no card surface: a dashed line on the
-// avatar axis joins the card above to the card below, through the 6 px gaps.
+// messages between the messages that always show. It is one quiet 40 px row on the page, like a
+// collapsed message, with 1 px lines above and below.
 //     ThreadFold { Layout.fillWidth: true; count: 21; senders: ["Omar Farouk", "Sara Nabil", "You"] }
 // A click, Enter or Space shows the next step (10, or all when 12 or fewer are folded); Shift Enter
 // or "Show all" shows every one. The reader moves the rows in; the fold only says what it holds.
@@ -58,26 +58,20 @@ Item {
     readonly property string actionText: partial ? qsTr("Show %1 more").arg(step) : qsTr("Show %1").arg(countText)
 
     implicitWidth: row.implicitWidth
-    // .hb-fold: min-height 40px (touch 48px).
+    // .hb-fold: min-height 40px (touch 48px), as a collapsed message.
     implicitHeight: Math.max(touch ? 48 : 40, row.implicitHeight)
 
-    // .hb-fold__axis: 1 px at 33 px, 6 px into the gaps above and below, 3 px on and 3 px off
-    // in control-off, over the fold's fill. Rectangles, not a Shape: cheap in a moving list.
-    Item {
-        id: axis
-        anchors { left: parent.left; leftMargin: 33; top: parent.top; topMargin: -6; bottom: parent.bottom; bottomMargin: -6 }
-        width: 1
-        z: 1
-        Repeater {
-            model: Math.ceil(axis.height / 6)
-            Rectangle {
-                required property int index
-                y: index * 6
-                width: 1
-                height: Math.min(3, axis.height - y)
-                color: Theme.controlOff
-            }
-        }
+    // The 1 px lines above and below the row, as between collapsed messages. The bottom line sits
+    // just past the row, so two rows that touch share one line.
+    Rectangle {
+        anchors { left: parent.left; right: parent.right; top: parent.top }
+        height: 1
+        color: Theme.line
+    }
+    Rectangle {
+        anchors { left: parent.left; right: parent.right; top: parent.bottom }
+        height: 1
+        color: Theme.line
     }
 
     RowLayout {
@@ -96,14 +90,12 @@ Item {
             readonly property bool showHover: hovered || root.forceState === "hover"
             readonly property bool showActive: down || root.forceState === "active"
             readonly property bool showFocus: visualFocus || root.forceState === "focus"
-            readonly property color fill: showActive ? Theme.surfacePressed : showHover ? Theme.surfaceHover : "transparent"
-            // The avatar rings follow the fill; at rest they are the reader's ground.
-            readonly property color ground: showActive ? Theme.surfacePressed : showHover ? Theme.surfaceHover : Theme.pageGround
+            readonly property color ink: showHover || showActive || showFocus ? Theme.fg : Theme.fgMuted
+            readonly property color quietInk: showHover || showActive || showFocus ? Theme.fg : Theme.fgSubtle
 
-            // .hb-fold__main: padding 0 12px 0 60px; with no "Show all", the chevron centers where the
-            // card chevrons do, 32 px from the card edge (padding-right 25px).
-            leftPadding: 60
-            rightPadding: root.partial ? 12 : 25
+            // The row starts and ends with the page column, as a collapsed message does.
+            leftPadding: root.touch ? 12 : 0
+            rightPadding: root.touch ? 12 : 0
             implicitWidth: implicitContentWidth + leftPadding + rightPadding
             implicitHeight: Math.max(root.touch ? 48 : 40, implicitContentHeight)
 
@@ -122,12 +114,11 @@ Item {
             }
 
             background: Rectangle {
-                radius: Theme.radiusLg
-                color: main.fill
-                StateFade on color { instant: () => main.showHover || main.showActive }
+                radius: Theme.radiusMd
+                color: "transparent"
                 FocusRing {
                     visible: main.showFocus
-                    radius: Theme.radiusLg
+                    radius: Theme.radiusMd
                 }
             }
 
@@ -150,8 +141,7 @@ Item {
                             Rectangle {
                                 anchors { fill: parent; margins: -2 }
                                 radius: width / 2
-                                color: main.ground
-                                StateFade on color { instant: () => main.showHover || main.showActive }
+                                color: Theme.pageGround
                             }
                             Avatar {
                                 anchors.fill: parent
@@ -162,39 +152,40 @@ Item {
                         }
                     }
                 }
-                // .hb-fold__count: fg, 13/18, 500, tabular figures.
+                // The count is the row's sender column: fg-muted, 13/18, 500, tabular figures.
                 Label {
                     style: root.countStyle
-                    color: Theme.fg
+                    color: main.ink
                     font.features: { "tnum": 1 }
                     text: root.countText
                 }
-                // .hb-fold__names: fg-muted 12/16; the names elide first.
+                // The names are its one line of text: fg-subtle 12/16; the names elide first.
                 Label {
                     visible: !root.touch
                     Layout.fillWidth: true
                     Layout.minimumWidth: 0
                     Layout.maximumWidth: Math.ceil(implicitWidth)
                     style: Theme.text.caption
-                    color: Theme.fgMuted
+                    color: main.quietInk
                     elide: Text.ElideRight
                     text: root.names(root.senders, true)
                 }
                 Item { Layout.fillWidth: true }
-                // .hb-fold__what: "Show 10 more" and a 14 px chevron, fg-muted, fg on hover and focus.
+                // The way in is at the end of the row, as the date is: "Show 10 more" and a 14 px
+                // chevron, fg-subtle, fg on hover and focus.
                 RowLayout {
                     id: what
                     spacing: 4
                     Label {
                         visible: root.partial
-                        style: Theme.text.labelSm
-                        color: main.showHover || main.showFocus ? Theme.fg : Theme.fgMuted
+                        style: Theme.text.caption
+                        color: main.quietInk
                         text: qsTr("Show %1\u00a0more").arg(root.step)
                     }
                     Icon {
                         name: "chevron-down"
                         size: 14
-                        color: main.showHover || main.showFocus ? Theme.fg : Theme.fgMuted
+                        color: main.showHover || main.showFocus ? Theme.fg : Theme.fgSubtle
                     }
                 }
             }

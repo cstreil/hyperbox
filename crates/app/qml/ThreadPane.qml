@@ -18,6 +18,22 @@ ReaderPane {
     property real threadId: -1
     property var thread: null
     property var messages: []
+    // A thread in its own window: the sidebar and list give no account context there, so the
+    // header keeps the account, and the window's own mailbox and folder say where it is.
+    property bool ownWindow: false
+    property string mailboxView: ""
+    property string folderView: ""
+    property bool searching: root.shell ? root.shell.query !== "" : false
+    // The folder the list shows, by the name the thread's folders use; empty in search results
+    // (the list then spans mailboxes) and for mailboxes that are no folder name.
+    readonly property string currentFolder: {
+        if (root.searching) return ""
+        const folder = root.ownWindow ? root.folderView : root.shell.folder
+        if (folder !== "") return folder
+        const mailbox = root.ownWindow ? root.mailboxView : root.shell.mailbox
+        if (mailbox === "inbox") return qsTr("Inbox")
+        return root.ownWindow ? "" : root.shell.mailboxTitle
+    }
     readonly property alias stack: stack
     // The skeleton or the "could not load" banner was on screen for this thread.
     readonly property alias loadSeen: loadStatus.seen
@@ -81,6 +97,8 @@ ReaderPane {
         account: root.thread ? root.thread.account.name : row?.account ?? ""
         address: root.thread ? root.thread.account.address : row?.address ?? ""
         folders: root.thread ? root.thread.folders : []
+        showAccount: root.ownWindow || (root.shell.scope < 0 && !root.shell.singleAccount)
+        currentFolder: root.currentFolder
         starred: root.messages.some(m => m.starred)
         noReply: root.thread?.noReply ?? false
         onReadingKey: event => root.flickable.readingKey(event)

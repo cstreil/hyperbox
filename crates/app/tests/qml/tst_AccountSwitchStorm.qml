@@ -53,8 +53,10 @@ Item {
                   check(shell.listPane.grouped, "the Unified Inbox keeps its groups")
                   shell.chooseAccount(0)
               } },
-            { what: "an ungrouped mailbox shows no group header", until: () => shell.scope >= 0 && view.count > 0,
-              then: () => check(!shell.listPane.grouped && headers() === 0, "no group header without grouping, got " + headers()) }
+            { what: "an account's mailbox is grouped by date by default", until: () => shell.scope >= 0 && view.count > 0 && shell.listPane.grouped,
+              then: () => shell.listOptions.setGroup("none") },
+            { what: "an ungrouped mailbox shows no group header", until: () => !shell.listPane.grouped && headers() === 0,
+              then: () => check(headers() === 0, "no group header without grouping, got " + headers()) }
         ])
     }
 }

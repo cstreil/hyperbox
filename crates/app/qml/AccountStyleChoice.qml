@@ -4,8 +4,8 @@ import Hyperbox.Ui
 
 // Settings › Appearance › Mail list › Account in the list (AccountMark README): four choice cards,
 // each with a small list in that style, so the person sees what they choose, in the list's density
-// (Comfortable: two lines and a larger avatar, as ThreadRow draws them). The preview's rows are the
-// person's first three accounts in their own colors and icons; with fewer, sample accounts fill in.
+// (Comfortable: two lines, as ThreadRow draws them). The preview's rows are the person's first
+// three accounts in their own colors and icons; with fewer, sample accounts fill in.
 // The list restyles at once.
 ChoiceCards {
     id: root
@@ -13,7 +13,7 @@ ChoiceCards {
     // [{ tone, iconPath, letter, avatar }], the person's accounts in sidebar order.
     property var accounts: []
     // compact | comfortable: the list's density (the Appearance setting).
-    property string density: "compact"
+    property string density: "comfortable"
     readonly property bool comfortable: density === "comfortable"
 
     label: qsTr("Account in the list")
@@ -59,6 +59,8 @@ ChoiceCards {
                         id: previewRow
                         required property var modelData
                         required property int index
+                        // The account mark shows in the meta cell for every style but Bar.
+                        readonly property bool metaShown: sample.choice !== "bar"
                         Layout.fillWidth: true
                         implicitHeight: root.comfortable ? 38 : 24
                         // Selected: the row's fill, 12 px in, as in the list.
@@ -78,90 +80,123 @@ ChoiceCards {
                         }
                         RowLayout {
                             anchors { fill: parent; leftMargin: 14; rightMargin: 12 }
-                            spacing: 6
+                            spacing: 2
+                            // The lead column: the unread dot, as ThreadRowLayout's lead cell.
                             Item {
-                                implicitWidth: 8
-                                implicitHeight: 8
+                                Layout.preferredWidth: 14
+                                Layout.minimumWidth: 14
+                                Layout.maximumWidth: 14
+                                Layout.fillHeight: true
                                 Rectangle {
                                     visible: previewRow.modelData.unread
                                     anchors.centerIn: parent
-                                    width: 6
-                                    height: 6
-                                    radius: 3
+                                    width: 8
+                                    height: 8
+                                    radius: 4
                                     color: Theme.accentSolid
                                 }
                             }
-                            Avatar {
-                                name: previewRow.modelData.name
-                                size: root.comfortable ? 24 : 16
-                            }
-                            ColumnLayout {
+                            // The cells of ThreadRowLayout: sender, line and tail (time and meta).
+                            GridLayout {
                                 Layout.fillWidth: true
-                                spacing: 5
+                                columns: root.comfortable ? 2 : 3
+                                columnSpacing: root.comfortable ? 12 : 8
+                                rowSpacing: 1
                                 RowLayout {
-                                    Layout.fillWidth: true
-                                    spacing: 6
+                                    Layout.row: 0
+                                    Layout.column: 0
+                                    Layout.fillWidth: root.comfortable
+                                    Layout.preferredWidth: root.comfortable ? -1 : 112
+                                    Layout.minimumWidth: root.comfortable ? 0 : 112
+                                    Layout.maximumWidth: root.comfortable ? Number.POSITIVE_INFINITY : 112
+                                    spacing: 0
                                     Label {
-                                        Layout.maximumWidth: 90
-                                        Layout.fillWidth: root.comfortable
+                                        Layout.fillWidth: true
+                                        Layout.minimumWidth: 0
+                                        Layout.maximumWidth: Math.ceil(implicitWidth)
                                         style: Theme.text.caption
                                         font.weight: previewRow.modelData.unread ? 600 : 400
                                         color: previewRow.modelData.unread ? Theme.fg : Theme.fgMuted
                                         elide: Text.ElideRight
                                         text: previewRow.modelData.name
                                     }
-                                    // The subject, as a placeholder line; Comfortable has it on its own line.
+                                    Item { Layout.fillWidth: true }
+                                }
+                                // The subject and snippet line, as ThreadRowLayout's line cell.
+                                RowLayout {
+                                    Layout.row: root.comfortable ? 1 : 0
+                                    Layout.column: root.comfortable ? 0 : 1
+                                    Layout.fillWidth: true
+                                    Layout.minimumWidth: 0
+                                    spacing: 0
                                     Rectangle {
-                                        visible: !root.comfortable
                                         Layout.fillWidth: true
                                         Layout.minimumWidth: 8
                                         implicitHeight: 6
                                         radius: 3
                                         color: previewRow.index === 0 ? Theme.surfacePressed : Theme.surfaceSelected
                                     }
-                                    Item {
-                                        visible: root.comfortable
-                                        Layout.fillWidth: true
-                                    }
-                                    AccountMark {
-                                        objectName: "previewTimeDot"
-                                        visible: sample.choice === "dot"
-                                        tone: previewRow.modelData.tone
-                                        dotSize: 6
-                                    }
-                                    AccountMark {
-                                        visible: sample.choice === "icon"
-                                        tone: previewRow.modelData.tone
-                                        glyph: true
-                                        iconPath: previewRow.modelData.iconPath ?? ""
-                                        letter: previewRow.modelData.letter ?? ""
-                                        size: 13
-                                    }
-                                    AccountMark {
-                                        objectName: "previewTimeAvatar"
-                                        visible: sample.choice === "avatar"
-                                        tone: previewRow.modelData.tone
-                                        glyph: true
-                                        iconPath: previewRow.modelData.iconPath ?? ""
-                                        letter: previewRow.modelData.letter ?? ""
-                                        avatar: previewRow.modelData.avatar ?? ""
-                                        size: 15
-                                    }
-                                    Label {
-                                        Layout.minimumWidth: 30
-                                        horizontalAlignment: Text.AlignRight
-                                        style: Theme.text.caption
-                                        color: Theme.fgSubtle
-                                        font.features: { "tnum": 1 }
-                                        text: previewRow.modelData.time
-                                    }
                                 }
-                                Rectangle {
-                                    visible: root.comfortable
-                                    Layout.preferredWidth: parent.width * 0.75
-                                    implicitHeight: 6
-                                    radius: 3
-                                    color: previewRow.index === 0 ? Theme.surfacePressed : Theme.surfaceSelected
+                                // Comfortable: time over meta in the right column. Compact: meta then time.
+                                GridLayout {
+                                    Layout.row: 0
+                                    Layout.column: root.comfortable ? 1 : 2
+                                    Layout.rowSpan: root.comfortable ? 2 : 1
+                                    Layout.fillHeight: root.comfortable
+                                    columns: root.comfortable ? 1 : 2
+                                    columnSpacing: 8
+                                    rowSpacing: 1
+                                    RowLayout {
+                                        visible: previewRow.metaShown
+                                        Layout.row: root.comfortable ? 1 : 0
+                                        Layout.column: 0
+                                        Layout.preferredHeight: Theme.text.caption.lineHeight
+                                        Layout.minimumHeight: Theme.text.caption.lineHeight
+                                        Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
+                                        Layout.minimumWidth: implicitWidth
+                                        spacing: 8
+                                        AccountMark {
+                                            objectName: "previewTimeDot"
+                                            visible: sample.choice === "dot"
+                                            tone: previewRow.modelData.tone
+                                            dotSize: 6
+                                        }
+                                        AccountMark {
+                                            visible: sample.choice === "icon"
+                                            tone: previewRow.modelData.tone
+                                            glyph: true
+                                            iconPath: previewRow.modelData.iconPath ?? ""
+                                            letter: previewRow.modelData.letter ?? ""
+                                            size: 13
+                                        }
+                                        AccountMark {
+                                            objectName: "previewTimeAvatar"
+                                            visible: sample.choice === "avatar"
+                                            tone: previewRow.modelData.tone
+                                            glyph: true
+                                            iconPath: previewRow.modelData.iconPath ?? ""
+                                            letter: previewRow.modelData.letter ?? ""
+                                            avatar: previewRow.modelData.avatar ?? ""
+                                            size: 15
+                                        }
+                                    }
+                                    RowLayout {
+                                        Layout.row: 0
+                                        Layout.column: root.comfortable ? 0 : (previewRow.metaShown ? 1 : 0)
+                                        Layout.preferredHeight: Theme.text.caption.lineHeight
+                                        Layout.minimumHeight: Theme.text.caption.lineHeight
+                                        Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
+                                        Layout.minimumWidth: implicitWidth
+                                        spacing: 8
+                                        Label {
+                                            Layout.minimumWidth: 30
+                                            horizontalAlignment: Text.AlignRight
+                                            style: Theme.text.caption
+                                            color: Theme.fgSubtle
+                                            font.features: { "tnum": 1 }
+                                            text: previewRow.modelData.time
+                                        }
+                                    }
                                 }
                             }
                         }

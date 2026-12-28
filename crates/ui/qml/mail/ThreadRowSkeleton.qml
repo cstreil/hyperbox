@@ -9,7 +9,7 @@ ColumnLayout {
     id: root
 
     property int rows: 6
-    property string density: "compact"
+    property string density: "comfortable"
     property bool wide: false
     readonly property int rowHeight: density === "comfortable" ? Theme.rowComfortable : Theme.rowCompact
     // The wait before the rows show, in ms (Theme.timing.delaySkeleton).
@@ -67,12 +67,6 @@ ColumnLayout {
             Accessible.ignored: true
             opacity: root.moving ? 1 : 0.8
 
-            avatarComponent: Rectangle {
-                implicitWidth: skeletonRow.avatarSize
-                implicitHeight: skeletonRow.avatarSize
-                radius: width / 2
-                color: Theme.surfaceSelected
-            }
             senderItems: Bar {
                 Layout.fillWidth: true
                 Layout.minimumWidth: 0
@@ -83,14 +77,14 @@ ColumnLayout {
                 Layout.minimumWidth: 0
                 percent: skeletonRow.barWidths[1]
             }
+            // Rows always reserve space for the account mark, as a row with the dot style does.
             metaItems: [
-                // Compact rows always reserve space for the account mark.
-                Item { visible: !skeletonRow.comfortable; implicitWidth: 6 },
-                Bar {
-                    implicitWidth: skeletonRow.timeWidth
-                    implicitHeight: Theme.text.caption.lineHeight
-                }
+                Item { implicitWidth: 6; implicitHeight: 6 }
             ]
+            timeItems: Bar {
+                implicitWidth: skeletonRow.timeWidth
+                implicitHeight: Theme.text.caption.lineHeight
+            }
 
             // hb-pulse: 1 → 0.6 over duration-pulse, alternating, after the row's stagger.
             SequentialAnimation {

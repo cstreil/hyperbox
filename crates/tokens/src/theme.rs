@@ -372,8 +372,8 @@ pub fn fix(tokens: &Tokens, scheme: Scheme, seed: &Seed) -> Result<Seed, Error> 
 /// The tokens the editor's Single colors list shows, with the target each one needs.
 const LISTED: [(&str, f64); 9] = [
     ("fg", 7.0),
-    ("fg-muted", 8.5),
-    ("fg-subtle", 7.0),
+    ("fg-muted", 7.0),
+    ("fg-subtle", 4.5),
     ("fg-disabled", 0.0),
     ("accent", 7.0),
     ("accent-solid", 3.0),

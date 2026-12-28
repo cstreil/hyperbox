@@ -3,8 +3,9 @@ import QtQuick.Layouts
 import QtQuick.Templates as T
 import Hyperbox.Ui
 
-// The mail list column: a title, a search field, the rows, and a status
-// footer. ListPane { title: qsTr("Unified Inbox"); model: threads; footerStart: …; footerEnd: … }
+// The mail list column: a title row with the search, refresh and view options buttons (the search
+// field opens in the header), the rows, and a status footer.
+// ListPane { title: qsTr("Unified Inbox"); model: threads; footerStart: …; footerEnd: … }
 // Each model entry has the ThreadRow properties (from, subject, snippet, time, account, unread…).
 T.Control {
     id: root
@@ -70,8 +71,15 @@ T.Control {
     property string back: ""
     // Islands: a rounded island with no edge line; the gap to the reader divides them.
     property bool island: false
-    // The list's ground: the island color on islands (one color for every island).
-    readonly property color ground: island ? Theme.island : Theme.surface
+    // The list's ground: the island color on islands, the page's ground otherwise.
+    readonly property color ground: island ? Theme.island : Theme.pageGround
+    // Where a row's sender and subject start: ThreadRowLayout's leftPadding + leadWidth + leadGap
+    // (8 + 14 + 2). The title and the group headers line up with it.
+    readonly property int rowTextX: 24
+    // The rows' right padding: rightInset 8 + 12 (.mail padding 12px). The time column ends here.
+    readonly property int rowRightInset: 20
+    // .day: 12px/16px line over 10px top and 6px bottom padding.
+    readonly property int groupHeaderHeight: 32
     property string backIcon: "chevron-left"
     signal backClicked()
     property bool refreshAvailable: false
@@ -103,8 +111,6 @@ T.Control {
     // Rows that are not threads (Drafts, Outbox): no multi-select; a click or Enter activates the
     // row (`rowActivated`).
     property bool plainRows: false
-    // Optional resolver with accountId, email and a read-only photo source. Pooled rows release it.
-    property Component photoResolver
     property var model: null
     // The view keeps rows that left the model for reuse, and gives them to a new model with the old
     // one's roles: a discarded draft's row then showed as an Inbox thread that could not open. With
@@ -117,7 +123,7 @@ T.Control {
     property alias currentIndex: rows.currentIndex
     // compact | comfortable: the rows' density (the Appearance setting). A change keeps the
     // current row and the row at the top of the list.
-    property string density: "compact"
+    property string density: "comfortable"
     property bool dimReadThreads: true
     // How the rows show their account (ThreadRow `accountStyle`): bar | dot | icon. `markAccounts`:
     // the list holds more than one account and is not grouped by account, so rows show a mark.
@@ -133,14 +139,18 @@ T.Control {
     }
     // The rows' density. It follows `density` only after the top row is noted: a ListView keeps
     // its pixel offset, so taller rows would scroll other threads into view.
-    property string _rowDensity: "compact"
+    property string _rowDensity: "comfortable"
     onDensityChanged: {
         const top = topRow()
         _rowDensity = density
         rows.forceLayout()
         if (top >= 0) rows.positionViewAtIndex(top, ListView.Beginning)
     }
-    Component.onCompleted: _rowDensity = density
+    Component.onCompleted: {
+        _rowDensity = density
+        // After the shell's SearchAssistant has set its keyFilter.
+        Qt.callLater(root.wrapSearchKeys)
+    }
     // The first row in view; -1 when the list is empty.
     function topRow() {
         const y = rows.contentY + rows.topMargin
@@ -168,11 +178,15 @@ T.Control {
     // groups) and `tail`: what is in view, from the top of the rows' area.
     function places() {
         const parts = {}
-        const items = { title: titleLabel, count: countLabel, search, refresh: refreshButton, view: viewButton,
+        const items = { title: titleLabel, count: countLabel, search, searchButton, refresh: refreshButton, view: viewButton,
                         chips: chipRow, afterHead, footStart, footEnd }
+        const inPane = item => {
+            for (let p = item; p !== null && p !== root; p = p.parent) if (!p.visible) return false
+            return item.width > 0 && item.height > 0
+        }
         for (const name in items) {
             const item = items[name]
-            if (item.visible && item.width > 0 && item.height > 0) parts[name] = item.mapToItem(root, 0, 0, item.width, item.height)
+            if (inPane(item)) parts[name] = item.mapToItem(root, 0, 0, item.width, item.height)
         }
         // Its row is as wide as the pane; the name is not.
         if (eyebrowBox.visible && eyebrowBox.height > 0)
@@ -191,13 +205,58 @@ T.Control {
         // What ends the list: its words are in the middle of the line, a search's begin at its left.
         const end = rows.footerItem, endY = end ? end.y - rows.contentY : 0
         const tail = end && end.height > 0 && endY < rows.height ? [{ y: endY, height: end.height, centred: resultsFooter === null }] : []
-        return { width, height, top, rowsHeight: rows.height, footTop: footLine.mapToItem(root, 0, 0).y, parts, rows: shown, heads, tail, textX,
+        return { width, height, top, rowsHeight: rows.height, footTop: footRow.mapToItem(root, 0, 0).y, parts, rows: shown, heads, tail, textX,
                  kind: shown.length > 0 ? "rows" : skeleton.active ? "skeleton" : "middle" }
     }
     // The rows' ListView, for scrolling from outside: listView.positionViewAtIndex(i, ListView.Contain).
     readonly property alias listView: rows
     property alias search: search
-    property bool searchVisible: true
+    // The search field opens from the search button, the shortcut or a focus given from outside;
+    // it stays shown while a query is active, and closes on Escape or when an empty field loses
+    // focus.
+    property bool searchVisible: false
+    readonly property bool searchShown: searchVisible || search.hasQuery
+    function openSearch() {
+        searchVisible = true
+        search.input.forceActiveFocus()
+    }
+    function closeSearch() {
+        if (search.hasQuery) search.clearQuery()
+        searchVisible = false
+        if (search.input.activeFocus) {
+            search.input.focus = false
+            rows.forceActiveFocus()
+        }
+    }
+    // SearchField's keyFilter belongs to SearchAssistant (set when the shell is made). Wrapped here
+    // once that is done, so Escape closes the field after the search popover had its turn.
+    property var _searchKeys: null
+    function wrapSearchKeys() {
+        if (_searchKeys === search.keyFilter) return
+        const inner = search.keyFilter
+        _searchKeys = function(event) {
+            if (event.key === Qt.Key_Escape && (root.searchVisible || root.search.hasQuery)) {
+                if (inner && inner(event)) return true
+                root.closeSearch()
+                return false
+            }
+            return inner ? inner(event) : false
+        }
+        search.keyFilter = _searchKeys
+    }
+    Connections {
+        target: search
+        function onHasQueryChanged() {
+            if (!search.hasQuery && !search.input.activeFocus) root.searchVisible = false
+        }
+    }
+    Connections {
+        target: search.input
+        function onActiveFocusChanged() {
+            if (search.input.activeFocus) root.searchVisible = true
+            else if (!search.hasQuery) root.searchVisible = false
+        }
+    }
     property string footerStart
     // An icon before footerStart (`wifi-off` offline), and a tooltip on it.
     property string footerIcon
@@ -253,7 +312,7 @@ T.Control {
     property var groups: []
     function groupHeader(key) {
         const dates = {
-            today: qsTr("Today"), yesterday: qsTr("Yesterday"), week: qsTr("This week"),
+            today: qsTr("Today"), yesterday: qsTr("Yesterday"), week: qsTr("Earlier this week"),
             lastweek: qsTr("Last week"), earlier: qsTr("Earlier")
         }
         const group = root.groups.find(g => g.key === key)
@@ -336,13 +395,14 @@ T.Control {
     contentItem: ColumnLayout {
         spacing: 0
 
-        // .hb-listpane__head: padding 14px 12px 10px, gap 10px; wide: 10px 12px 10px 20px.
+        // .hb-listpane__head: padding 14px 12px 10px, gap 10px; the title aligns with the rows'
+        // text (rowTextX).
         ColumnLayout {
             Layout.fillWidth: true
             Layout.fillHeight: false
             Layout.topMargin: root.headTop
             Layout.bottomMargin: 10
-            Layout.leftMargin: root.wide ? 20 : 12
+            Layout.leftMargin: root.rowTextX
             Layout.rightMargin: 12
             spacing: 10
 
@@ -426,12 +486,23 @@ T.Control {
                     Item { Layout.fillWidth: true }
                     Item {
                         id: searchBeside
-                        visible: root.wide && root.searchVisible
+                        visible: root.wide && root.searchShown
                         Layout.fillWidth: true
                         Layout.minimumWidth: 160
                         Layout.preferredWidth: 360
                         Layout.maximumWidth: 360
                         implicitHeight: search.implicitHeight
+                    }
+                    // .hb-listpane__searchbtn: opens the search field in the header.
+                    IconButton {
+                        id: searchButton
+                        objectName: "searchMailButton"
+                        visible: !root.searchShown
+                        size: "sm"
+                        icon.name: "search"
+                        text: qsTr("Search mail")
+                        kbd: Keymap.hint("workspace.search")
+                        onClicked: root.openSearch()
                     }
                     IconButton {
                         id: refreshButton
@@ -522,7 +593,7 @@ T.Control {
             // a resize keeps its words and the focus.
             Item {
                 id: searchUnder
-                visible: !root.wide && root.searchVisible
+                visible: !root.wide && root.searchShown
                 Layout.fillWidth: true
                 implicitHeight: search.implicitHeight
                 SearchField {
@@ -582,8 +653,6 @@ T.Control {
             Layout.preferredHeight: implicitHeight
             spacing: 0
         }
-
-        Separator {}
 
         // .hb-listpane__rows: padding-top 6px, gap 1px.
         ListView {
@@ -726,11 +795,11 @@ T.Control {
                     // header pushes it up as it comes).
                     readonly property bool stuck: !server && !rows.atYBeginning && y <= rows.contentY + 0.5 && y > rows.contentY - height
                     width: rows.width
-                    height: !server || section === "server" ? 28 : 0
+                    height: !server || section === "server" ? root.groupHeaderHeight : 0
                     // In the list's top margin, the view puts its copy of the current header above
-                    // the first header, as if that one pushed it up, and its last pixels (a
-                    // descender, the stuck line) showed as a streak over the list's top. Opacity,
-                    // not visible: the view sets its copy's `visible` itself.
+                    // the first header, as if that one pushed it up, and its last pixels showed as a
+                    // streak over the list's top. Opacity, not visible: the view sets its copy's
+                    // `visible` itself.
                     opacity: y > rows.originY - height ? 1 : 0
                     clip: true
                     z: 2
@@ -738,47 +807,19 @@ T.Control {
                     Accessible.role: Accessible.StaticText
                     Accessible.name: server ? qsTr("On the server") : info.count === 1
                         ? qsTr("%1, 1 thread").arg(info.name) : qsTr("%1, %2 threads").arg(info.name).arg(info.count)
-                    Label {
-                        visible: sectionHead.server
-                        anchors { left: parent.left; leftMargin: 16; verticalCenter: parent.verticalCenter }
-                        style: Theme.text.labelSm
-                        color: Theme.fgMuted
-                        text: sectionHead.section === "server" ? qsTr("On the server") : ""
-                    }
-                    // .hb-group: 28 px, padding 10px 16px 0; the name (12/16, 600) and its count.
+                    // .day: 12/16, fg-subtle, aligned with the row text, padding 10px top 6px bottom;
+                    // no line, also when stuck.
                     Rectangle {
-                        visible: !sectionHead.server
                         anchors.fill: parent
                         color: root.ground
-                        RowLayout {
+                        Label {
                             anchors { left: parent.left; right: parent.right; top: parent.top }
-                            anchors { leftMargin: 16; rightMargin: 16; topMargin: 10 }
-                            spacing: 8
-                            Label {
-                                Layout.fillWidth: true
-                                Layout.maximumWidth: Math.ceil(implicitWidth)
-                                style: Theme.text.labelSm
-                                font.weight: 600
-                                color: Theme.fgMuted
-                                elide: Text.ElideRight
-                                text: sectionHead.info.name
-                            }
-                            Label {
-                                style: Theme.text.caption
-                                color: Theme.fgSubtle
-                                font.features: { "tnum": 1 }
-                                text: sectionHead.info.count.toLocaleString(Format.locale, "f", 0)
-                            }
-                            Item { Layout.fillWidth: true }
-                        }
-                        // While stuck: a 1 px line under it, in at once, out over duration-fast.
-                        Separator {
-                            anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
-                            opacity: sectionHead.stuck ? 1 : 0
-                            Behavior on opacity {
-                                id: lineFade
-                                NumberAnimation { duration: lineFade.targetValue > 0 ? 0 : Theme.duration.fast * Theme.motionScale }
-                            }
+                            anchors { leftMargin: root.rowTextX; rightMargin: 16; topMargin: 10 }
+                            style: Theme.text.caption
+                            color: Theme.fgSubtle
+                            elide: Text.ElideRight
+                            text: sectionHead.server
+                                ? (sectionHead.section === "server" ? qsTr("On the server") : "") : sectionHead.info.name
                         }
                     }
                 }
@@ -1041,16 +1082,6 @@ T.Control {
                     Qt.callLater(notePlace)
                 }
                 Component.onCompleted: Qt.callLater(notePlace)
-                photoSource: resolver.item?.source ?? ""
-                Loader {
-                    id: resolver
-                    active: !threadRow.pooled && !!root.photoResolver && !!threadRow.model.senderEmail
-                    sourceComponent: root.photoResolver
-                    onLoaded: {
-                        item.accountId = Qt.binding(() => threadRow.model.accountId ?? -1)
-                        item.email = Qt.binding(() => threadRow.model.senderEmail ?? "")
-                    }
-                }
                 multiselect: root.selecting
                 checked: root.selecting && (model.checked ?? false)
                 focused: (root.selecting && ListView.isCurrentItem)
@@ -1178,13 +1209,14 @@ T.Control {
             }
         }
 
-        Separator { id: footLine }
-
-        // .hb-listpane__foot: space-between, padding 8px 12px.
+        // .hb-listpane__foot: space-between, 8 px above and below; its text lines up with the rows'
+        // text at the left and the time column at the right.
         RowLayout {
+            id: footRow
             Layout.fillWidth: true
             Layout.fillHeight: false
-            Layout.margins: 12
+            Layout.leftMargin: root.rowTextX
+            Layout.rightMargin: root.rowRightInset
             Layout.topMargin: 8
             Layout.bottomMargin: 8
             spacing: 12

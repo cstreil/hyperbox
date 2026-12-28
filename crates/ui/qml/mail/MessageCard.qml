@@ -109,7 +109,7 @@ T.Control {
     property Item reply: null
     // The box is open here: the Reply button shows its active state.
     property bool replying: false
-    // Focus is in the box: the accent ring goes round the whole card.
+    // Focus is in the box: the accent ring goes round the reply field.
     property bool replyFocus: false
     readonly property bool hasReply: reply !== null
     function focusReplyButton() { actions.item?.replyButton.forceActiveFocus(Qt.OtherFocusReason) }
@@ -124,6 +124,8 @@ T.Control {
     readonly property bool opening: !collapsed || openness > 0 || headerOpenness > 0
     // Draws a state without input, for the gallery and the state matrix: hover | active.
     property string forceState: ""
+    // The message's own menu ("More actions") is open from this card: its header actions stay.
+    property bool menuOpen: false
 
     signal expandClicked()
     signal collapseClicked()
@@ -139,11 +141,9 @@ T.Control {
 
     // Children (including attachments) can handle a right click first. Left clicks go
     // straight to the expand button, text links and header controls.
-    MouseArea {
-        z: -0.5
-        anchors.fill: parent
+    TapHandler {
         acceptedButtons: Qt.RightButton
-        onClicked: event => root.contextRequested(root, event.x, event.y, false)
+        onTapped: eventPoint => root.contextRequested(root, eventPoint.position.x, eventPoint.position.y, false)
     }
     Keys.onPressed: event => {
         if (event.key === Qt.Key_Menu || (event.key === Qt.Key_F10 && event.modifiers === Qt.ShiftModifier)) {
@@ -167,10 +167,21 @@ T.Control {
 
     // The header stays mounted. Only the height below it changes. The body can report
     // a new measured height while it is opening, for example when an HTML page loads.
+    // The message sits on the page: no card padding. `inset` is the page's bleed into the reader's
+    // padding for plain text (MessageStack's page cache); the header is one 40 px row in both
+    // states (.past button height 40px).
     readonly property int inset: 18
-    readonly property int headerInset: 12
-    readonly property int bodyGap: 14
-    readonly property int bodyBottom: html && attachments.length === 0 && !hasReply ? 0 : 18
+    readonly property int headerInset: 0
+    readonly property int headerHeight: 40
+    // .past button: grid-template-columns: 104px 1fr auto; gap 12px.
+    readonly property int senderColumn: 104
+    readonly property int columnGap: 12
+    // .msg row bottom to .text: margin-top 18px.
+    readonly property int bodyGap: 18
+    // .hb-msg__reply: 18px under the body. The message has no bottom padding of its own: the
+    // stack's 22 px gaps and the reply bar's 12 px keep the space after it.
+    readonly property int replyGap: 18
+    readonly property int bodyBottom: 0
     property bool ready: false
     property real openness: 0
     // Drives the header handover (snippet -> recipients, actions, chevron). Starts immediately on
@@ -219,7 +230,7 @@ T.Control {
     function visibleSpaceCap() {
         if (!viewport || viewport.height <= 0) return Number.POSITIVE_INFINITY
         const topInViewport = mapToItem(viewport, 0, 0).y
-        const headerHeight = headerInset + header.implicitHeight
+        const headerHeight = root.headerHeight
         // Let the card's bottom edge travel 36 px past the viewport bottom before attaching any
         // off-screen remainder so the full animation curve plays in view.
         const remaining = viewport.height - (topInViewport + headerHeight) + 36
@@ -417,14 +428,23 @@ T.Control {
 
     readonly property bool showHover: collapsed && (compactHit.containsMouse || forceState === "hover")
     readonly property bool showActive: collapsed && (compactHit.pressed || forceState === "active")
+    // Keyboard focus anywhere inside the message.
+    readonly property bool focusWithin: {
+        let item = root.Window.activeFocusItem
+        while (item && item !== root) item = item.parent
+        return item === root
+    }
+    // The per-message actions show under the pointer, on keyboard focus inside the message and
+    // while their menu is open. They keep their place in the row when they appear.
+    readonly property bool showActions: !root.collapsed && (messageHover.hovered || root.focusWithin || root.menuOpen)
     padding: 0
     implicitWidth: implicitContentWidth
-    implicitHeight: Math.round(headerInset + header.implicitHeight + spaceBelowHeader + replySpace)
+    implicitHeight: Math.round(root.headerHeight + spaceBelowHeader + replySpace)
 
-    // .hb-msg__reply: 18px under the body, a 1px line, then the box to the card's bottom edge.
-    readonly property real replyTarget: hasReply ? 1 + replyColumn.implicitHeight : 0
+    // The reply field: 18px under the body, to the message's bottom edge.
+    readonly property real replyTarget: hasReply ? replyGap + replyColumn.implicitHeight : 0
     // The height when the running motions end, for a reader that scrolls in the same motion.
-    readonly property real finalHeight: Math.round(headerInset + header.implicitHeight + naturalSpace + replyTarget)
+    readonly property real finalHeight: Math.round(root.headerHeight + naturalSpace + replyTarget)
     property real replySpace: 0
     property real replyOpacity: 0
     readonly property bool replyInstant: Theme.motionScale === 0 || instantMotion
@@ -455,7 +475,7 @@ T.Control {
         }
         replySpace = replySpace
         // The box went to another card: only the space collapses here.
-        if (replyColumn.children.length < 2) replyOpacity = 0
+        if (replyColumn.children.length < 1) replyOpacity = 0
         if (replyInstant) {
             replyOpacity = 0
             replySpace = 0
@@ -503,22 +523,17 @@ T.Control {
     }
 
     // Sending: your own message's edge light, and the reply slot's fold into the send pill and
-    // back, where the layout changes at once and only the card's surface moves.
+    // back, where the layout changes at once and the box closes on the smooth spring.
 
     // Your own message on its way: SendEdge's mode ('' | sending | queued | still | failed |
     // sent). Its light is made from a change to a mode until it has gone, so a send that leaves
     // while the card shows plays its seal.
     property string edge: ""
     onEdgeChanged: if (edge !== "") edgeLight.active = true
-    // The card's surface moves on its own, over its Surface.
-    readonly property bool surfaceMoving: surfaceShell.active
-    // The box went into the send pill (a stage carries it): the slot goes at once, and the
-    // card's surface closes from the height it had on the smooth spring, behind content already
-    // at its end. Call it in the step that sets `reply` to null. `inFlow`: content sits below
-    // the card, so its height closes on the smooth spring instead and that content moves up with
-    // it.
+    // The box went into the send pill (a stage carries it): the slot goes at once. Call it in the
+    // step that sets `reply` to null. `inFlow`: content sits below the card, so its height closes
+    // on the smooth spring instead and that content moves up with it.
     function foldReply(inFlow) {
-        const from = surfaceShell.item?.running ? surfaceShell.item.rectNow().height : height
         replyOpen.stop()
         replyResize.stop()
         replyClose.stop()
@@ -531,13 +546,11 @@ T.Control {
             return
         }
         replySpace = 0
-        moveSurface(from)
+        ringBack()
     }
-    // The box is back from the send pill (Undo): the slot is there at once, and the surface grows
-    // from `fromHeight`, the card's height before the box came back. Call it in the step that sets
-    // `reply` to the box. `inFlow` as in foldReply.
+    // The box is back from the send pill (Undo): the slot is there at once. Call it in the step
+    // that sets `reply` to the box. `inFlow` as in foldReply.
     function unfoldReply(fromHeight, inFlow) {
-        const from = surfaceShell.item?.running ? surfaceShell.item.rectNow().height : fromHeight
         replyOpen.stop()
         replyResize.stop()
         replyClose.stop()
@@ -549,16 +562,7 @@ T.Control {
             return
         }
         replySpace = Qt.binding(() => root.replyTarget)
-        moveSurface(from)
-    }
-    function moveSurface(from) {
-        surfaceShell.active = false
-        if (Theme.motionScale === 0 || Math.round(from) === finalHeight) {
-            ringBack()
-            return
-        }
-        surfaceShell.from = from
-        surfaceShell.active = true
+        ringBack()
     }
     // A fold takes the box away at once: its focus ring goes with it, not over the ring's fade,
     // and comes back with the focus, or when the box has landed with the focus still in it.
@@ -577,10 +581,6 @@ T.Control {
             root.replySpace = Qt.binding(() => root.replyTarget)
             root.ringBack()
         }
-    }
-    Connections {
-        target: Theme
-        function onMotionScaleChanged() { if (Theme.motionScale === 0) surfaceShell.item?.finish() }
     }
     Loader {
         id: edgeLight
@@ -603,70 +603,41 @@ T.Control {
         return [{ item: headerEnd, x: headerEnd.mapToItem(root, 0, 0).x, y: header.mapToItem(root, 0, 0).y, height: header.height }]
     }
 
+    // An open message sits on the page: no card fill, border or shadow. A collapsed one is one slim
+    // row, with 1 px lines above and below it (which fade with the row as it opens).
+    HoverHandler { id: messageHover }
+
     background: Item {
-        // .hb-msg.is-focus: a collapsed card is one control, so its focus ring goes round the
-        // whole card, outside the card shadow (shadow-card paints over it, as in CSS).
+        id: chrome
+        // .past button: the row's pressed fill; hover and focus change the text to fg.
+        Rectangle {
+            anchors.fill: parent
+            visible: root.showActive
+            radius: Theme.radiusMd
+            color: Theme.surfaceHover
+        }
+        // The 1 px lines above and below a collapsed message. The lower one sits just past the
+        // row, so two rows that touch share one line; it also stays below a run before an open
+        // message, as the block's border does in the mockup.
+        readonly property real lineOpacity: Motion.outgoing(root.headerOpenness, root.handOver)
+        Rectangle {
+            anchors { left: parent.left; right: parent.right; top: parent.top }
+            height: 1
+            color: Theme.line
+            opacity: chrome.lineOpacity
+        }
+        Rectangle {
+            anchors { left: parent.left; right: parent.right; top: parent.bottom }
+            height: 1
+            color: Theme.line
+            opacity: chrome.lineOpacity
+        }
+        // A collapsed message is one control, so its focus ring goes round the whole row.
         FocusRing {
             visible: (root.collapsed && disclosure.visualFocus) || root.forceState === "focus"
-            radius: Theme.radiusLg
+            radius: Theme.radiusMd
         }
-        // The ring is drawn first, under the card shadow, as CSS paints it. It comes in at once
-        // and goes out over duration-fast.
-        Rings {
-            rings: [{ width: 1, color: Theme.accentSolid }]
-            radius: Theme.radiusLg
-            opacity: root.replyFocus ? 1 : 0
-            visible: opacity > 0 && !root.replyRingOut
-            Behavior on opacity {
-                NumberAnimation {
-                    id: ringFade
-                    duration: ringFade.targetValue === 1 ? 0 : Theme.duration.fast * Theme.motionScale
-                }
-            }
-        }
-        // The card's surface while it moves on its own (foldReply, unfoldReply): from the height it
-        // had to the one it has, with the card look at both ends.
-        Loader {
-            id: surfaceShell
-            property real from: 0
-            active: false
-            // After the shell's own signal; a newer motion keeps its shell.
-            function release(shell) {
-                if (!shell || item !== shell || shell.running) return
-                active = false
-                root.ringBack()
-            }
-            sourceComponent: SendShell {
-                id: shell
-                from: Qt.rect(0, 0, root.width, surfaceShell.from)
-                to: Qt.rect(0, 0, root.width, root.finalHeight)
-                fromRadius: Theme.radiusLg
-                toRadius: Theme.radiusLg
-                fromColor: Theme.surfaceCard
-                toColor: Theme.surfaceCard
-                fromLevel: Theme.shadow.card
-                toLevel: Theme.shadow.card
-                spring: Theme.spring.smooth
-                onFinished: Qt.callLater(surfaceShell.release, shell)
-                Component.onCompleted: start()
-            }
-        }
-        Surface {
-            anchors.fill: parent
-            visible: !root.surfaceMoving
-            level: root.draft ? null : Theme.shadow.card
-            radius: Theme.radiusLg
-            color: root.showActive ? Theme.surfaceCardPressed : root.showHover ? Theme.surfaceCardHover : Theme.surfaceCard
-            Behavior on color {
-                enabled: root.ready && Theme.motionScale > 0 && !root.instantMotion
-                ColorAnimation {
-                    duration: Theme.duration.fast * Theme.motionScale
-                    easing.type: Easing.BezierSpline
-                    easing.bezierCurve: Theme.easing.standard
-                }
-            }
-        }
-        // A draft is not in the conversation yet: no shadow, a 1px line-strong ring inside.
+        // A draft is not in the conversation yet: a quiet 1px line-strong ring inside.
         Rectangle {
             visible: root.draft
             anchors.fill: parent
@@ -695,220 +666,265 @@ T.Control {
     }
 
     contentItem: Item {
-        implicitWidth: header.implicitWidth + 2 * root.inset
+        implicitWidth: Math.max(Theme.listWidthTight, root.senderColumn + compactSnippet.implicitWidth
+            + headerEnd.implicitWidth + 3 * root.columnGap)
         clip: true
 
-        RowLayout {
+        // One 40 px row in both states: collapsed, 104 px sender and one line of its text; open,
+        // the avatar, name and recipients, the actions (reserved, shown on hover or focus) and the
+        // time. Both layouts share the same box, so the snippet keeps its width while they fade.
+        Item {
             id: header
-            anchors {
-                left: parent.left; right: parent.right; top: parent.top
-                leftMargin: root.inset; rightMargin: root.inset; topMargin: root.headerInset
-            }
-            spacing: 10
-            Avatar {
-                photoSource: root.photoSource
-                name: root.from
-                size: 32
-            }
-            ColumnLayout {
-                Layout.fillWidth: true
-                Layout.fillHeight: false
-                Layout.minimumWidth: 0
-                spacing: 1
-                RowLayout {
-                    Layout.fillWidth: true
-                    Layout.minimumWidth: 0
-                    spacing: 8
-                    InlineAction {
-                        Layout.fillWidth: true
-                        Layout.leftMargin: -4
-                        Layout.maximumWidth: Math.ceil(implicitWidth)
-                        Layout.minimumWidth: 0
-                        enabled: !root.collapsed
-                        Accessible.ignored: root.collapsed
-                        style: Theme.text.row
-                        weight: 600
-                        restColor: Theme.fg
-                        hoverColor: Theme.fg
-                        text: root.from
-                        Accessible.description: qsTr("Show sender")
-                        onClicked: root.senderClicked(this)
-                    }
-                    Badge {
-                        objectName: "messageDraftBadge"
-                        visible: root.draft
-                        tone: "accent"
-                        icon: "pencil"
-                        text: qsTr("Draft")
-                    }
-                    Item { Layout.fillWidth: true }
-                }
+            anchors { left: parent.left; right: parent.right; top: parent.top }
+            height: root.headerHeight
+
+            RowLayout {
+                id: headerRow
+                anchors.fill: parent
+                spacing: root.columnGap
+
                 Item {
+                    id: headerMain
                     Layout.fillWidth: true
-                    Layout.minimumWidth: 0
-                    implicitHeight: Theme.text.caption.lineHeight
-                    Label {
-                        // As wide as when collapsed: the column widens while Reply and More go,
-                        // and the elision would move along the line.
-                        anchors { fill: parent; rightMargin: -actionSlot.width }
-                        style: Theme.text.caption
-                        color: Theme.fgMuted
-                        elide: Text.ElideRight
-                        text: root.snippet || root.email
+                    Layout.fillHeight: true
+
+                    // .past button: sender in a 104 px column, one line of the message's text.
+                    RowLayout {
+                        id: compactRow
+                        anchors.fill: parent
+                        spacing: root.columnGap
                         opacity: Motion.outgoing(root.headerOpenness, root.handOver)
-                        visible: opacity > 0
-                        Accessible.ignored: true
-                    }
-                    Loader {
-                        anchors { fill: parent; leftMargin: -4 }
-                        active: root.opening
-                        opacity: Motion.incoming(root.headerOpenness, root.handOver)
-                        visible: opacity > 0
-                        enabled: !root.collapsed
-                        sourceComponent: RowLayout {
-                        spacing: 0
-                        InlineAction {
+                        Label {
+                            id: compactSender
+                            Layout.preferredWidth: root.senderColumn
+                            Layout.minimumWidth: root.senderColumn
+                            Layout.maximumWidth: root.senderColumn
+                            Layout.alignment: Qt.AlignVCenter
+                            style: Theme.text.row
+                            font.weight: 500
+                            color: root.showHover ? Theme.fg : Theme.fgMuted
+                            elide: Text.ElideRight
+                            text: root.from
+                            Accessible.ignored: true
+                        }
+                        Label {
+                            id: compactSnippet
+                            // Fills the rest of the row so the text is left-aligned right after the
+                            // fixed sender column, never centered by an uncapped width.
                             Layout.fillWidth: true
                             Layout.minimumWidth: 0
-                            Layout.maximumWidth: Math.ceil(implicitWidth)
-                            style: Theme.text.caption
-                            restColor: Theme.fgSubtle
-                            hoverColor: Theme.fgMuted
-                            enabled: !root.readOnly
-                            text: root.email
-                            trailingIcon: root.readOnly ? "" : "chevron-down"
-                            trailingIconFlipped: root.details !== null
-                            Accessible.checkable: true
-                            Accessible.checked: root.details !== null
-                            Accessible.description: root.details ? qsTr("Hide details") : qsTr("Show details")
-                            onClicked: root.detailsClicked()
-                        }
-                        Item { Layout.fillWidth: true }
+                            Layout.alignment: Qt.AlignVCenter
+                            style: Theme.text.row
+                            color: root.showHover ? Theme.fg : Theme.fgSubtle
+                            elide: Text.ElideRight
+                            text: root.snippet || root.email
+                            Accessible.ignored: true
                         }
                     }
-                }
-            }
-            // Reply and More reveal into the space after the sender. The timestamp and
-            // disclosure keep the same position at the trailing edge throughout.
-            RowLayout {
-                id: headerEnd
-                spacing: 0
-                Item {
-                    id: actionSlot
-                    Layout.preferredWidth: root.headerOpenness * (actions.implicitWidth + header.spacing)
-                    Layout.minimumWidth: Layout.preferredWidth
-                    Layout.maximumWidth: Layout.preferredWidth
-                    implicitHeight: actions.implicitHeight
-                    clip: true
-                    Loader {
-                        id: actions
-                        anchors { right: parent.right; rightMargin: header.spacing; verticalCenter: parent.verticalCenter }
-                        active: root.opening
+
+                    // .msg: avatar 32, name at 600 and the recipients line in fg-subtle.
+                    RowLayout {
+                        id: openRow
+                        anchors.fill: parent
+                        spacing: root.columnGap
                         opacity: Motion.incoming(root.headerOpenness, root.handOver)
-                        visible: opacity > 0
-                        enabled: !root.collapsed
-                        sourceComponent: RowLayout {
-                        readonly property alias replyButton: replyButton
-                        spacing: header.spacing
-                        Button {
-                            objectName: "messageEditDraftButton"
-                            visible: root.draft
-                            variant: "ghost"
-                            size: "sm"
-                            onCard: true
-                            icon.name: "pencil"
-                            text: qsTr("Edit draft")
-                            onClicked: root.editDraftClicked()
+                        Avatar {
+                            Layout.alignment: Qt.AlignVCenter
+                            photoSource: root.photoSource
+                            name: root.from
+                            size: 32
                         }
-                        IconButton {
-                            objectName: "messageDiscardDraftButton"
-                            visible: root.draft
-                            size: "sm"
-                            onCard: true
-                            icon.name: "trash"
-                            text: qsTr("Discard draft")
-                            onClicked: root.discardDraftClicked()
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            Layout.minimumWidth: 0
+                            Layout.alignment: Qt.AlignVCenter
+                            spacing: 1
+                            RowLayout {
+                                Layout.fillWidth: true
+                                Layout.minimumWidth: 0
+                                spacing: 8
+                                InlineAction {
+                                    Layout.fillWidth: true
+                                    Layout.leftMargin: -4
+                                    Layout.maximumWidth: Math.ceil(implicitWidth)
+                                    Layout.minimumWidth: 0
+                                    enabled: !root.collapsed
+                                    Accessible.ignored: root.collapsed
+                                    style: Theme.text.row
+                                    weight: 600
+                                    restColor: Theme.fg
+                                    hoverColor: Theme.fg
+                                    text: root.from
+                                    Accessible.description: qsTr("Show sender")
+                                    onClicked: root.senderClicked(this)
+                                }
+                                Badge {
+                                    objectName: "messageDraftBadge"
+                                    visible: root.draft
+                                    Accessible.ignored: root.collapsed
+                                    tone: "accent"
+                                    icon: "pencil"
+                                    text: qsTr("Draft")
+                                }
+                                Item { Layout.fillWidth: true }
+                            }
+                            RowLayout {
+                                Layout.fillWidth: true
+                                Layout.minimumWidth: 0
+                                spacing: 0
+                                InlineAction {
+                                    Layout.fillWidth: true
+                                    Layout.minimumWidth: 0
+                                    Layout.maximumWidth: Math.ceil(implicitWidth)
+                                    Layout.leftMargin: -4
+                                    enabled: !root.readOnly && !root.collapsed
+                                    Accessible.ignored: root.collapsed
+                                    style: Theme.text.caption
+                                    restColor: Theme.fgSubtle
+                                    hoverColor: Theme.fgMuted
+                                    text: root.email
+                                    trailingIcon: root.readOnly ? "" : "chevron-down"
+                                    trailingIconFlipped: root.details !== null
+                                    Accessible.checkable: true
+                                    Accessible.checked: root.details !== null
+                                    Accessible.description: root.details ? qsTr("Hide details") : qsTr("Show details")
+                                    onClicked: root.detailsClicked()
+                                }
+                                Item { Layout.fillWidth: true }
+                            }
                         }
-                        IconButton {
-                            id: replyButton
-                            objectName: "messageReplyButton"
-                            visible: !root.readOnly && !root.draft
-                            active: root.replying
-                            size: "sm"
-                            onCard: true
-                            icon.name: "reply"
-                            text: qsTr("Reply")
-                            kbd: Keymap.hint(root.replyAllFirst && root.canReplyAll ? "mail.replyAll" : "mail.reply")
-                            onClicked: root.replyClicked()
-                        }
-                        IconButton {
-                            visible: !root.readOnly && !root.draft && root.canReplyAll
-                            size: "sm"
-                            onCard: true
-                            icon.name: "reply-all"
-                            text: qsTr("Reply all")
-                            kbd: Keymap.hint(root.replyAllFirst ? "mail.reply" : "mail.replyAll")
-                            onClicked: root.replyAllClicked()
-                        }
-                        IconButton {
-                            visible: !root.readOnly && !root.draft
-                            size: "sm"
-                            onCard: true
-                            icon.name: "more"
-                            text: qsTr("More actions")
-                            onClicked: root.moreClicked(this)
-                        }
+                        // Reply, Reply all, More and the disclosure: their place is reserved, so
+                        // showing them never shifts the row. They stay visible to keyboard and
+                        // screen readers; opacity hides them at rest.
+                        RowLayout {
+                            id: actionsRow
+                            Layout.alignment: Qt.AlignVCenter
+                            spacing: 4
+                            opacity: root.showActions ? 1 : 0
+                            Loader {
+                                id: actions
+                                active: root.opening
+                                visible: active
+                                Layout.alignment: Qt.AlignVCenter
+                                Layout.preferredWidth: item?.implicitWidth ?? 0
+                                Layout.preferredHeight: item?.implicitHeight ?? 0
+                                sourceComponent: RowLayout {
+                                    readonly property alias replyButton: replyButton
+                                    spacing: 4
+                                    Button {
+                                        objectName: "messageEditDraftButton"
+                                        visible: root.draft
+                                        enabled: !root.collapsed
+                                        variant: "ghost"
+                                        size: "sm"
+                                        onCard: true
+                                        icon.name: "pencil"
+                                        text: qsTr("Edit draft")
+                                        onClicked: root.editDraftClicked()
+                                    }
+                                    IconButton {
+                                        objectName: "messageDiscardDraftButton"
+                                        visible: root.draft
+                                        enabled: !root.collapsed
+                                        size: "sm"
+                                        onCard: true
+                                        icon.name: "trash"
+                                        text: qsTr("Discard draft")
+                                        onClicked: root.discardDraftClicked()
+                                    }
+                                    IconButton {
+                                        id: replyButton
+                                        objectName: "messageReplyButton"
+                                        visible: !root.readOnly && !root.draft
+                                        enabled: !root.collapsed
+                                        active: root.replying
+                                        size: "sm"
+                                        onCard: true
+                                        icon.name: "reply"
+                                        text: qsTr("Reply")
+                                        kbd: Keymap.hint(root.replyAllFirst && root.canReplyAll ? "mail.replyAll" : "mail.reply")
+                                        onClicked: root.replyClicked()
+                                    }
+                                    IconButton {
+                                        visible: !root.readOnly && !root.draft && root.canReplyAll
+                                        enabled: !root.collapsed
+                                        size: "sm"
+                                        onCard: true
+                                        icon.name: "reply-all"
+                                        text: qsTr("Reply all")
+                                        kbd: Keymap.hint(root.replyAllFirst ? "mail.reply" : "mail.replyAll")
+                                        onClicked: root.replyAllClicked()
+                                    }
+                                    IconButton {
+                                        visible: !root.readOnly && !root.draft
+                                        enabled: !root.collapsed
+                                        size: "sm"
+                                        onCard: true
+                                        icon.name: "more"
+                                        text: qsTr("More actions")
+                                        onClicked: root.moreClicked(this)
+                                    }
+                                }
+                            }
+                            IconButton {
+                                id: disclosure
+                                objectName: "messageDisclosure"
+                                size: "sm"
+                                onCard: true
+                                implicitWidth: 28
+                                implicitHeight: 28
+                                icon.name: "chevron-right"
+                                contentItem.rotation: 90 * root.headerOpenness
+                                ownFocusRing: !root.collapsed
+                                text: root.collapsed ? qsTr("Expand message from %1").arg(root.from)
+                                                     : qsTr("Collapse message from %1").arg(root.from)
+                                Accessible.checkable: true
+                                Accessible.checked: !root.collapsed
+                                Accessible.description: root.collapsed ? [root.snippet || root.email, root.exactTime || root.time].filter(Boolean).join(", ") : (root.exactTime || root.time)
+                                onClicked: root.collapsed ? root.expandClicked() : root.collapseClicked()
+                                Keys.onReturnPressed: clicked()
+                                Keys.onEnterPressed: clicked()
+                            }
                         }
                     }
                 }
-                Icon {
-                    visible: root.starred
-                    Layout.rightMargin: 6
-                    name: "star-fill"
-                    size: 13
+
+                // The trailing edge: the star, the unread dot and the time; the open message's
+                // time sits on the page column's right edge, as a collapsed row's date does.
+                RowLayout {
+                    id: headerEnd
+                    Layout.alignment: Qt.AlignVCenter
+                    spacing: 0
+                    Icon {
+                        visible: root.starred
+                        Layout.rightMargin: 6
+                        name: "star-fill"
+                        size: 13
+                    }
+                    // .hb-msg__unread
+                    Rectangle {
+                        visible: root.collapsed && root.unread
+                        Layout.rightMargin: 8
+                        implicitWidth: 6
+                        implicitHeight: 6
+                        radius: 3
+                        color: Theme.accentSolid
+                        Accessible.role: Accessible.Graphic
+                        Accessible.name: qsTr("Unread")
+                    }
+                    // SendStatus takes its place in this row (showSendStatus).
+                    MailTimestamp {
+                        id: headerTime
+                        // The compact card's click target sits above its header.
+                        hoveredThroughCard: root.collapsed && compactHit.containsMouse
+                            && contains(mapFromItem(compactHit, compactHit.mouseX, compactHit.mouseY))
+                        exactTime: root.exactTime
+                        style: Theme.text.caption
+                        color: Theme.fgSubtle
+                        font.features: { "tnum": 1 }
+                        text: root.time
+                    }
                 }
-                // .hb-msg__unread
-                Rectangle {
-                    visible: root.collapsed && root.unread
-                    Layout.rightMargin: 8
-                    implicitWidth: 6
-                    implicitHeight: 6
-                    radius: 3
-                    color: Theme.accentSolid
-                    Accessible.role: Accessible.Graphic
-                    Accessible.name: qsTr("Unread")
-                }
-                // SendStatus takes its place in this row (showSendStatus).
-                MailTimestamp {
-                    id: headerTime
-                    // The compact card's click target sits above its header.
-                    hoveredThroughCard: root.collapsed && compactHit.containsMouse
-                        && contains(mapFromItem(compactHit, compactHit.mouseX, compactHit.mouseY))
-                    exactTime: root.exactTime
-                    style: Theme.text.caption
-                    color: Theme.fgSubtle
-                    font.features: { "tnum": 1 }
-                    text: root.time
-                }
-            }
-            IconButton {
-                id: disclosure
-                objectName: "messageDisclosure"
-                size: "sm"
-                onCard: true
-                implicitWidth: 28
-                implicitHeight: 28
-                icon.name: "chevron-right"
-                contentItem.rotation: 90 * root.headerOpenness
-                ownFocusRing: !root.collapsed
-                text: root.collapsed ? qsTr("Expand message from %1").arg(root.from)
-                                     : qsTr("Collapse message from %1").arg(root.from)
-                Accessible.checkable: true
-                Accessible.checked: !root.collapsed
-                Accessible.description: root.collapsed ? [root.snippet || root.email, root.exactTime || root.time].filter(Boolean).join(", ") : (root.exactTime || root.time)
-                onClicked: root.collapsed ? root.expandClicked() : root.collapseClicked()
-                Keys.onReturnPressed: clicked()
-                Keys.onEnterPressed: clicked()
             }
         }
 
@@ -932,18 +948,34 @@ T.Control {
             sourceComponent: bodyView
         }
 
-        // The reply slot sits outside the body's Loader, so a box that moves or closes is never
-        // destroyed with a body.
-        ColumnLayout {
-            id: replyColumn
+        // The reply field sits outside the body's Loader, so a box that moves or closes is never
+        // destroyed with a body. It is a quiet surface field, no shadow or border, and an accent
+        // ring while the box has the focus.
+        Item {
+            id: replySlot
             anchors {
-                top: bodyLoader.bottom; topMargin: 18
+                top: bodyLoader.bottom; topMargin: root.replyGap
                 left: parent.left; right: parent.right
             }
+            height: replyColumn.implicitHeight
             visible: root.hasReply || replyClose.running
             opacity: root.replyOpacity
-            spacing: 0
-            Separator {}
+            Rectangle {
+                anchors.fill: parent
+                radius: Theme.radiusLg
+                color: Theme.surfaceHover
+            }
+            Rings {
+                anchors.fill: parent
+                radius: Theme.radiusLg
+                visible: root.replyFocus && !root.replyRingOut
+                rings: [{ width: 1, color: Theme.accentSolid }]
+            }
+            ColumnLayout {
+                id: replyColumn
+                anchors.fill: parent
+                spacing: 0
+            }
         }
     }
 
@@ -958,10 +990,7 @@ T.Control {
 
             ColumnLayout {
                 id: column
-                anchors {
-                    left: parent.left; right: parent.right; top: parent.top
-                    leftMargin: root.inset; rightMargin: root.inset
-                }
+                anchors { left: parent.left; right: parent.right; top: parent.top }
                 spacing: root.bodyGap
 
                 Loader {

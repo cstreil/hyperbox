@@ -75,7 +75,7 @@ This is the user's personal fork (`cstreil/hyperbox`) of `daedlock/hyperbox`. "T
 
 ### Design rules
 - Look: Vercel/Geist monochrome, polished like Linear, dark-first, one electric-indigo accent. Radii 4/6/8/12/16. Accounts show a colored dot.
-- Color: author every color in OKLCH, never rgba or hex in tokens. Text is AAA (7:1) on every surface. System theme: the palette comes from the desktop accent (docs/adr/0005).
+- Color: author every color in OKLCH, never rgba or hex in tokens. `fg`, `fg-muted` and every status or accent text keep at least 7:1 on every surface; only `fg-subtle` may go down to 4.5:1 (WCAG AA) on every surface where it can sit, including hover, selected and pressed. System theme: the palette comes from the desktop accent (docs/adr/0005).
 - Design every state: hover, pressed, focus, selected, disabled, loading, empty, error. Capture every screen you touched, in both themes.
 - Keyboard: full support, but no "keyboard-first" look. Shortcuts show only in tooltips, menus, the palette and the `?` sheet.
 - Copy: glossary words are lowercase (account, thread, folder, draft), except proper names (Unified Inbox, Outbox). No contractions. "Hyperbox" is the subject when the app did or could not do something, never "we"; the provider by name when it did something ("Gmail asked Hyperbox to wait."); "you" only for the person's own state or step. A toast is one short sentence with no final period; an error says what happened, then the next step. No em dashes.

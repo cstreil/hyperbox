@@ -150,7 +150,11 @@ Window {
                 threadId: win.threadId
                 thread: root.thread
                 messages: root.messages
-                readerPad: root.narrow ? 24 : 40
+                ownWindow: true
+                mailboxView: win.mailbox
+                folderView: win.folder
+                searching: win.searching
+                readerPad: root.narrow ? 24 : 32
                 stack.narrowFiles: root.narrow
                 // A reply that leaves with the page at its end stays in view.
                 property Item launched: null

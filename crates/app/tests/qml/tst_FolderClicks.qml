@@ -1,5 +1,6 @@
 import QtQuick
 import QtTest
+import QtQuick.Templates as T
 import Hyperbox
 import Hyperbox.Ui
 import "../../../ui/tests/support"
@@ -32,17 +33,21 @@ Item {
         check(c !== null, "a control " + text)
         if (c) events.mouseClick(c, c.width / 2, c.height / 2, Qt.LeftButton, Qt.NoModifier, -1)
     }
-    function mark(name) {
-        const find = item => {
-            for (const c of item.children) {
-                if (!c.visible) continue
-                if (c.clicked !== undefined && c.tone !== undefined && (c.text === name || c.text.startsWith(name + " · "))) return c
-                const found = find(c)
-                if (found) return found
-            }
-            return null
+    readonly property var overlay: T.Overlay.overlay
+    function find(item, match) {
+        for (const c of item.children) {
+            if (!c.visible || c.opacity === 0) continue
+            if (match(c)) return c
+            const found = find(c, match)
+            if (found) return found
         }
-        return find(workspace.rail)
+        return null
+    }
+    function switcher() { return find(workspace, c => c.objectName === "accountSwitcher") }
+    function menuItem(text) { return find(overlay, c => c.triggered !== undefined && c.text === text) }
+    function press(item) {
+        check(item !== null, "a control to press")
+        if (item) events.mouseClick(item, item.width / 2, item.height / 2, Qt.LeftButton, Qt.NoModifier, -1)
     }
     function settled(folder) {
         return shell.folder === folder && !shell.threads.folderLoading && shell.localRead
@@ -60,8 +65,10 @@ Item {
         timeout: 4000
         steps: [
             { what: "the Unified Inbox with three accounts",
-              until: () => shell.nav.accounts.length === 3 && shell.threads.threadCount === 16 && test.mark("Gmail") !== null,
-              then: () => events.mouseClick(test.mark("Gmail"), 10, 10, Qt.LeftButton, Qt.NoModifier, -1) },
+              until: () => shell.nav.accounts.length === 3 && shell.threads.threadCount === 16 && test.switcher() !== null,
+              then: () => test.press(test.switcher()) },
+            { what: "the line chooses Gmail", until: () => test.menuItem("Gmail") !== null,
+              then: () => test.press(test.menuItem("Gmail")) },
             { what: "Gmail's Inbox", until: () => shell.scope === test.gmail.id && test.control(shell, "Travel") !== null,
               then: () => test.click("Travel") },
             { what: "the first folder opens", until: () => test.settled("Travel") && shell.threads.threadCount > 0,

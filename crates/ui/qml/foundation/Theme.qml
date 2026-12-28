@@ -154,18 +154,18 @@ QtObject {
     readonly property color calToday: _palette.calToday
     readonly property color calOnToday: _palette.calOnToday
 
-    // The layout (Settings › Appearance): classic | islands | inverted. Navigation sits on these
-    // colors, so every theme works in every layout: surface in classic, chrome on islands.
-    // Islands sit above a darker ground (Linear's order in dark themes); inverted islands sit
-    // below a lighter one (JetBrains Islands).
+    // The layout (Settings › Appearance): classic | islands | inverted. Navigation sits on the
+    // chrome in every layout; the sheet sits on the canvas in classic and on the island on
+    // islands. Islands sit above a darker ground (Linear's order in dark themes); inverted
+    // islands sit below a lighter one (JetBrains Islands).
     property string layout: "classic"
     readonly property bool inverted: layout === "inverted"
     readonly property bool islands: layout === "islands" || inverted
-    readonly property color navGround: islands ? chrome : surface
-    readonly property color navHover: islands ? chromeHover : surfaceHover
-    readonly property color navSelected: islands ? chromeSelected : surfaceSelected
-    readonly property color navPressed: islands ? chromePressed : surfacePressed
-    // The ground of a page (the reader, the calendar grid, a settings page): the island on islands.
+    readonly property color navGround: chrome
+    readonly property color navHover: chromeHover
+    readonly property color navSelected: chromeSelected
+    readonly property color navPressed: chromePressed
+    // The ground of a page (the reader, the calendar grid, a settings page): the island on islands, the canvas in classic.
     readonly property color pageGround: islands ? island : canvas
     // Islands, as JetBrains: the chrome's content dims while the window is not active.
     property bool windowActive: true
@@ -176,7 +176,7 @@ QtObject {
         const p = _palette
         if (style === "islands") return { ground: p.chrome, pane: p.island, reader: p.island, card: p.islandCard, selected: p.islandSelected }
         if (style === "inverted") return { ground: p.invertedChrome, pane: p.invertedIsland, reader: p.invertedIsland, card: p.invertedIslandCard, selected: p.invertedIslandSelected }
-        return { ground: p.surface, pane: p.surface, reader: p.canvas, card: p.surfaceCard, selected: p.surfaceSelected }
+        return { ground: p.chrome, pane: p.surface, reader: p.canvas, card: p.surfaceCard, selected: p.surfaceSelected }
     }
 
     // An account's color (tone 1 … 12, AccountMark README); past twelve the colors repeat.
@@ -357,7 +357,7 @@ QtObject {
     // One palette per theme: sRGB from the OKLCH tokens.
     readonly property var _palettes: ({
         "dark": {
-            canvas: "#111115",
+            canvas: "#17171b",
             surface: "#161619",
             surfaceCard: "#1b1b1e",
             surfaceCardHover: "#27272a",
@@ -368,7 +368,7 @@ QtObject {
             surfaceHover: "#1f1f22",
             surfaceSelected: "#27272a",
             surfacePressed: "#2d2d31",
-            chrome: "#111114",
+            chrome: "#0e0e11",
             chromeHover: "#17171b",
             chromeSelected: "#1e1e21",
             chromePressed: "#222225",
@@ -398,8 +398,8 @@ QtObject {
             controlLocked: "#747478",
             controlLockedFill: "#3b3b3e",
             fg: "#f7f7f8",
-            fgMuted: "#e0e0e2",
-            fgSubtle: "#ccccd1",
+            fgMuted: "#ccccce",
+            fgSubtle: "#a5a5aa",
             fgDisabled: "#909092",
             primary: "#ededef",
             primaryHover: "#ffffff",
@@ -520,8 +520,8 @@ QtObject {
             surfaceHover: "#eeeef1",
             surfaceSelected: "#e3e3e6",
             surfacePressed: "#d9d9dc",
-            chrome: "#eaeaed",
-            chromeHover: "#f1f1f4",
+            chrome: "#f0f0f3",
+            chromeHover: "#f8f8fb",
             chromeSelected: "#ffffff",
             chromePressed: "#e1e1e4",
             island: "#ffffff",
@@ -550,8 +550,8 @@ QtObject {
             controlLocked: "#8c8c90",
             controlLockedFill: "#dddee1",
             fg: "#0a0a0b",
-            fgMuted: "#35353b",
-            fgSubtle: "#424249",
+            fgMuted: "#424248",
+            fgSubtle: "#5e5e66",
             fgDisabled: "#656567",
             primary: "#18181b",
             primaryHover: "#0a0a0b",
@@ -661,7 +661,7 @@ QtObject {
             shadowFocusHighlight: "#00000000",
         },
         "system-dark": {
-            canvas: "#0d140f",
+            canvas: "#131a15",
             surface: "#121814",
             surfaceCard: "#171d19",
             surfaceCardHover: "#242925",
@@ -670,9 +670,9 @@ QtObject {
             surfaceRaisedHover: "#242925",
             surfaceRaisedSelected: "#2a312c",
             surfaceHover: "#1b211d",
-            surfaceSelected: "#242925",
+            surfaceSelected: "#242a26",
             surfacePressed: "#29302b",
-            chrome: "#0d130f",
+            chrome: "#0a100c",
             chromeHover: "#131a15",
             chromeSelected: "#1a201b",
             chromePressed: "#1e241f",
@@ -702,8 +702,8 @@ QtObject {
             controlLocked: "#6e7771",
             controlLockedFill: "#363d38",
             fg: "#f1f4f2",
-            fgMuted: "#dfe3e0",
-            fgSubtle: "#cbcfcc",
+            fgMuted: "#cbcfcc",
+            fgSubtle: "#a3a7a5",
             fgDisabled: "#8d928e",
             primary: "#dee4df",
             primaryHover: "#f0f6f1",
@@ -824,8 +824,8 @@ QtObject {
             surfaceHover: "#eaf1ec",
             surfaceSelected: "#dfe6e1",
             surfacePressed: "#d5dbd6",
-            chrome: "#e5ece7",
-            chromeHover: "#edf4ef",
+            chrome: "#ebf2ed",
+            chromeHover: "#f3fbf5",
             chromeSelected: "#fafffc",
             chromePressed: "#dce3de",
             island: "#fafffc",
@@ -854,8 +854,8 @@ QtObject {
             controlLocked: "#878e89",
             controlLockedFill: "#d9e0db",
             fg: "#181d19",
-            fgMuted: "#313833",
-            fgSubtle: "#3f4441",
+            fgMuted: "#3d443f",
+            fgSubtle: "#5b605c",
             fgDisabled: "#616762",
             primary: "#2d322e",
             primaryHover: "#181d19",

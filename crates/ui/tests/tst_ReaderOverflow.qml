@@ -42,13 +42,14 @@ Item {
         id: driver
         steps: [
             { what: "laid out", then: () => {
-                  const badges = test.all(header, i => i instanceof Badge && i.visible)
-                  test.check(badges.length === 4, "every folder shows, got " + badges.length)
-                  for (const b of badges) {
-                      const right = b.mapToItem(header, b.width, 0).x
-                      test.check(right <= header.width + 0.5, `${b.text} ends inside the header: ${right} > ${header.width}`)
+                  const folders = test.all(header, i => i instanceof Label && header.folders.includes(i.text))
+                  test.check(folders.length === 4, "every folder shows, got " + folders.length)
+                  for (const f of folders) {
+                      const right = f.mapToItem(header, f.width, 0).x
+                      test.check(right <= header.width + 0.5, `${f.text} ends inside the header: ${right} > ${header.width}`)
+                      test.check(Qt.colorEqual(f.color, Theme.fgSubtle), `${f.text} is quiet`)
                   }
-                  test.check(badges.some(b => b.y > 0), "the folders that do not fit go on to a next line, under the account")
+                  test.check(folders.some(f => f.mapToItem(header, 0, 0).y > 0), "the folders that do not fit go on to a next line, under the account")
                   const trash = test.all(line, i => i instanceof IconButton && i.visible)[0]
                   const end = trash.mapToItem(line, trash.width, 0).x
                   test.check(end <= line.width - line.rightPadding + 0.5, `the trash button stays in the line: ${end} > ${line.width}`)

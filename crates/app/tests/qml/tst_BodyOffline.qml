@@ -54,7 +54,7 @@ Item {
                   check(line.Accessible.name === "This message is not on this computer yet. Connect to the internet to read it.",
                         "the offline line: " + line.Accessible.name)
                   check(!find(card, c => c.objectName === "bodyRetry" && c.visible), "offline: no Try again, it downloads by itself")
-                  const forward = find(replyBar(), c => c instanceof Button && c.text === "Forward")
+                  const forward = find(replyBar(), c => c.clicked !== undefined && c.text === "Forward")
                   check(forward && !forward.enabled && forward.tooltip === "Connect to the internet to forward this message.",
                         "the ReplyBar's Forward is disabled with its reason")
                   click(find(card, c => c.objectName === "messageReplyButton"))

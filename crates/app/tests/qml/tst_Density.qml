@@ -3,8 +3,9 @@ import Hyperbox
 import Hyperbox.Ui
 import "../../../ui/tests/support"
 
-// Run by crates/app/tests/qml.rs. The list density: Compact rows are one line, Comfortable
-// rows have a larger avatar and a second line. A change keeps the open thread and the top row.
+// Run by crates/app/tests/qml.rs. The list density: Comfortable (the default) rows have two
+// lines, sender and time over subject and snippet, and Compact rows are one line with the sender
+// column; neither has an avatar. A change keeps the open thread and the top row.
 Item {
     id: test
     readonly property bool busy: driver.busy
@@ -50,20 +51,19 @@ Item {
             const row = view.itemAtIndex(i)
             check(row && row.height === height, density + ": row " + i + " is " + height + " px high, got " + (row && row.height))
             if (!row) continue
-            // Both densities show the sender's avatar: 20 px in Compact, 32 px in Comfortable.
-            const avatar = find(row, c => c.initials !== undefined && c.visible)
-            const avatarSize = comfortable ? 32 : 20
-            check(avatar && avatar.name === row.from && avatar.width === avatarSize,
-                  density + ": row " + i + " has the sender's " + avatarSize + " px avatar, got " + (avatar && avatar.width))
+            check(!find(row, c => c.initials !== undefined && c.visible), density + ": row " + i + " has no avatar")
             const name = label(row, row.from)
             const subject = label(row, row.subject)
-            check(name && subject, density + ": row " + i + " shows its sender and subject")
-            if (!name || !subject) continue
+            const time = label(row, row.time)
+            check(name && subject && time, density + ": row " + i + " shows its sender, subject and time")
+            if (!name || !subject || !time) continue
             const nameY = name.mapToItem(row, 0, 0).y
             const subjectY = subject.mapToItem(row, 0, 0).y
+            const timeY = time.mapToItem(row, 0, 0).y
             check(comfortable ? subjectY >= nameY + name.height : Math.abs(subjectY - nameY) < 2,
                   density + ": row " + i + (comfortable ? " has the subject on a second line" : " is one line")
                   + " (sender at " + nameY + ", subject at " + subjectY + ")")
+            check(Math.abs(timeY - nameY) < 3, density + ": row " + i + " has the time on the sender's line (time at " + timeY + ", sender at " + nameY + ")")
         }
         check(shell.listPane.currentIndex === openRow, density + ": the open thread stays selected")
         check(shell.thread && shell.thread.subject === subjectAt(openRow),
@@ -85,6 +85,7 @@ Item {
         steps: [
             { what: "the demo mail is in the list", until: () => shell.threads.threadCount === 16 && view.count === 16,
               then: () => {
+                  check(shell.density === "comfortable", "Comfortable is the default density")
                   shell.density = "compact"
                   shell.listPane.currentIndex = openRow
                   view.positionViewAtIndex(topRow, ListView.Beginning)

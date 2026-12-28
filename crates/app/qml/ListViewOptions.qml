@@ -13,7 +13,7 @@ Item {
     required property Item shell
     required property var model
     required property Item pane
-    property string density: "compact"
+    property string density: "comfortable"
     property bool previews: true
     signal densityRequested(string value)
     signal previewsRequested(bool on)
@@ -37,11 +37,11 @@ Item {
     // An import changed them (Main.qml).
     function showViews(json) { stored.views = json }
     readonly property var views: JSON.parse(stored.views || "{}")
-    readonly property var view: views[key] ?? { group: "none", only: [] }
+    readonly property var view: views[key] ?? { group: "date", only: [] }
     readonly property string group: view.group === "account" && oneAccount ? "none" : view.group
     readonly property var only: view.only ?? []
     readonly property bool filtering: only.length > 0
-    readonly property bool modified: group !== "none" || filtering
+    readonly property bool modified: group !== "date" || filtering
     readonly property bool opened: popover.opened
     readonly property alias popover: popover
 
@@ -64,10 +64,11 @@ Item {
         return only.includes("files") ? qsTr("Only %1 with files show.").arg(threads) : qsTr("Only %1 show.").arg(threads)
     }
 
+    // The default view is group by date with no filter; a choice of "none" is stored explicitly.
     function save(change) {
         const all = Object.assign({}, views)
-        const next = Object.assign({ group: "none", only: [] }, view, change)
-        if (next.group === "none" && next.only.length === 0) delete all[key]
+        const next = Object.assign({ group: "date", only: [] }, view, change)
+        if (next.group === "date" && next.only.length === 0) delete all[key]
         else all[key] = next
         stored.views = JSON.stringify(all)
     }
@@ -85,7 +86,7 @@ Item {
     function reset() {
         pane.filterMotion = true
         settle.restart()
-        save({ group: "none", only: [] })
+        save({ group: "date", only: [] })
     }
     function toggle(keyboard = false) {
         if (popover.opened) return popover.close()
@@ -112,7 +113,7 @@ Item {
         const moved = v.currentItem
         if (atTop || isNaN(offset) || !moved) return v.positionViewAtBeginning()
         // Never under the stuck group header: the row stays below it.
-        const header = group !== "none" ? 28 : 0
+        const header = group !== "none" ? pane.groupHeaderHeight : 0
         v.contentY = Math.max(v.originY - v.topMargin,
             Math.min(moved.y - Math.max(offset, header), v.originY + v.contentHeight + v.bottomMargin - v.height))
     }

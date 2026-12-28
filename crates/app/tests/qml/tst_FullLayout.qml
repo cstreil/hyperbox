@@ -51,12 +51,12 @@ Item {
         command?.run()
     }
     function key(value, modifiers = Qt.NoModifier) { input.keyClick(value, modifiers, -1) }
-    // One page beside the sidebar, up to the window's end.
+    // One page beside the sidebar, up to the sheet's right inset.
     function onlyPage(page) {
         check((page === 1) === list.visible && (page === 2) === reader.visible, "only page " + page + " shows")
         const shown = page === 1 ? list : reader
         const start = shown.mapToItem(shell, 0, 0).x
-        check(start >= Theme.sidebarWidth && Math.abs(start + shown.width - shell.width) <= 1,
+        check(start >= Theme.sidebarWidth && Math.abs(start + shown.width - (shell.width - shell.sheetInset)) <= 1,
               "page " + page + " is beside the sidebar, from " + start + " to " + (start + shown.width))
     }
 
@@ -83,9 +83,14 @@ Item {
               then: () => {
                   onlyPage(1)
                   check(list.wide, "the list is wide")
+                  list.searchVisible = true
+              } },
+            { what: "the search opens in the title's line", until: () => list.searchShown && list.search.height > 0,
+              then: () => {
                   const search = list.search.mapToItem(list, 0, 0)
                   check(search.y < 20 && list.search.width <= 360, "the search is in the title's line, at " + search.y)
                   check(shell.widthClass === "expanded", "the window class stays")
+                  list.searchVisible = false
                   view.forceActiveFocus()
                   key(Qt.Key_Down)
                   key(Qt.Key_Down)
@@ -180,7 +185,9 @@ Item {
               then: () => key(Qt.Key_F8) },
             { what: "F8 closes it", until: () => !shell.paneOpen && !reader.visible && !!row(8),
               then: () => {
-                  // The first click opens the pane, and the rows move under the second one.
+                  // The first click opens the pane, and the rows move under the second one: the
+                  // open search field moves from the title's line to under the title.
+                  list.searchVisible = true
                   test.opened = threads.threadId(8)
                   test.at = row(8).mapToItem(shell, row(8).width / 4, row(8).height / 2)
                   input.mouseClick(shell, test.at.x, test.at.y, Qt.LeftButton, Qt.NoModifier, -1)

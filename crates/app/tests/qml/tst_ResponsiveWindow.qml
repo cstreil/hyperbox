@@ -97,13 +97,22 @@ Item {
                   test.opened = shell.currentThread
                   main.width = 1240
               } },
-            // Docked, under rail + sidebar + list-width-min + reader-width-min (1288 px): the list
-            // and the reader go tight, and the reader ends inside the window.
-            { what: "expanded at 1240 px", until: () => shell.widthClass === "expanded" && shell.width === 1240 - Theme.railWidth,
+            // Docked with the rail hidden, 1240 px has room for the least list and reader;
+            // width-expanded (1212 px) is under sidebar + list + reader + sheet inset (1220 px):
+            // the list and the reader go tight, and the reader ends inside the sheet.
+            { what: "expanded at 1240 px", until: () => shell.widthClass === "expanded" && shell.width === 1240,
               then: () => {
-                  check(shell.tight, "the docked layout is tight under 1288 px")
+                  check(!shell.tight, "the docked layout has room at 1240 px")
                   const end = reader.mapToItem(shell, reader.width, 0).x
-                  check(end <= shell.width, "the reader ends inside the window, at " + end + " of " + shell.width)
+                  check(end <= shell.width - shell.sheetInset + 0.5, "the reader ends inside the sheet, at " + end + " of " + shell.width)
+                  check(reader.width >= Theme.readerWidthMin && list.width >= Theme.listWidthMin, "full widths at 1240 px")
+                  main.width = Theme.widthExpanded
+              } },
+            { what: "expanded at width-expanded", until: () => shell.widthClass === "expanded" && shell.width === Theme.widthExpanded,
+              then: () => {
+                  check(shell.tight, "the docked layout is tight under 1220 px")
+                  const end = reader.mapToItem(shell, reader.width, 0).x
+                  check(end <= shell.width - shell.sheetInset + 0.5, "the reader ends inside the sheet, at " + end + " of " + shell.width)
                   check(reader.width >= Theme.readerWidthTight && list.width >= Theme.listWidthTight, "tight widths at least")
                   main.width = 1000
               } },

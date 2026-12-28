@@ -8,8 +8,8 @@ import Hyperbox
 // draft colors the whole window as it changes (ThemeState.draft), so the person judges it on real
 // mail. Version picks which half of the theme is edited, and the window shows that half. Accent:
 // eight quick hues, Hue and Strength, or an exact color; Surfaces: Tint, on the accent's hue or its
-// own. Single colors lists each listed token with its contrast; the footer always gives the AAA
-// result, with Fix colors when an edit is below it. Cancel with changes asks first.
+// own. Single colors lists each listed token with its contrast; the footer always gives the
+// contrast result, with Fix colors when an edit is below its rule. Cancel with changes asks first.
 Item {
     id: root
 
@@ -322,7 +322,7 @@ Item {
                             color: Theme.fg
                             text: root.madeVersion?.colors?.accent?.replace(/(\.\d\d)\d+/g, "$1") ?? ""
                             ToolTip.visible: hover.hovered
-                            ToolTip.text: qsTr("Hyperbox changes the lightness so text keeps AAA contrast.")
+                            ToolTip.text: qsTr("Hyperbox changes the lightness so text keeps 7:1 contrast (4.5:1 for subtle text).")
                             HoverHandler { id: hover }
                         }
                     }
@@ -448,7 +448,7 @@ Item {
             onClicked: root.singleColors = true
         }
 
-        // Footer: the AAA result and the actions.
+        // Footer: the contrast result and the actions.
         ColumnLayout {
             Layout.fillWidth: true
             Layout.leftMargin: 18
@@ -471,8 +471,8 @@ Item {
                     color: root.failVersions.length ? Theme.fg : Theme.fgMuted
                     elide: Text.ElideRight
                     text: root.failVersions.length
-                        ? qsTr("Below AAA in %1").arg(root.failVersions.map(v => v === "dark" ? qsTr("Dark") : qsTr("Light")).join(qsTr(" and ")))
-                        : root.fixedNote ? qsTr("Hyperbox fixed the colors") : qsTr("Every text color meets AAA (7:1)")
+                        ? qsTr("Below the contrast rules in %1").arg(root.failVersions.map(v => v === "dark" ? qsTr("Dark") : qsTr("Light")).join(qsTr(" and ")))
+                        : root.fixedNote ? qsTr("Hyperbox fixed the colors") : qsTr("Every text color meets its rule (7:1; 4.5:1 for subtle text)")
                 }
                 Button { visible: root.failVersions.length > 0; size: "sm"; text: qsTr("Fix colors"); onClicked: root.fix() }
             }
@@ -499,14 +499,14 @@ Item {
         return { l: L, c: Math.hypot(a, bb), h: (Math.atan2(bb, a) * 180 / Math.PI + 360) % 360 }
     }
 
-    // The Single colors groups: tokens below AAA first, then Text, Accent and Surfaces.
+    // The Single colors groups: tokens below their rule first, then Text, Accent and Surfaces.
     function groupsShown() {
         const r = madeVersion?.ratios ?? {}
         const rows = listed.map(l => Object.assign({}, l, r[l.token] ?? {}))
         const below = rows.filter(x => x.below)
         const out = []
         if (below.length)
-            out.push({ title: qsTr("Below AAA (%1) · %2").arg(below.length).arg(version === "light" ? qsTr("Light") : qsTr("Dark")), rows: below })
+            out.push({ title: qsTr("Below the rules (%1) · %2").arg(below.length).arg(version === "light" ? qsTr("Light") : qsTr("Dark")), rows: below })
         for (const g of [qsTr("Text"), qsTr("Accent"), qsTr("Surfaces")])
             out.push({ title: g, rows: rows.filter(x => !x.below && x.group === g) })
         return out

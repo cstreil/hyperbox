@@ -1,6 +1,7 @@
 import QtCore
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Shapes
 import QtQuick.Templates as T
 import Hyperbox
 import Hyperbox.Ui
@@ -14,6 +15,21 @@ AppFrame {
     // Islands: the list and the reader are islands on the chrome, beside the sidebar.
     islands: Theme.islands && !compact
     island: [pane, addedPane, summaryPane, outboxReader].find(p => p.visible) ?? null
+    // Classic: the window ground is the navigation ground, and the list and the reader form one
+    // sheet inset from the top, right and bottom (inset below). The ground is a child below the
+    // panes (not the frame's own color): the sheet sits between the two.
+    color: "transparent"
+    readonly property color frameGround: root.islands || root.classicSheet ? Theme.navGround : Theme.canvas
+    // The room the macOS window buttons keep at the top (Main.qml): the standalone sidebar band.
+    property real buttonsRoom: 0
+    // Classic: the list and the reader form one sheet, 8 px from the top, right and bottom.
+    readonly property bool classicSheet: !Theme.islands && !compact
+    // The gap around the sheet: 8 px in classic, the island gap on islands, none in a compact
+    // window (a narrow page without a navigation column has no inset).
+    readonly property int sheetInset: root.islands ? root.islandGap : root.compact ? 0 : 8
+    readonly property int sheetRadius: Theme.radiusLg
+    // The sidebar stands alone beside the sheet: the app rail is hidden (Main.qml).
+    readonly property bool standaloneSidebar: docked && sidebarExpanded
 
     // Settings › Appearance › Layout, where the thread pane sits: right (beside the list) or
     // bottom (under it). Main.qml keeps it.
@@ -68,10 +84,13 @@ AppFrame {
     property bool calendarPending: false
     readonly property bool mailContentActive: workspaceActive && !calendarPending
     property Item previousWorkspaceFocus
+    // Settings was opened from the standalone sidebar's foot: Esc goes back to its button.
+    property bool settingsFromSidebar: false
     // The app rail in Main.qml: the shell moves the focus to it (F6, L, back from Settings).
     property Item appRail: null
-    // The rail shows beside the shell, except on a narrow window's list and thread pages (S10).
-    readonly property bool railShown: !compact || page === 0
+    // The rail shows beside the shell, except on a narrow window's list and thread pages (S10)
+    // and while the docked sidebar stands alone in a wide window.
+    readonly property bool railShown: compact ? page === 0 : !standaloneSidebar
     // The rail's sidebar button: "Collapse sidebar" while the panel shows.
     readonly property bool panelShown: docked ? sidebarExpanded : overlay.visible
     property int lastMailPage: 1
@@ -79,6 +98,13 @@ AppFrame {
     // to where it was.
     function restoreAfterSettings(reason = Qt.TabFocusReason) {
         if (!mailContentActive || !visible) return
+        if (settingsFromSidebar) {
+            settingsFromSidebar = false
+            if (root.standaloneSidebar && sidebar.visible) {
+                sidebar.focusSettings(reason)
+                return
+            }
+        }
         restoreWorkspaceFocus(reason)
     }
     function prepareWorkspaceLeave(reason = Qt.TabFocusReason) {
@@ -1132,12 +1158,14 @@ AppFrame {
     // reader toolbar's (Main lines the window buttons up with it): the list's. -1 elsewhere.
     readonly property real cornerActionsCenter: listAtCorner ? list.y + list.actionsCenter : -1
     readonly property bool docked: widthClass === "expanded"
-    // Under rail-width + list-width-min + reader-width-min (1048 px), plus sidebar-width while the
-    // sidebar docks open (1288 px), the list and the reader may go to their tight widths, and the
-    // reader padding to 24 px. The docked sidebar counts: width-expanded (1212 px) leaves out the
-    // rail, and from there to 1288 px the reader ran past the window's edge. Only a list beside
-    // the reader counts, also while the pane is closed: the sidebar keeps its width then.
-    readonly property bool tight: compact || frameWidth < Theme.railWidth + (docked && sidebarExpanded ? Theme.sidebarWidth : 0) + (beside ? Theme.listWidthMin : 0) + Theme.readerWidthMin
+    // Under the navigation column + list-width-min + reader-width-min + the sheet's right inset,
+    // the list and the reader may go to their tight widths, and the reader padding to 24 px. The
+    // docked sidebar replaces the rail while it stands alone: 240 + 372 + 600 + 8 = 1220 px.
+    // Only a list beside the reader counts, also while the pane is closed: the sidebar keeps its
+    // width then.
+    readonly property bool tight: compact || frameWidth < (root.railShown ? Theme.railWidth : 0)
+        + (docked && sidebarExpanded ? Theme.sidebarWidth : 0)
+        + (beside ? Theme.listWidthMin : 0) + Theme.readerWidthMin + (compact ? 0 : sheetInset)
     readonly property real readerMinimumWidth: !beside ? 0 : tight ? Theme.readerWidthTight : Theme.readerWidthMin
     readonly property real windowMinimumWidth: Theme.widthCompact
 
@@ -1291,9 +1319,9 @@ AppFrame {
         id: paneMotion
         parent: root
         // Over the pages' place, as stackMotion.
-        anchors { fill: parent; leftMargin: navColumn.width; topMargin: root.islandGap; bottomMargin: root.islandGap; rightMargin: root.islandGap }
+        anchors { fill: parent; leftMargin: navColumn.width; topMargin: root.sheetInset; bottomMargin: root.sheetInset; rightMargin: root.sheetInset }
         z: 3
-        color: root.color
+        color: root.frameGround
         list: root.listPane
         reader: root.readerSlot ? root.readerArea : null
         vertical: root.readingPane === "bottom"
@@ -1393,13 +1421,13 @@ AppFrame {
         id: stackMotion
         parent: root
         // Over the pages' place: beside the docked sidebar, and in islands on the pages' island.
-        anchors { fill: parent; leftMargin: root.compact ? 0 : navColumn.width; topMargin: root.islandGap; bottomMargin: root.islandGap; rightMargin: root.islandGap }
+        anchors { fill: parent; leftMargin: root.compact ? 0 : navColumn.width; topMargin: root.sheetInset; bottomMargin: root.sheetInset; rightMargin: root.sheetInset }
         z: 3
         visible: motion.running || dragging || settleDrag.running
-        color: root.color
+        color: root.frameGround
         clip: !root.compact
         readonly property color ground: root.islands ? Theme.island : Theme.canvas
-        readonly property real corner: root.islands ? Theme.radiusMd : 0
+        readonly property real corner: root.classicSheet ? Theme.radiusLg : root.islands ? Theme.radiusMd : 0
         property bool pushing: true
         readonly property real offset: Theme.motionScale > 0 ? Theme.pushOffset : 0
         // A swipe moves the stills; showPage runs no motion meanwhile.
@@ -1587,7 +1615,9 @@ AppFrame {
             showPage(page === 0 ? lastMailPage : 0, reason)
         } else if (docked) {
             sidebarExpanded = !sidebarExpanded
-            appRail?.focusToggle(reason)
+            // Opening hides the rail: its toggle's place goes to the sidebar's collapse button.
+            if (sidebarExpanded) sidebar.focusToggle(reason)
+            else appRail?.focusToggle(reason)
         }
         else if (overlay.requested) overlay.close()
         else {
@@ -1604,7 +1634,7 @@ AppFrame {
     readonly property real sidebarChosenWidth: Math.max(Theme.sidebarWidthMin, Math.min(Theme.sidebarWidthMax, sidebarWidth))
     // A tight window narrows the reader so the layout fits, not to give the sidebar more room.
     readonly property real sidebarShownWidth: Math.min(sidebarChosenWidth, Math.max(Theme.sidebarWidth,
-        width - (beside ? Theme.listWidthMin : 0) - Theme.readerWidthMin))
+        width - sheetInset - (beside ? Theme.listWidthMin : 0) - Theme.readerWidthMin))
     // The sidebar's width and its open accounts (S1: the account used last stays open).
     Settings {
         id: windowSettings
@@ -1667,6 +1697,11 @@ AppFrame {
             // The panel slides out from under the rail with its content (S3).
             Sidebar {
                 id: sidebar
+                // Wide mail window with the panel open: the sidebar is the only navigation column.
+                standalone: root.standaloneSidebar
+                buttonsRoom: root.buttonsRoom
+                moreNote: !root.updates?.dot ? "" : root.updates.menuAction === "update" ? qsTr("update available") : qsTr("update ready")
+                profile: AppInfo.profile
                 contextEnabled: root.mailContentActive
                 anchors { top: parent.top; bottom: parent.bottom; left: parent.left }
                 width: fill ? parent.width : dockMotion.width
@@ -1686,6 +1721,14 @@ AppFrame {
                 // The header gives up its space as the account name flies to the list.
                 headerReveal: root.docked && root.scopeFlightNeeded ? dockMotion.progress : 1
                 titleHidden: scopeFlight.visible
+                onCalendarRequested: reason => root.calendarRequested(reason)
+                onAccountRequested: index => root.chooseAccount(index)
+                onSettingsRequested: reason => {
+                    root.settingsFromSidebar = true
+                    root.openSettings(reason)
+                }
+                onMoreRequested: button => root.openGlobalMore(button, null)
+                onToggleRequested: reason => root.toggleSidebar(reason)
                 onComposeClicked: root.compose.newMessage("sidebar")
                 onMailboxActivated: (account, key, folderName) => {
                     root.go(account, key, folderName)
@@ -1711,6 +1754,91 @@ AppFrame {
             widthText: qsTr("Sidebar width %1 pixels")
             onMoved: v => root.sidebarWidth = v
         }
+    }
+
+    // The window ground behind the sidebar, the sheet and the compact pages.
+    Rectangle {
+        id: ground
+        objectName: "mailGround"
+        parent: root
+        anchors.fill: parent
+        z: -2
+        color: root.frameGround
+    }
+
+    // Classic: the list and the reader sit on one rounded sheet, 8 px from the window's top,
+    // right and bottom; the sidebar's ground shows around it (no line between the two).
+    Rectangle {
+        id: sheet
+        objectName: "mailSheet"
+        parent: root
+        anchors {
+            left: parent.left; top: parent.top; right: parent.right; bottom: parent.bottom
+            leftMargin: navColumn.width
+            topMargin: root.sheetInset
+            rightMargin: root.sheetInset
+            bottomMargin: root.sheetInset
+        }
+        z: -1
+        visible: root.classicSheet
+        radius: root.sheetRadius
+        color: Theme.pageGround
+    }
+
+    // The four corners of the sheet. The panes keep their own backgrounds and scrolling content
+    // (docs/adr/0002); a small corner cover in the ground color rounds each corner without a
+    // layer or a shader mask on the content.
+    component SheetCorner: Shape {
+        id: cover
+        property real radius: Theme.radiusLg
+        width: radius
+        height: radius
+        preferredRendererType: Shape.CurveRenderer
+        ShapePath {
+            fillColor: Theme.navGround
+            strokeColor: "transparent"
+            strokeWidth: 0
+            startX: 0
+            startY: 0
+            PathLine { x: cover.radius; y: 0 }
+            PathArc {
+                x: 0; y: cover.radius
+                radiusX: cover.radius; radiusY: cover.radius
+                direction: PathArc.Counterclockwise
+            }
+            PathLine { x: 0; y: 0 }
+        }
+    }
+    SheetCorner {
+        parent: root
+        z: 4
+        visible: root.classicSheet
+        radius: root.sheetRadius
+        anchors { left: parent.left; top: parent.top; leftMargin: navColumn.width; topMargin: root.sheetInset }
+    }
+    SheetCorner {
+        parent: root
+        z: 4
+        visible: root.classicSheet
+        radius: root.sheetRadius
+        rotation: 90
+        anchors { right: parent.right; top: parent.top; rightMargin: root.sheetInset; topMargin: root.sheetInset }
+    }
+    SheetCorner {
+        parent: root
+        z: 4
+        visible: root.classicSheet
+        radius: root.sheetRadius
+        rotation: 180
+        anchors { right: parent.right; bottom: parent.bottom; rightMargin: root.sheetInset; bottomMargin: root.sheetInset }
+    }
+    SheetCorner {
+        parent: root
+        z: 4
+        visible: root.classicSheet
+        radius: root.sheetRadius
+        rotation: 270
+        anchors { left: parent.left; bottom: parent.bottom; leftMargin: navColumn.width; bottomMargin: root.sheetInset }
     }
 
     // One account's name lives in the docked panel's header while the panel shows, and in the list's
@@ -2016,9 +2144,9 @@ AppFrame {
             return marks
         }
         island: root.islands
-        Layout.topMargin: root.islandGap
-        Layout.bottomMargin: root.islandGap
-        Layout.rightMargin: root.islandGap
+        Layout.topMargin: root.sheetInset
+        Layout.bottomMargin: root.islands ? root.islandGap : root.below && root.paneOpen ? 0 : root.sheetInset
+        Layout.rightMargin: root.sheetInset
         // Compact: the list page, full width, with the way back to Mailboxes (artboard Narrow).
         // Medium under 1024 px: it may go to list-width-tight. Full view and a closed pane: all
         // the width beside the sidebar (artboards LayoutFull, LayoutPane).
@@ -2029,7 +2157,7 @@ AppFrame {
         Layout.minimumWidth: !readerBeside ? 0 : root.tight ? Theme.listWidthTight : Theme.listWidthMin
         Layout.maximumWidth: readerBeside ? list.chosenWidth : Number.POSITIVE_INFINITY
         readerBelow: root.below && root.paneOpen
-        maximumHeight: root.height - 3 * root.islandGap - root.belowMinimumHeight
+        maximumHeight: root.height - (root.islands ? 3 * root.islandGap : 2 * root.sheetInset) - root.belowMinimumHeight
         Layout.minimumHeight: readerBelow ? list.minimumHeight : 0
         Layout.preferredHeight: readerBelow ? list.chosenHeight : -1
         Layout.maximumHeight: readerBelow ? list.chosenHeight : Number.POSITIVE_INFINITY
@@ -2055,11 +2183,6 @@ AppFrame {
         scopeReveal: root.docked ? 1 - dockMotion.progress : 1
         scopeHidden: scopeFlight.visible
         scopeTone: root.scopeAccount?.tone ?? 0
-        photoResolver: SenderPhoto {
-            gravatar: root.gravatar
-            companyLogos: root.companyLogos
-            faces: root.senderFaces
-        }
         selecting: root.selecting
         contextThread: actions.outlinedThread
         onToggleRequested: index => inbox.toggleChecked(index)
@@ -2402,7 +2525,7 @@ AppFrame {
         id: paneToolbar
         ReaderToolbar {
             ready: false
-            readerPad: Math.max(root.tight ? 24 : 40, Math.floor((width - Theme.readerColumnMax) / 2))
+            readerPad: Math.max(root.tight ? 24 : 32, Math.floor((width - Theme.readerColumnMax) / 2))
             buttonsRoom: root.below ? 0 : WindowFrame.buttonsRoom
             back: root.paged
             closable: !root.paged
@@ -2423,9 +2546,9 @@ AppFrame {
         Layout.column: root.below ? 1 : 2
         Layout.minimumHeight: root.below ? root.belowMinimumHeight : 0
         Layout.preferredHeight: root.below ? root.belowMinimumHeight : -1
-        Layout.topMargin: root.below ? 0 : root.islandGap
-        Layout.bottomMargin: root.islandGap
-        Layout.rightMargin: root.islandGap
+        Layout.topMargin: root.below ? 0 : root.sheetInset
+        Layout.bottomMargin: root.sheetInset
+        Layout.rightMargin: root.sheetInset
         visible: root.readerSlot && root.addedWanted
         Layout.fillWidth: true
         Layout.fillHeight: true
@@ -2486,9 +2609,9 @@ AppFrame {
         Layout.column: root.below ? 1 : 2
         Layout.minimumHeight: root.below ? root.belowMinimumHeight : 0
         Layout.preferredHeight: root.below ? root.belowMinimumHeight : -1
-        Layout.topMargin: root.below ? 0 : root.islandGap
-        Layout.bottomMargin: root.islandGap
-        Layout.rightMargin: root.islandGap
+        Layout.topMargin: root.below ? 0 : root.sheetInset
+        Layout.bottomMargin: root.sheetInset
+        Layout.rightMargin: root.sheetInset
         visible: root.readerSlot && root.showSummary && !root.addedWanted
         Layout.fillWidth: true
         Layout.fillHeight: true
@@ -2528,13 +2651,13 @@ AppFrame {
         Layout.column: root.below ? 1 : 2
         Layout.minimumHeight: root.below ? root.belowMinimumHeight : 0
         Layout.preferredHeight: root.below ? root.belowMinimumHeight : -1
-        Layout.topMargin: root.below ? 0 : root.islandGap
-        Layout.bottomMargin: root.islandGap
-        Layout.rightMargin: root.islandGap
+        Layout.topMargin: root.below ? 0 : root.sheetInset
+        Layout.bottomMargin: root.sheetInset
+        Layout.rightMargin: root.sheetInset
         visible: root.readerSlot && root.outboxView
         Layout.minimumWidth: root.readerMinimumWidth
         Layout.preferredWidth: root.readerMinimumWidth
-        readerPad: root.tight ? 24 : 40
+        readerPad: root.tight ? 24 : 32
         toolbar.back: root.paged
         toolbar.closable: !root.paged
         toolbar.fullViewAvailable: root.fullViewAvailable
@@ -2581,13 +2704,13 @@ AppFrame {
         Layout.column: root.below ? 1 : 2
         Layout.minimumHeight: root.below ? root.belowMinimumHeight : 0
         Layout.preferredHeight: root.below ? root.belowMinimumHeight : -1
-        Layout.topMargin: root.below ? 0 : root.islandGap
-        Layout.bottomMargin: root.islandGap
-        Layout.rightMargin: root.islandGap
+        Layout.topMargin: root.below ? 0 : root.sheetInset
+        Layout.bottomMargin: root.sheetInset
+        Layout.rightMargin: root.sheetInset
         visible: root.readerSlot && !root.addedWanted && !root.showSummary && !root.outboxView
         Layout.minimumWidth: root.readerMinimumWidth
         Layout.preferredWidth: root.readerMinimumWidth
-        readerPad: root.tight ? 24 : 40
+        readerPad: root.tight ? 24 : 32
         // The open thread's newest message, once its cards show (not the last thread's).
         anchor: root.threadShown === root.currentThread ? messageStack.newestCard : null
         // The reader page lays out again when it shows.

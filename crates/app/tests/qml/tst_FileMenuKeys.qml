@@ -43,7 +43,7 @@ Item {
               then: () => {
                   test.opened = shell.currentThread
                   test.threads = shell.threads.threadCount
-                  input.mouseClick(tile(), 80, 50, Qt.RightButton, Qt.NoModifier, -1)
+                  input.mouseClick(tile(), 80, tile().height / 2, Qt.RightButton, Qt.NoModifier, -1)
               } },
             { what: "a right click opens the file's menu", until: () => shell.messageStack.fileMenu.opened,
               then: () => key(Qt.Key_E) },

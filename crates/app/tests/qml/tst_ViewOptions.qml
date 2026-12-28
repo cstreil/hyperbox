@@ -42,11 +42,22 @@ Item {
     StepDriver {
         id: driver
         steps: [
-            { what: "list ready", until: () => shell.threads.threadCount === 16 && view.count === 16 && button !== null,
+            { what: "list ready", until: () => shell.threads.threadCount === 16 && view.count === 16 && button !== null && pane.groups.length > 0,
               then: () => {
                   check(button.text === "View options" && !pane.viewModified, "V1: no dot on the default view")
                   check(pane.footerEnd === "16 threads", "V1: the footer counts threads, got " + pane.footerEnd)
                   check(pane.count === "1 unread", "the header has the quiet unread count, got " + pane.count)
+                  check(pane.grouped && pane.groups[0].key === "today" && pane.groups[0].count === 4, "the default view groups by date: " + JSON.stringify(pane.groups))
+                  check(!pane.groups.some(g => g.key === "week"), "an empty group is hidden")
+                  check(view.section.property === "group", "the list makes a section per group")
+                  view.forceActiveFocus()
+                  view.currentIndex = 3
+                  key(Qt.Key_J)
+              } },
+            { what: "J skips the header", until: () => view.currentIndex === 4,
+              then: () => {
+                  check(view.currentItem.subject !== undefined, "J lands on a thread row, not a header")
+                  check(shell.threads.data(shell.threads.index(4, 0), 0x0100 + 15) === "yesterday", "the next row is in the next group")
                   click(button)
               } },
             { what: "the button opens the popover", until: () => popover.opened,
@@ -79,6 +90,7 @@ Item {
             { what: "the chip removes the filter", until: () => view.count === 16 && !pane.viewModified,
               then: () => {
                   check(pane.filterChips.length === 0 && pane.filterEnd === "", "V7: no chip and no end line")
+                  check(pane.grouped && pane.groups[0].key === "today", "the default view groups by date")
                   view.forceActiveFocus()
                   key(Qt.Key_V, Qt.ShiftModifier)
               } },
@@ -92,35 +104,28 @@ Item {
               } },
             { what: "the Group by list opens", until: () => named(popover.contentItem, "viewGroup").open,
               then: () => {
-                  key(Qt.Key_Down)
+                  check(shell.listOptions.group === "date", "the default group is date")
+                  key(Qt.Key_Up)
                   key(Qt.Key_Return)
               } },
-            { what: "grouped by date", until: () => pane.grouped && pane.groups.length > 0,
+            { what: "None is stored explicitly", until: () => pane.grouped === false && pane.viewModified,
               then: () => {
-                  check(pane.groups[0].key === "today" && pane.groups[0].count === 4, "V3: Today has 4 threads: " + JSON.stringify(pane.groups))
-                  check(!pane.groups.some(g => g.key === "week"), "V3: an empty group is hidden")
-                  check(view.section.property === "group", "the list makes a section per group")
+                  const stored = shell.listOptions.views[shell.listOptions.key]
+                  check(stored && stored.group === "none" && stored.only.length === 0,
+                        "choosing None stores it, not deletes it: " + JSON.stringify(shell.listOptions.views))
                   key(Qt.Key_Escape)
               } },
             { what: "the popover closes", until: () => !popover.visible,
-              then: () => {
-                  view.forceActiveFocus()
-                  view.currentIndex = 3
-                  key(Qt.Key_J)
-              } },
-            { what: "J skips the header", until: () => view.currentIndex === 4,
-              then: () => {
-                  check(view.currentItem.subject !== undefined, "J lands on a thread row, not a header")
-                  check(shell.threads.data(shell.threads.index(4, 0), 0x0100 + 15) === "yesterday", "the next row is in the next group")
-              } },
+              then: () => {} },
             // A click within 250 ms of a close is the press that closed it (ListViewOptions.toggle).
             { what: "a moment after the close", until: () => Date.now() - popover.closedAt > 300,
               then: () => click(button) },
             { what: "the popover opens again", until: () => popover.opened,
               then: () => click(named(popover.contentItem, "viewReset")) },
-            { what: "Reset gives back the default view", until: () => !pane.viewModified && !pane.grouped,
+            { what: "Reset gives back the default view", until: () => !pane.viewModified && pane.grouped && pane.groups.length > 0,
               then: () => {
-                  check(pane.groups.length === 0, "no groups after Reset")
+                  check(pane.groups[0].key === "today" && pane.groups[0].count === 4, "Reset groups by date again: " + JSON.stringify(pane.groups))
+                  check(shell.listOptions.views[shell.listOptions.key] === undefined, "Reset removes the stored view")
                   check(view.count === 16 && pane.footerEnd === "16 threads", "every thread shows again")
                   click(named(popover.contentItem, "onlyPeople"))
               } },

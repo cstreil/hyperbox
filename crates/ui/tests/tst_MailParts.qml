@@ -37,7 +37,7 @@ Item {
             Theme.current = id
             // .hb-thread: hover, pressed, selected and checked fills; --row-bg, the row's own fill.
             const states = [
-                ["", false, false, "transparent", Theme.surface],
+                ["", false, false, "transparent", Theme.pageGround],
                 ["hover", false, false, Theme.surfaceHover, Theme.surfaceHover],
                 ["active", false, false, Theme.surfacePressed, Theme.surfacePressed],
                 ["", true, false, Theme.surfaceSelected, Theme.surfaceSelected],
@@ -50,22 +50,27 @@ Item {
                 check(same(r.rowFill, ring), `${id} row "${state}" selected=${selected} checked=${checked} row fill`)
                 r.destroy()
             }
-            // Color ladder: unread fg at 600, read subject fg-muted, automated fg-subtle at 400.
+            // Color ladder: unread fg at 600; read sender fg (fg-muted when dimmed), subject fg-muted;
+            // snippet and time fg-subtle; automated subject fg-subtle at 400.
             const unread = make(`ThreadRow { ${row}; unread: true }`)
-            check(same(unread.subjectColor, Theme.fg) && unread.nameWeight === 600, `${id} unread subject fg at 600`)
+            check(same(unread.subjectColor, Theme.fg) && same(unread.nameColor, Theme.fg) && unread.nameWeight === 600, `${id} unread subject fg at 600`)
+            check(labelWith(unread, "Lina Haddad").font.weight === 600 && labelWith(unread, "Flight").font.weight === 600, `${id} unread sender and subject at 600`)
             const read = make(`ThreadRow { ${row}; dimReadThreads: false }`)
-            check(same(read.subjectColor, Theme.fgMuted) && read.nameWeight === 400, `${id} read subject fg-muted at 400`)
-            // .hb-thread--dim-read (on by default): a resting read row's text is fg at the
-            // palette's --read-opacity; under the pointer it is fg-subtle at full strength.
-            const readOpacity = { "dark": 0.625, "system-dark": 0.635, "light": 0.69, "system-light": 0.745 }[id]
+            check(same(read.subjectColor, Theme.fgMuted) && same(read.nameColor, Theme.fg) && read.nameWeight === 400, `${id} read sender fg, subject fg-muted at 400`)
+            const readTime = labelWith(read, "09:41"), readSnippet = labelWith(read, "Moved")
+            check(readTime && same(readTime.color, Theme.fgSubtle) && readSnippet && same(readSnippet.color, Theme.fgSubtle), `${id} read snippet and time fg-subtle`)
+            // Dim read threads (on by default): a read sender is fg-muted, with no text opacity.
             const dim = make(`ThreadRow { ${row} }`)
-            check(same(dim.nameColor, Theme.fg) && same(dim.subjectColor, Theme.fg) && dim.textOpacity === readOpacity && dim.nameWeight === 400,
-                  `${id} dimmed read sender and subject fg at ${readOpacity} opacity, 400`)
+            check(same(dim.nameColor, Theme.fgMuted) && same(dim.subjectColor, Theme.fgMuted) && dim.nameWeight === 400,
+                  `${id} dimmed read sender and subject fg-muted at 400`)
+            check(labelWith(dim, "Lina Haddad").opacity === 1 && labelWith(dim, "Flight").opacity === 1 && labelWith(dim, "Moved").opacity === 1,
+                  `${id} dimmed read row has no text opacity`)
             const dimHover = make(`ThreadRow { ${row}; forceState: "hover" }`)
-            check(same(dimHover.subjectColor, Theme.fgSubtle) && dimHover.textOpacity === 1, `${id} dimmed read row under the pointer: subject fg-subtle at full strength`)
+            check(same(dimHover.nameColor, Theme.fgMuted) && same(dimHover.subjectColor, Theme.fgMuted) && labelWith(dimHover, "Flight").opacity === 1,
+                  `${id} dimmed read row under the pointer keeps the token colors`)
             const automated = make(`ThreadRow { ${row}; unread: true; automated: true }`)
-            check(same(automated.subjectColor, Theme.fgSubtle) && same(automated.nameColor, Theme.fgSubtle) && automated.nameWeight === 400,
-                  `${id} automated sender and subject fg-subtle at 400`)
+            check(same(automated.subjectColor, Theme.fgSubtle) && same(automated.nameColor, Theme.fg) && automated.nameWeight === 400,
+                  `${id} automated subject fg-subtle, sender fg at 400`)
             // Failed: "Not sent" in danger at 500 replaces the time.
             const failed = make(`ThreadRow { ${row}; status: "failed" }`)
             const notSent = labelWith(failed, "Not sent")
@@ -79,13 +84,30 @@ Item {
         }
         Theme.current = "dark"
 
-        // Heights: row-compact and row-comfortable.
-        const compact = make(`ThreadRow { ${row} }`)
-        const comfortable = make(`ThreadRow { ${row}; density: "comfortable" }`)
+        // Heights and lines: Comfortable is the default, two lines (sender and time over subject
+        // and snippet); Compact is one line with the sender column. Neither has an avatar.
+        const comfortable = make(`ThreadRow { ${row} }`)
+        const compact = make(`ThreadRow { ${row}; density: "compact" }`)
         check(compact.height === Theme.rowCompact, "a compact row is row-compact high, got " + compact.height)
         check(comfortable.height === Theme.rowComfortable, "a comfortable row is row-comfortable high, got " + comfortable.height)
-        check(!find(compact, c => c.size === 32 && c.name === "Lina Haddad"), "a compact row has no avatar")
-        check(find(comfortable, c => c.size === 32 && c.name === "Lina Haddad"), "a comfortable row has a 32 px avatar")
+        check(!find(compact, c => c instanceof Avatar && c.visible) && !find(comfortable, c => c instanceof Avatar && c.visible), "neither density has an avatar")
+        const cName = labelWith(comfortable, "Lina Haddad"), cTime = labelWith(comfortable, "09:41")
+        const cSubject = labelWith(comfortable, "Flight"), cSnippet = labelWith(comfortable, "Moved")
+        check(cName && cTime && Math.abs(cTime.mapToItem(comfortable, 0, 0).y - cName.mapToItem(comfortable, 0, 0).y) < 3,
+              "comfortable: the time is on the sender's line")
+        check(cSubject && cName && cSubject.mapToItem(comfortable, 0, 0).y >= cName.mapToItem(comfortable, 0, 0).y + cName.height - 1,
+              "comfortable: the subject is on the second line")
+        check(cSnippet && cSubject && Math.abs(cSnippet.mapToItem(comfortable, 0, 0).y - cSubject.mapToItem(comfortable, 0, 0).y) < 2,
+              "comfortable: the snippet follows the subject on the second line")
+        const kName = labelWith(compact, "Lina Haddad"), kSubject = labelWith(compact, "Flight")
+        check(kName && kSubject && Math.abs(kSubject.mapToItem(compact, 0, 0).y - kName.mapToItem(compact, 0, 0).y) < 2,
+              "compact: sender and subject are on one line")
+        // The subject gets the width before the snippet: a subject that needs the room hides the snippet.
+        const long = make(`ThreadRow { from: "Lina Haddad"; subject: "A very long subject line that needs most of the row width"; snippet: "And a snippet that gives way to the subject first"; time: "09:41"; width: 320 }`)
+        const longSubject = labelWith(long, "A very long subject line that needs most of the row width")
+        check(longSubject && longSubject.width >= 180, "the subject takes the width before the snippet, got " + (longSubject && longSubject.width))
+        check(!labelWith(long, "And a snippet that gives way to the subject first").visible, "the snippet hides when the subject needs the room")
+        long.destroy()
 
         // Multi-select: the checkbox replaces the unread dot; aria-selected follows checked.
         const off = make(`ThreadRow { ${row}; unread: true; multiselect: true }`)
@@ -121,13 +143,15 @@ Item {
         skeletonCheck.late = late
         // Bars at the real column widths: 64% of the 112 px name column on the first row.
         const now = make(`ThreadRowSkeleton { width: 420; rows: 6; delay: 0 }`)
-        check(now.visible && now.implicitHeight === 6 * Theme.rowCompact + 5 * now.spacing, "six rows of row-compact, got " + now.implicitHeight)
-        const bar = find(now, c => c.radius === 4 && c.height === 8)
+        check(now.visible && now.implicitHeight === 6 * Theme.rowComfortable + 5 * now.spacing, "six rows of row-comfortable, got " + now.implicitHeight)
+        const compact = make(`ThreadRowSkeleton { width: 420; rows: 1; delay: 0; density: "compact" }`)
+        const bar = find(compact, c => c.radius === 4 && c.height === 8)
         check(bar && Math.abs(bar.width - 112 * 0.64) < 0.01, "the first name bar is 64% of 112 px, got " + (bar && bar.width))
         check(same(bar.color, Theme.surfaceSelected), "bars use --skeleton (surface-selected) in a list")
         // Reduced motion (the test host's): the rows are static at 0.8.
         check(now.children[1].opacity === 0.8, "reduced motion: rows are static at 0.8, got " + now.children[1].opacity)
         now.destroy()
+        compact.destroy()
         skeletonCheck.start()
     }
 

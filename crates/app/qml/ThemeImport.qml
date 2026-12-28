@@ -7,8 +7,8 @@ import Hyperbox
 
 // Import a theme (artboard ThemeImport). From a file (the system file dialog) or the clipboard;
 // every format becomes a seed the engine makes the rest from. The dialog shows the source, both
-// versions, the file's own colors, the name and the AAA result. A name in use gets " 2" and a
-// Replace button; a file whose own single colors fail AAA offers Import and edit, or Only import.
+// versions, the file's own colors, the name and the contrast result. A name in use gets " 2" and a
+// Replace button; a file whose own single colors fail their rule offers Import and edit, or Only import.
 // Text that is no theme gets an error that names the formats.
 Item {
     id: root
@@ -89,9 +89,9 @@ Item {
         cardWidth: 460
         title: root.preview ? qsTr("Import %1").arg(root.preview.name) : ""
         body: !root.preview ? ""
-            : root.preview.darkOnly ? qsTr("%1 with dark colors only. Hyperbox takes its colors, makes the light version from them and keeps text at AAA contrast.").arg(root.preview.kind)
-            : root.preview.lightOnly ? qsTr("%1 with light colors only. Hyperbox takes its colors, makes the dark version from them and keeps text at AAA contrast.").arg(root.preview.kind)
-            : qsTr("%1. Hyperbox takes its colors and keeps text at AAA contrast.").arg(root.preview.kind)
+            : root.preview.darkOnly ? qsTr("%1 with dark colors only. Hyperbox takes its colors, makes the light version from them and keeps text at 7:1 contrast (4.5:1 for subtle text).").arg(root.preview.kind)
+            : root.preview.lightOnly ? qsTr("%1 with light colors only. Hyperbox takes its colors, makes the dark version from them and keeps text at 7:1 contrast (4.5:1 for subtle text).").arg(root.preview.kind)
+            : qsTr("%1. Hyperbox takes its colors and keeps text at 7:1 contrast (4.5:1 for subtle text).").arg(root.preview.kind)
         confirmText: root.below ? qsTr("Import and edit") : qsTr("Import and use")
         extraText: root.existing ? qsTr("Replace %1").arg(root.existing.name) : root.below ? qsTr("Only import") : ""
         onAccepted: root.save("", !root.below, root.below)
@@ -150,8 +150,8 @@ Item {
                     style: Theme.text.caption
                     color: Theme.fgMuted
                     wrapMode: Text.WordWrap
-                    text: root.below ? qsTr("Some colors are below AAA (7:1). After the import, use Fix colors in the editor")
-                                     : qsTr("Every text color meets AAA (7:1)")
+                    text: root.below ? qsTr("Some colors are below their contrast rule (7:1; 4.5:1 for subtle text). After the import, use Fix colors in the editor")
+                                     : qsTr("Every text color meets its rule (7:1; 4.5:1 for subtle text)")
                 }
             }
         ]

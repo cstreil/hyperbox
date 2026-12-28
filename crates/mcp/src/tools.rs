@@ -461,10 +461,12 @@ fn settings_tools() -> Vec<Tool> {
             name: "create_theme",
             title: "Make a theme",
             description: "Makes a theme with a dark and a light version. Hyperbox makes each \
-                palette from its accent and neutral; colors are OKLCH. Text must keep AAA \
-                contrast (7:1): a theme whose single colors break the rules is refused with the \
-                rules it breaks. It does not use the theme: call use_theme. The result has an \
-                `undo` id.",
+                palette from its accent and neutral; colors are OKLCH. fg, fg-muted and every \
+                status or accent text must keep at least 7:1 contrast on every surface, \
+                including hover, selected and pressed; only fg-subtle may go down to 4.5:1 \
+                (WCAG AA), on every surface where it can sit: a theme whose single colors \
+                break the rules is refused with the rules it breaks. It does not use the \
+                theme: call use_theme. The result has an `undo` id.",
             needs: appearance,
             read_only: false,
             destructive: false,

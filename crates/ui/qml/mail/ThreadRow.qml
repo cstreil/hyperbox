@@ -2,13 +2,15 @@ import QtQuick
 import QtQuick.Layouts
 import Hyperbox.Ui
 
-// One thread in a mail list. Compact (one line): unread dot, avatar, sender, subject and snippet, then
-// attachment, star, account mark and time. Comfortable: an avatar, then sender over subject and
-// snippet. Full width in its list; the 12 px side margin is an inset.
+// One thread in a mail list. Comfortable (two lines, row-comfortable high): the lead (unread dot
+// or checkbox), the sender with its count and the time at the right, then the subject, snippet
+// and the meta (attachment, star, account mark) at the right. Compact (one line): lead, sender
+// column, subject and snippet, then meta and time. Full width in its list; the 8 px side margin
+// is an inset.
 // The account mark follows `accountStyle` (Settings › Appearance › Account in the list; AccountMark
 // README): "bar", a 3 px bar in the account's color in the left inset, outside the row's fill;
-// "dot", a 6 px dot before the time, in both densities (owner, 2026-12-14); "icon", the
-// account's icon (`accountIconPath`) or first letter (`accountLetter`) before the time.
+// "dot", a 6 px dot in the meta cell; "icon", the account's icon (`accountIconPath`) or first
+// letter (`accountLetter`) there.
 // ThreadRow { from: "Lina Haddad"; subject: "…"; snippet: "…"; time: "09:41" }
 // Multi-select: `multiselect` shows a checkbox in the lead column; `checked` is the selection.
 // The checkbox also shows on the row under the pointer; a click on it emits `checkClicked`.
@@ -24,7 +26,6 @@ import Hyperbox.Ui
 ThreadRowLayout {
     id: row
 
-    property url photoSource
     property string from
     // The text styles of the row (Theme.text); the font picker's preview gives its own family.
     property QtObject textStyles: Theme.text
@@ -45,7 +46,7 @@ ThreadRowLayout {
     property int count: 1
     property bool unread: false
     property bool dimReadThreads: true
-    // An Automated Message: dimmed so people stand out.
+    // An Automated Message: its subject stays quiet (fg-subtle) and its sender is never bold.
     property bool automated: false
     property bool attachment: false
     // A filled star in the meta column; full strength in a dimmed row, as the account dot.
@@ -82,19 +83,16 @@ ThreadRowLayout {
     readonly property bool showSelected: highlighted || (multiselect && checked)
     // The checkbox takes the unread dot's place: in multi-select, and under the pointer.
     readonly property bool checkVisible: multiselect || hovered || forceState === "hover"
+    // A read thread under Dim read threads: its sender moves from fg to fg-muted; no text opacity.
     readonly property bool dimmed: dimReadThreads && !unread && status === ""
-    readonly property bool dimContent: dimmed && !showHover && !showActive && !showSelected
-    // Dims the text only: the checkbox, the avatar and the account dot keep 3:1. The foreground
-    // and opacity are paired to preserve text contrast on each list surface.
-    readonly property real textOpacity: dimContent ? ({
-        "dark": 0.625, "system-dark": 0.635, "light": 0.69, "system-light": 0.745
-    })[Theme.current] ?? 1 : 1
-    readonly property color secondaryTextColor: dimContent ? Theme.fg : Theme.fgSubtle
-    readonly property color nameColor: automated || dimmed ? secondaryTextColor : Theme.fg
-    readonly property color subjectColor: automated || dimmed ? secondaryTextColor : unread ? Theme.fg : Theme.fgMuted
+    readonly property color nameColor: dimmed ? Theme.fgMuted : Theme.fg
+    readonly property color subjectColor: automated ? Theme.fgSubtle : unread ? Theme.fg : Theme.fgMuted
     readonly property int nameWeight: unread && !automated ? 600 : 400
-    // --row-bg: the row's own fill.
-    readonly property color rowFill: showActive ? Theme.surfacePressed : showSelected ? Theme.surfaceSelected : showHover ? Theme.surfaceHover : Theme.islands ? Theme.island : Theme.surface
+    // --row-bg: the row's own fill, the list's page ground at rest.
+    readonly property color rowFill: showActive ? Theme.surfacePressed : showSelected ? Theme.surfaceSelected : showHover ? Theme.surfaceHover : Theme.pageGround
+    // Meta items (attachment, star, account mark) show only when one is visible; in Compact the
+    // time then takes their column.
+    metaShown: row.attachment || row.starred || row.accountStyle !== "bar"
 
     hoverEnabled: true
     focusPolicy: Qt.NoFocus // the list holds focus; rows are options of its listbox
@@ -183,11 +181,9 @@ ThreadRowLayout {
         if (!checkSlot.item) return false
         const p = mapFromItem(item, x, y)
         const lead = checkSlot.parent
-        const end = lead.mapToItem(row, lead.width + spacing / 2, 0).x
+        const end = lead.mapToItem(row, lead.width + leadGap / 2, 0).x
         return p.y >= 0 && p.y < height && p.x >= leftInset && p.x < end
     }
-
-    avatarComponent: avatar
 
     senderItems: [
         Label {
@@ -198,7 +194,6 @@ ThreadRowLayout {
             style: row.textStyles.row
             font.weight: row.nameWeight
             color: row.nameColor
-            opacity: row.textOpacity
             elide: Text.ElideRight
             text: row.from
         },
@@ -206,8 +201,7 @@ ThreadRowLayout {
             visible: row.count > 1
             Layout.leftMargin: 6
             style: row.textStyles.caption
-            color: row.secondaryTextColor
-            opacity: row.textOpacity
+            color: Theme.fgSubtle
             font.features: { "tnum": 1 }
             text: row.count
         },
@@ -245,7 +239,6 @@ ThreadRowLayout {
         // .hb-thread__status: margin-right 6px; never shrinks.
         Loader {
             id: statusSlot
-            opacity: row.textOpacity
             active: ["sending", "draft", "noReply", "countdown", "queued", "notSent"].includes(row.shownStatus)
             visible: active
             Layout.rightMargin: 6
@@ -260,7 +253,6 @@ ThreadRowLayout {
             style: row.textStyles.row
             font.weight: row.nameWeight
             color: row.subjectColor
-            opacity: row.textOpacity
             elide: Text.ElideRight
             text: row.subject
         },
@@ -271,8 +263,7 @@ ThreadRowLayout {
             Layout.minimumWidth: row.snippetMinimum
             Layout.leftMargin: 6
             style: row.textStyles.row
-            color: row.secondaryTextColor
-            opacity: row.textOpacity
+            color: Theme.fgSubtle
             elide: Text.ElideRight
             text: row.snippet
         },
@@ -288,7 +279,6 @@ ThreadRowLayout {
             name: "paperclip"
             size: 13
             color: Theme.fgSubtle
-            opacity: row.textOpacity
         },
         Icon {
             objectName: "rowStar"
@@ -322,11 +312,14 @@ ThreadRowLayout {
             avatar: row.accountAvatar
             size: 16
             opacity: row.oneAccount ? 0 : 1
-        },
+        }
+    ]
+
+    timeItems: [
         // .hb-thread__time--waiting: an alert icon 4 px before "Sign in", in warning.
         Icon {
             visible: row.status === "waiting"
-            Layout.rightMargin: -4 // .hb-thread__meta gap 8 px; the icon sits 4 px from its text
+            Layout.rightMargin: -4 // the time cell's gap 8 px; the icon sits 4 px from its text
             name: "alert"
             size: 12
             color: Theme.warning
@@ -336,12 +329,10 @@ ThreadRowLayout {
             // .hb-thread__time: min-width 38px, right-aligned; the list's widest in the Icon/Avatar styles.
             Layout.minimumWidth: row.accountStyle === "icon" || row.accountStyle === "avatar" ? Math.max(row.timeWidth, row.timeColumnWidth) : row.timeWidth
             horizontalAlignment: Text.AlignRight
-            opacity: row.textOpacity
             style: row.textStyles.caption
             // Failed: "Not sent" in danger at 500 replaces the time; waiting: "Sign in" in warning.
             font.weight: row.status === "failed" || row.status === "waiting" ? 500 : 400
-            color: row.status === "failed" ? Theme.danger : row.status === "waiting" ? Theme.warning
-                : row.unread ? Theme.fg : row.secondaryTextColor
+            color: row.status === "failed" ? Theme.danger : row.status === "waiting" ? Theme.warning : Theme.fgSubtle
             font.features: { "tnum": 1 }
             text: row.status === "failed" ? qsTr("Not sent") : row.status === "waiting" ? qsTr("Sign in") : row.time
         }
@@ -362,15 +353,6 @@ ThreadRowLayout {
             Behavior on opacity { NumberAnimation { duration: Theme.duration.fast * Theme.motionScale } }
             Component.onCompleted: opacity = 1
             onClicked: row.checkClicked()
-        }
-    }
-
-    Component {
-        id: avatar
-        Avatar {
-            photoSource: row.photoSource
-            name: row.from
-            size: row.avatarSize
         }
     }
 

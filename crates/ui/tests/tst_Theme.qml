@@ -10,7 +10,7 @@ Item {
 
     Component.onCompleted: {
         Theme.current = "dark"
-        check(Theme.canvas.toString() === "#111115", "dark canvas is #111115, got " + Theme.canvas)
+        check(Theme.canvas.toString() === "#17171b", "dark canvas is #17171b, got " + Theme.canvas)
         Theme.current = "light"
         check(Theme.canvas.toString() === "#ffffff", "light canvas is #ffffff, got " + Theme.canvas)
         for (const id of Theme.themes) {
@@ -20,7 +20,7 @@ Item {
             check(Theme.shadow.focus.rings.length === 2, id + ": focus has a gap ring and a color ring")
         }
         Theme.current = "no-such-theme"
-        check(Theme.canvas.toString() === "#111115", "an unknown theme falls back to the first theme")
+        check(Theme.canvas.toString() === "#17171b", "an unknown theme falls back to the first theme")
         Theme.current = "dark"
 
         Theme.motionScale = 1

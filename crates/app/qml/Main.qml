@@ -77,10 +77,12 @@ Window {
         target: window
         function onFrameSwapped() {
             firstFrame.enabled = false
+            window.pageLeftSettled = true
             Analytics.started(window.devicePixelRatio)
             Analytics.screen(window.analyticsScreen)
         }
     }
+    property bool pageLeftSettled: false
     onDisplayingCalendarChanged: {
         if (!settingsOpen) Qt.callLater(restoreWorkspaceFocus)
         showCalendarTarget()
@@ -151,10 +153,10 @@ Window {
         property string layout: "classic"
         property string readingPane: "right"
         // compact | comfortable
-        property string density: "compact"
+        property string density: "comfortable"
         // How lists with more than one account show each thread's account: bar | dot | icon.
-        // An upgrade with no stored value takes the bar (AccountMark README).
-        property string accountStyle: "bar"
+        // With no stored value: the dot.
+        property string accountStyle: "dot"
         // The snippet line in the list (View options, Previews).
         property bool previews: true
         property bool dimReadThreads: true
@@ -924,10 +926,23 @@ Window {
         // The app rail (sidebar.md direction B): one rail for mail, calendar and settings, so it
         // never moves; the page beside it shows the app for the account chosen in it.
         readonly property Item page: window.displayingCalendar ? calendar.item : shell.item
-        // The window buttons keep the rail on every page: its top is their room.
-        readonly property bool railShown: window.mailReady && !!shell.item
-            && (chrome.buttonsInset > 0 || window.settingsOpen || (page?.railShown ?? true))
-        readonly property real pageLeft: railShown ? Theme.railWidth : 0
+        // The window buttons keep the rail on every page: its top is their room. Wide Mail with
+        // the sidebar open is the exception: the sidebar stands alone and its 48 px band holds
+        // the window buttons.
+        readonly property bool railShown: window.mailReady && !!shell.item && (window.settingsOpen
+            || (window.displayingCalendar ? ((calendar.item?.railShown ?? true) || chrome.buttonsInset > 0)
+                : (shell.item.railShown || (chrome.buttonsInset > 0 && !shell.item.standaloneSidebar))))
+        property real pageLeft: railShown ? Theme.railWidth : 0
+        // The docking motion also moves the shell out from under the rail (and back): animated
+        // after the first frame, never at start.
+        Behavior on pageLeft {
+            enabled: window.pageLeftSettled && Theme.motionScale > 0
+            NumberAnimation {
+                duration: Theme.duration.slow * Theme.motionScale
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Theme.easing.standard
+            }
+        }
         AppRail {
             id: windowRail
             z: 1
@@ -982,6 +997,7 @@ Window {
                 updates: updateFlow
                 windowHandlesClose: true
                 appRail: windowRail
+                buttonsRoom: chrome.buttonsInset
                 frameWidth: stage.width - themeEditor.dockWidth
                 workspaceActive: !window.displayingCalendar && !window.settingsOpen && !window.adding
                 calendarPending: window.calendarPending
@@ -1245,13 +1261,12 @@ Window {
         window: window
         visible: chrome.active && chrome.appButtons
         anchors { top: parent.top; right: parent.right }
-        // The page at the corner, which sits in an island (6 px from the window's edges) in the
-        // Islands layout, except in a narrow window.
+        // The page at the corner: its island gap on islands, or the classic sheet's 8 px inset.
         readonly property Item page: window.setupShown ? setup.item
             : window.settingsOpen ? settingsView.item
             : window.displayingCalendar ? calendar.item : shell.item
-        inset: page?.islands ? 6 : 0
-        cornerRadius: inset > 0 ? Theme.radiusMd : 0
+        inset: page?.sheetInset ?? (page?.islands ? 6 : 0)
+        cornerRadius: page?.islands ? Theme.radiusMd : page?.classicSheet ? Theme.radiusLg : 0
         // In line with the actions of the header below: the calendar toolbar (56 px), a list
         // page's title row, else the reader toolbar's and the pages' 48 px row.
         center: window.settingsOpen || window.setupShown ? inset + rowHeight / 2

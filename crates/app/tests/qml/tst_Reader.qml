@@ -218,7 +218,7 @@ Item {
             { what: "a click opens an older message", until: () => !test.cards()[0].collapsed,
               then: () => { pane.flickable.contentY = Math.max(0, pane.flickable.contentHeight - pane.flickable.height) } },
             { what: "the file is in view", until: () => test.chip().mapToItem(test, 0, 0).y + test.chip().height <= test.height,
-              then: () => input.mouseClick(test.chip(), 80, 50, Qt.RightButton) },
+              then: () => input.mouseClick(test.chip(), 80, test.chip().height / 2, Qt.RightButton) },
             { what: "a right click on a file opens its menu", until: () => stack.fileMenu.opened,
               then: () => test.click(test.find(stack.fileMenu.contentItem, "MenuItem", i => i.text === "Open in app" && i.visible)) },
             { what: "Open fetches the file to a private folder for the desktop", until: () => test.opened.length === 1,
@@ -234,9 +234,10 @@ Item {
                   check(test.file(0).source !== "" && !test.chip().offline, "a file on this computer is not offline")
                   check(test.chip().saveButton.enabled, "Save works offline for a file that is here")
                   stack.offline = false
-                  input.mouseMove(test.chip(), 80, 50)
-                  test.click(test.chip().saveButton)
+                  input.mouseMove(test.chip(), 80, test.chip().height / 2)
               } },
+            { what: "the file's actions show on hover", until: () => test.chip().showHover && test.chip().saveButton.visible,
+              then: () => test.click(test.chip().saveButton) },
             { what: "Download asks where to save", until: () => stack.saveDialog.visible,
               then: () => {
                   check(/\/itinerary-updated\.pdf$/.test(stack.saveDialog.selectedFile.toString()), "the dialog offers the file's name")
@@ -248,7 +249,7 @@ Item {
             { what: "Save writes the file where the user chose", until: () => test.file(0).phase === "saved",
               then: () => {
                   check(test.notices[test.notices.length - 1] === "Saved itinerary-updated.pdf", "the toast says it, got " + test.notices)
-                  test.click(test.find(test.chip(), "TextLink", t => t.text === "Show in folder"))
+                  test.click(test.find(test.chip(), "TextLink", t => t.text === "Show in folder" && t.parent.objectName === "plainSaved"))
               } },
             { what: "Show in folder opens the folder", until: () => test.opened.length === 2,
               then: () => {

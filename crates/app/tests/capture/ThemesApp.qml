@@ -24,7 +24,7 @@ Item {
     readonly property int windowWidth: Number(parts[3])
     readonly property int windowHeight: Number(parts[4])
 
-    // A theme of the person's own, with one single color below AAA, for the card and the editor.
+    // A theme of the person's own, with one single color below its contrast rule, for the card and the editor.
     readonly property string moss: JSON.stringify({ format: "hyperbox-theme", version: 1, name: "Moss",
         dark: { accent: "oklch(0.80 0.12 150)", neutral: "oklch(0.20 0.02 150)", tokens: { "fg-subtle": "oklch(0.52 0.02 150)" } },
         light: { accent: "oklch(0.48 0.12 150)", neutral: "oklch(0.98 0.01 150)" } })

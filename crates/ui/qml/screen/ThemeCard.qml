@@ -20,7 +20,7 @@ T.AbstractButton {
     property bool selected: false
     property bool deleted: false
     property bool unavailable: false
-    // The theme's own single colors fail AAA.
+    // The theme's own single colors fail their contrast rule.
     property bool below: false
     property bool showMore: true
     property bool menuOpen: false
@@ -45,10 +45,10 @@ T.AbstractButton {
     Accessible.checkable: true
     Accessible.checked: selected
     Accessible.name: name
-    Accessible.description: below ? qsTr("Below AAA") : origin
+    Accessible.description: below ? qsTr("Below the contrast rules") : origin
 
     readonly property string tooltip: unavailable ? qsTr("Hyperbox found no desktop colors. Choose a color scheme in your desktop settings.")
-                                      : below ? qsTr("%1. Some colors are below AAA (7:1)").arg(origin)
+                                      : below ? qsTr("%1. Some colors are below their contrast rule (7:1; 4.5:1 for subtle text)").arg(origin)
                                       : origin
     // Made on the first hover or focus, as IconButton's: the picker makes many rows at once.
     readonly property bool _tipWanted: (hovered || visualFocus) && !deleted && !more.hovered && tooltip !== ""

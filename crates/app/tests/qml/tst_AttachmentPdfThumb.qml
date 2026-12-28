@@ -5,8 +5,8 @@ import Hyperbox
 import Hyperbox.Ui
 import "../../../ui/tests/support"
 
-// Run by crates/app/tests/qml.rs. A PDF downloaded on the demo thread "Contract draft v3" shows
-// its page on its tile at once, rendered from the file.
+// Run by crates/app/tests/qml.rs. A PDF on the demo thread "Contract draft v3" is a plain file
+// row, without a preview thumbnail before or after its download.
 Item {
     id: test
     readonly property bool busy: driver.busy
@@ -63,13 +63,14 @@ Item {
             { what: "the message shows its PDF", until: () => stack.messages.length > 0 && test.tile(2) !== null,
               then: () => {
                   check(test.tile(2).kind === "pdf", "file 3 is the PDF, got " + test.tile(2).kind)
-                  check(!test.tile(2).thumbnailShown, "no page before the download")
+                  check(test.tile(2).plainFile && test.tile(2).height === 38, "a PDF is a slim file row, got " + test.tile(2).height)
+                  check(!test.tile(2).thumbnailShown, "a plain file has no page preview")
                   stack.preview(test.messageId(), 2)
               } },
             { what: "the PDF arrives", until: () => stack.previewer.phase === "ready",
               then: () => input.keyClick(Qt.Key_Escape) },
-            { what: "the PDF tile shows its page", until: () => !stack.previewer.visible && test.tile(2).thumbnailShown,
-              then: () => check(test.tile(2).source.toString().startsWith("file:"), "the file is here") },
+            { what: "the PDF row keeps its file and shows no page", until: () => !stack.previewer.visible && test.tile(2).source.toString().startsWith("file:"),
+              then: () => check(!test.tile(2).thumbnailShown, "a plain file row has no thumbnail") },
         ]
     }
 }

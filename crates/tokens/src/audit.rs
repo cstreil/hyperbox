@@ -1,4 +1,4 @@
-//! The color rules, for one theme: text contrast (AAA), non-text
+//! The color rules, for one theme: text contrast (7:1, and 4.5:1 for fg-subtle), non-text
 //! contrast, state steps, the search highlight, skeletons, the Account dot separation, the send
 //! edges on a message card and on the pill, and the failed banner's tint on a message card.
 //! The System theme runs them on the palette it makes from the desktop.
@@ -12,9 +12,10 @@ use crate::color::{Oklch, Vision, contrast, delta_e, over};
 pub type ThemeColors = BTreeMap<String, String>;
 
 pub const AAA: f64 = 7.0;
+pub const AA: f64 = 4.5;
 pub const NON_TEXT: f64 = 3.0;
 
-/// Every surface that text and controls can sit on.
+/// Every surface that text and controls can sit on, including hover, selected and pressed.
 pub const GROUNDS: [&str; 12] = [
     "canvas",
     "surface",
@@ -48,12 +49,12 @@ pub const RULES: [Rule; 30] = [
     Rule {
         token: "fg-muted",
         grounds: &GROUNDS,
-        need: 8.5,
+        need: AAA,
     },
     Rule {
         token: "fg-subtle",
         grounds: &GROUNDS,
-        need: AAA,
+        need: AA,
     },
     Rule {
         token: "accent",

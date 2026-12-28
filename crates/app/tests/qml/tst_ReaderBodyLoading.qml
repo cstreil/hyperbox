@@ -88,7 +88,7 @@ Item {
             { what: "the skeleton lines show", until: () => status().shown, then: () => {
                 check(driver.waited <= 100, "the skeleton lines showed after " + driver.waited + " ms")
                 const card = find(stack, c => c instanceof MessageCard)
-                check(status().mapToItem(card, 0, 0).x === 18, "placeholder aligns with the header inset")
+                check(status().mapToItem(card, 0, 0).x === 0, "placeholder aligns with the message column")
                 check(status().height === reserved, "showing the skeleton lines moves nothing")
                 check(!find(card, c => c.objectName === "bodySlow" && c.visible), "the slow line waits delay-slow-status")
                 watchingGap = true

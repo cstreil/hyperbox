@@ -126,8 +126,10 @@ pub(crate) fn theme_from(
             .map(String::as_str)
             .collect();
         return Err(invalid(format!(
-            "The theme breaks Hyperbox's contrast rules (text keeps 7:1): {}. Change those \
-             colors, or leave them out: Hyperbox makes them from the accent and neutral.",
+            "The theme breaks Hyperbox's contrast rules (fg, fg-muted and status or accent \
+             text keep 7:1 on every surface, including hover, selected and pressed; only \
+             fg-subtle may go down to 4.5:1, on every surface where it can sit): {}. Change \
+             those colors, or leave them out: Hyperbox makes them from the accent and neutral.",
             shown.join("; ")
         )));
     }

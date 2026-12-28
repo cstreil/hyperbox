@@ -171,7 +171,7 @@ Item {
               then: () => {
                   check(test.viewer().mail.files.length === 1 && test.viewer().mail.files[0].name === "heating-check.txt", "its file")
                   const inner = test.find(test.viewer(), "AttachmentTile")
-                  input.mouseMove(inner, 84, 50)
+                  input.mouseMove(inner, inner.width / 2, inner.height / 2)
                   test.click(inner.previewButton)
               } },
             { what: "its file previews one level down", until: () => test.preview().nested !== null && test.viewer()?.text?.startsWith("Heating check"),

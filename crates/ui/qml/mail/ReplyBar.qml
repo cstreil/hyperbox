@@ -3,9 +3,9 @@ import QtQuick.Layouts
 import QtQuick.Templates as T
 import Hyperbox.Ui
 
-// The bar under the last message: click or press R to reply; Reply all and Forward on the right.
-// With Reply all as the default reply (`replyAllFirst`), the bar replies to all and the button on
-// the right is Reply (Shift R).
+// The bar under the last message: one quiet field, click or press R to reply; Reply all and
+// Forward are icon buttons on the right. With Reply all as the default reply (`replyAllFirst`),
+// the bar replies to all and the button on the right is Reply (Shift R).
 T.Control {
     id: root
 
@@ -24,20 +24,24 @@ T.Control {
 
     implicitWidth: Math.round(Math.max(implicitBackgroundWidth + leftInset + rightInset, implicitContentWidth + leftPadding + rightPadding))
     implicitHeight: Math.round(Math.max(implicitBackgroundHeight + topInset + bottomInset, implicitContentHeight + topPadding + bottomPadding))
-    // .hb-replybar: height 44px, padding 0 16px 0 0; .hb-replybar__keys: gap 2px, margin-right -8px.
+    // .reply: height 46px, radius 12px, quiet field. The field runs 12 px past the text column on
+    // each side, the page's padding (.reply margin-inline 20 under the 32 px page padding); its
+    // text starts at the column's edge, as the messages' text does.
     padding: 0
-    rightPadding: 8
+    leftInset: -12
+    rightInset: -12
+    topInset: 0
+    bottomInset: 0
     Accessible.role: Accessible.Grouping
     Accessible.name: qsTr("Reply")
 
     // The buttons at its end (ReaderPane.places).
     function trails() { return [{ item: endButtons, x: endButtons.mapToItem(root, 0, 0).x, y: 0, height }] }
 
-    background: Surface {
-        implicitHeight: 44
-        level: Theme.shadow.card
+    background: Rectangle {
+        implicitHeight: 46
         radius: Theme.radiusLg
-        color: Theme.surfaceCard
+        color: Theme.surfaceHover
     }
 
     contentItem: RowLayout {
@@ -47,8 +51,8 @@ T.Control {
             id: main
             Layout.fillWidth: true
             Layout.fillHeight: true
-            leftPadding: 18 // .hb-replybar__main: padding 0 18px
-            rightPadding: 18
+            leftPadding: 0
+            rightPadding: 8
             hoverEnabled: true
             text: root.allFirst ? qsTr("Reply to all") : qsTr("Reply to %1").arg(root.name)
             Accessible.role: Accessible.Button
@@ -72,18 +76,16 @@ T.Control {
             id: endButtons
             Layout.fillWidth: false
             spacing: 2
-            Button {
-                variant: "ghost"
+            IconButton {
+                visible: root.canReplyAll
                 size: "sm"
                 onCard: true
-                visible: root.canReplyAll
                 icon.name: root.allFirst ? "reply" : "reply-all"
                 text: root.allFirst ? qsTr("Reply") : qsTr("Reply all")
                 kbd: Keymap.hint("mail.replyAll")
                 onClicked: root.allFirst ? root.replyClicked() : root.replyAllClicked()
             }
-            Button {
-                variant: "ghost"
+            IconButton {
                 size: "sm"
                 onCard: true
                 icon.name: "forward"

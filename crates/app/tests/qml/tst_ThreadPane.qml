@@ -52,11 +52,13 @@ Item {
     }
     function key(value, modifiers = Qt.NoModifier) { input.keyClick(value, modifiers, -1) }
     function area(item) { return item.mapToItem(shell, 0, 0, item.width, item.height) }
-    // The list has all the room beside the sidebar.
+    // The list has all the room beside the sidebar, inside the sheet's inset.
     function closed() {
         const at = area(list)
         check(!reader.visible && !shell.summaryPane.visible, "no pane")
-        check(Math.abs(at.x + at.width - shell.width) <= 1 && Math.abs(at.y + at.height - shell.height) <= 1,
+        check(Math.abs(at.x + at.width - (shell.width - shell.sheetInset)) <= 1
+              && Math.abs(at.y - shell.sheetInset) <= 1
+              && Math.abs(at.y + at.height - (shell.height - shell.sheetInset)) <= 1,
               "the list has the window: " + at)
     }
     // What the motion between two sizes of the list moves (ListMorph): its parts, where they are.
@@ -66,7 +68,7 @@ Item {
             const p = at.parts[name], q = item.mapToItem(list, 0, 0, item.width, item.height)
             check(!!p && p.x === q.x && p.y === q.y && p.width === q.width, name + " is at " + p + ", not " + q)
         }
-        own(list.search, "search")
+        if (at.parts.search) own(list.search, "search")
         check(!!at.parts.title && !!at.parts.view && !!at.parts.refresh, "the title and the buttons are parts")
         check(at.kind === "rows" && at.width === list.width && at.rowsHeight === view.height, "the rows' area")
         const shown = at.rows.find(r => r.index === 1), item = row(1)
@@ -113,7 +115,7 @@ Item {
                   closed()
                   check(view.activeFocus, "the focus is in the list")
                   const now = placesHold()
-                  check(now.parts.search.y < test.before.parts.search.y && now.parts.view.x > test.before.parts.view.x, "the header has its wide form")
+                  check(now.parts.view.x > test.before.parts.view.x, "the header has its wide form")
                   check(now.rows.length > 0 && now.rows[0].metaX > test.before.rows[0].metaX, "the time goes with the list's end")
                   test.opened = shell.chosenThread
                   key(Qt.Key_Down)

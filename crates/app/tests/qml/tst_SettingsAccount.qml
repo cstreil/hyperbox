@@ -73,12 +73,12 @@ Item {
               then: () => test.click(test.find(test.settings.nav, "Appearance")) },
             { what: "Appearance shows", until: () => test.pages.densityControl.visible && !test.pages.stack.busy,
               then: () => {
-                  check(test.pages.densityControl.value === "compact", "Compact is the default density")
+                  check(test.pages.densityControl.value === "comfortable", "Comfortable is the default density")
                   check(test.pages.motionControl.value === "system", "System is the default motion")
-                  test.click(test.find(test.pages.densityControl, "Comfortable"))
+                  test.click(test.find(test.pages.densityControl, "Compact"))
                   test.click(test.find(test.pages.motionControl, "Reduced"))
               } },
-            { what: "Comfortable reaches the list", until: () => test.shell.listPane.density === "comfortable",
+            { what: "Compact reaches the list", until: () => test.shell.listPane.density === "compact",
               then: () => {
                   check(Theme.motionScale === 0, "Reduced motion applies at once, got " + Theme.motionScale)
                   test.click(test.find(test.settings.nav, "Accounts"))
@@ -159,10 +159,10 @@ Item {
                   check(test.pages.remoteImages.checked, "the switch is on")
                   // Back to the defaults, for the next test in the same settings folder.
                   test.click(test.pages.remoteImages)
-                  test.settings.appearance.density = "compact"
+                  test.settings.appearance.density = "comfortable"
                   test.settings.appearance.motion = "system"
               } },
-            { what: "the defaults are back", until: () => test.shell.blockRemoteImages && test.shell.listPane.density === "compact",
+            { what: "the defaults are back", until: () => test.shell.blockRemoteImages && test.shell.listPane.density === "comfortable",
               then: () => {} },
         ]
     }

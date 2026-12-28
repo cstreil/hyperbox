@@ -330,15 +330,17 @@ ColumnLayout {
             onPressedChanged: if (pressed) root.used()
         }
 
-        // .hb-reader__scroll: padding 4px var(--reader-pad) 24px, gap 6px. The thread column stops at
-        // 820 px and centers in a wide reader (README "Reader in a wide window").
+        // .hb-reader__scroll: padding 4px var(--reader-pad) 16px. The thread column stops at 820 px
+        // and centers in a wide reader (README "Reader in a wide window"). The page is at least as
+        // tall as the viewport, so a short thread's reply bar rests at the pane's bottom and a
+        // long thread's bar follows its last message.
         T.Pane {
             id: frame
             transformOrigin: Item.TopLeft
             width: scroll.width // scroll content is as wide as its viewport
-            // T.Pane has no implicit size of its own: the page is as tall as its content, so the
-            // reader scrolls when the thread is taller than the pane.
-            implicitHeight: Math.round(implicitContentHeight + topPadding + bottomPadding)
+            // T.Pane has no implicit size of its own: the page is as tall as its content (or the
+            // viewport), so the reader scrolls when the thread is taller than the pane.
+            implicitHeight: Math.max(Math.round(scroll.height), Math.round(implicitContentHeight + topPadding + bottomPadding))
             // contentHeight follows it here, so that keep() knows how far the bounds moved the page.
             Component.onCompleted: scroll.contentHeight = implicitHeight
             onImplicitHeightChanged: {
@@ -356,11 +358,11 @@ ColumnLayout {
             topPadding: 4
             leftPadding: root.columnPad
             rightPadding: leftPadding
-            bottomPadding: 24
+            bottomPadding: 16
 
             contentItem: ColumnLayout {
                 id: page
-                spacing: 6
+                spacing: 0
             }
         }
     }

@@ -99,11 +99,12 @@ Item {
             { what: "the handle settles", until: () => Date.now() - test.mark > 200,
               then: () => {
                   check(resizer.Accessible.name === qsTr("Resize sidebar"), "the handle names the sidebar")
-                  // Docked, with no room for more than sidebar-width beside the least list and reader.
-                  main.width = Theme.widthExpanded + 20
+                  // Docked with the rail hidden, with no room for more than sidebar-width beside the
+                  // least list and reader and the sheet's right inset (240 + 372 + 600 + 8).
+                  main.width = Theme.widthExpanded
               } },
             { what: "a narrow window shows sidebar-width and keeps the choice",
-              until: () => shell.docked && shell.width === Theme.widthExpanded + 20 - Theme.railWidth && shown() === Theme.sidebarWidth,
+              until: () => shell.docked && shell.width === Theme.widthExpanded && shown() === Theme.sidebarWidth,
               then: () => {
                   check(shell.sidebarWidth === Theme.sidebarWidthMax, "the stored width stays, got " + shell.sidebarWidth)
                   main.width = 1600

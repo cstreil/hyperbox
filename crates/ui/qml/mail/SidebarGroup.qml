@@ -38,6 +38,9 @@ ColumnLayout {
     // Calendar: [{ color, on }], one per calendar, shown while closed: filled when shown.
     property var swatches: []
     property bool onIsland: false
+    // On the standalone mail panel: the account row is one of the panel's rows (30 px, 8 px
+    // padding), with a dot in place of an unchosen icon.
+    property bool standalone: false
     property string tip
     property Component sourceComponent
     // The group above this one, or null: its motion moves this group.
@@ -72,7 +75,7 @@ ColumnLayout {
         // A keyboard open scrolls from here by `scrollBy`, with the progress.
         property real scrollFrom: 0
         property real scrollBy: 0
-        readonly property real full: content.item ? content.item.implicitHeight + 8 : 0
+        readonly property real full: content.item ? content.item.implicitHeight + (root.standalone ? 2 : 8) : 0
         readonly property bool smooth: root.animate && root.visible
         onProgressChanged: if (scrollBy !== 0 && root.flickable) root.flickable.contentY = scrollFrom + scrollBy * progress
     }
@@ -100,6 +103,15 @@ ColumnLayout {
         glide.from = motion.progress
         glide.to = target
         glide.duration = Math.round((open ? Theme.duration.slow : Theme.duration.base) * scale * Math.abs(target - motion.progress))
+        // Reduced motion: the clip closes at once, so there is nothing left to fade and nothing
+        // to hold the layout for.
+        if (!open && glide.duration === 0) {
+            fade.stop()
+            content.opacity = 0
+            motion.progress = target
+            motion.held = false
+            return
+        }
         fade.from = opacity
         fade.to = target
         fade.duration = Math.max(1, Math.round(Theme.fade(open ? Theme.duration.base : Theme.duration.exit) * Math.abs(target - opacity)))
@@ -161,9 +173,9 @@ ColumnLayout {
         }
 
         Layout.fillWidth: true
-        implicitHeight: 28
-        leftPadding: 10
-        rightPadding: 10
+        implicitHeight: root.standalone ? 30 : 28
+        leftPadding: root.standalone ? 8 : 10
+        rightPadding: root.standalone ? 8 : 10
         spacing: 10
         hoverEnabled: true
         focusPolicy: Qt.TabFocus
@@ -220,7 +232,9 @@ ColumnLayout {
                 AccountMark {
                     anchors.centerIn: parent
                     tone: root.tone
-                    glyph: root.iconPath !== "" || root.letter !== ""
+                    // Standalone: a dot unless the person chose an icon or a photo for the account.
+                    glyph: root.standalone ? root.iconPath !== "" || root.avatar.toString().length > 0
+                        : root.iconPath !== "" || root.letter !== ""
                     iconPath: root.iconPath
                     letter: root.letter
                     avatar: root.avatar
@@ -234,9 +248,10 @@ ColumnLayout {
                 // Whole pixels: the layout rounds a 32.2 px name down, and the name was cut.
                 Layout.maximumWidth: Math.ceil(implicitWidth)
                 Layout.minimumWidth: 0
-                style: Theme.text.label
-                font.weight: root.count > 0 && !root.open ? 600 : 500
-                color: head.showHover || head.down || root.count > 0 && !root.open ? Theme.fg : Theme.fgMuted
+                style: root.standalone ? Theme.text.control : Theme.text.label
+                font.weight: root.standalone ? 400 : root.count > 0 && !root.open ? 600 : 500
+                color: root.standalone ? (head.showHover || head.down ? Theme.fg : Theme.fgMuted)
+                    : head.showHover || head.down || root.count > 0 && !root.open ? Theme.fg : Theme.fgMuted
                 elide: Text.ElideRight
                 text: root.text
             }
@@ -272,7 +287,7 @@ ColumnLayout {
                 RollingNumber {
                     visible: root.count > 0
                     style: Theme.text.caption
-                    color: Theme.fgMuted
+                    color: root.standalone ? Theme.fgSubtle : Theme.fgMuted
                     value: root.count
                 }
                 // Five colors at most (three when the name is cut), then "+N".

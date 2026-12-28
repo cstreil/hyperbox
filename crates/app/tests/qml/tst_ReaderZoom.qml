@@ -172,10 +172,16 @@ Item {
                   check(test.stretch().y === 0, "a mouse wheel with a pixel delta never stretches")
               } },
             { what: "a mouse wheel with a pixel delta moves one notch, not its pixels", until: () => Math.abs(test.list.contentY - test.startY - test.notch()) < 0.5,
+              then: () => test.list.positionViewAtEnd() },
+            // Comfortable, grouped rows are made lazily: wait until the list has its rows and rests at its end.
+            { what: "the list rests at its end", until: () => {
+                  const end = test.list.originY + test.list.contentHeight + test.list.bottomMargin - test.list.height
+                  if (test.list.contentY !== end) test.list.positionViewAtEnd()
+                  return test.list.contentY === end
+              },
               then: () => {
                   const p = test.center(test.list)
-                  const end = test.list.originY + test.list.contentHeight + test.list.bottomMargin - test.list.height
-                  test.list.contentY = end
+                  const end = test.list.contentY
                   WheelInput.sendAt(p.x, p.y, 0, -40, 0, -120, Qt.NoScrollPhase, false, 0, test.clock)
                   check(test.stretch().y === 0 && test.list.contentY === end, "a mouse wheel at the end never scrolls past it: " + (test.list.contentY - end))
                   shell.listPane.currentIndex = test.row("Your weekly digest")

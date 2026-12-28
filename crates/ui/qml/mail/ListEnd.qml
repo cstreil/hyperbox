@@ -21,7 +21,7 @@ ColumnLayout {
     property string provider: "Gmail"
     // busy: when the older mail loads by itself (Unix ms).
     property real retryAt: 0
-    property string density: "compact"
+    property string density: "comfortable"
     property bool wide: false
     signal retryClicked()
     signal signInClicked()

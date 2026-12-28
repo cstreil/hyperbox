@@ -8,7 +8,7 @@ import Hyperbox.Ui
 // by and Show only, for this mailbox). Each change applies at once; there is no Apply.
 //     ViewOptions {
 //         anchor: listPane.viewButton
-//         value: ({ density: "compact", previews: true, group: "none", only: [] })
+//         value: ({ density: "comfortable", previews: true, group: "date", only: [] })
 //         scopeName: qsTr("Unified Inbox")
 //         onGroupChanged: v => …
 //     }
@@ -16,14 +16,14 @@ Popover {
     id: root
 
     // { density: compact | comfortable, previews, group: none | date | sender | account, only: [unread, starred, files, people] }
-    property var value: ({ density: "compact", previews: true, group: "none", only: [] })
+    property var value: ({ density: "comfortable", previews: true, group: "date", only: [] })
     // The mailbox the second section belongs to ("Unified Inbox", "Inbox · Gmail").
     property string scopeName
     // A list of one account: Group by has no Account.
     property bool oneAccount: false
     // Sent, Drafts and Outbox rows show recipients: "Sender" reads "Recipient".
     property bool recipients: false
-    // This mailbox's view is not its default (Group by none, no filter).
+    // This mailbox's view is not its default (Group by date, no filter).
     property bool modified: false
 
     signal densityChanged(string value)

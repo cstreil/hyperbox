@@ -176,7 +176,7 @@ The decisions behind the design are in [`docs/adr/`](docs/adr/), and the crate m
 
 - **Think Qt Quick, not web.** Use layouts (`RowLayout`, `ColumnLayout`, anchors), not computed `x`, `y`, `width`, `height` ([ADR 0003](docs/adr/0003-qml-component-rules.md)).
 - **Every frame fits the display refresh.** Rendering is on the GPU through RHI with the threaded render loop ([ADR 0002](docs/adr/0002-gpu-rendering-and-shader-shadows.md), [ADR 0004](docs/adr/0004-native-text-and-threaded-render-loop.md)). Blocking work (D-Bus, files, network, SQLite) never runs on the GUI thread ([ADR 0008](docs/adr/0008-threading-and-responsiveness.md)).
-- **Colors come from tokens**, authored in OKLCH. Text meets 7:1 contrast on every surface; `python3 tools/hb.py test hyperbox-tokens audit` checks it.
+- **Colors come from tokens**, authored in OKLCH. `fg`, `fg-muted` and every status or accent text meet 7:1 contrast on every surface; only `fg-subtle` may go down to 4.5:1 (WCAG AA) on every surface where it can sit, including hover, selected and pressed; `python3 tools/hb.py test hyperbox-tokens audit` checks it.
 - **Design every state**: hover, pressed, focus, selected, disabled, loading, empty, error.
 - **Full keyboard support**, but shortcuts show only in tooltips, menus, the command palette and the <kbd>?</kbd> sheet.
 - **Copy**: short sentences, no contractions, lowercase glossary words (CLAUDE.md, "Design rules").

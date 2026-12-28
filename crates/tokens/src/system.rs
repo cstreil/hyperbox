@@ -1063,7 +1063,7 @@ mod tests {
         let json: Value =
             serde_json::from_str(&palettes_json(&tokens(), &DesktopColors::default()).unwrap())
                 .unwrap();
-        assert_eq!(json["system-dark"]["canvas"], "#111115");
+        assert_eq!(json["system-dark"]["canvas"], "#17171b");
         assert_eq!(json["system-light"]["canvas"], "#ffffff");
         assert!(json["system-dark"]["shadowFocusRings"].is_array());
     }

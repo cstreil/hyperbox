@@ -128,7 +128,8 @@ Item {
             { what: "the main window is active again", until: () => test.Window.window.active, then: () => compose.reply(false) },
             { what: "R opens the reply", until: () => compose.replying && reply.editor.activeFocus, then: () => {
                 test.replyId = compose.replyState.draftId
-                check(reply.editor.width === reply.width && reply.width > 560, "the reply's text uses the full width of its box: " + reply.editor.width + " of " + reply.width)
+                const pageWidth = shell.readerPane.flickable.width - 2 * shell.readerPane.columnPad
+                check(reply.editor.width === reply.width && reply.width === pageWidth, "the reply's text uses the full width of its box: " + reply.editor.width + " of " + reply.width + " in " + pageWidth)
                 type(reply.editor, "reply text")
                 key(Qt.Key_Return, Qt.ControlModifier | Qt.ShiftModifier)
             } },

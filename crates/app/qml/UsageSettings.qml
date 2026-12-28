@@ -70,7 +70,7 @@ QtObject {
         s.layout = text(appearance, "layout", "classic")
         s.reading_pane = text(appearance, "readingPane", "right")
         s.motion = text(appearance, "motion", "system")
-        s.density = text(appearance, "density", "compact")
+        s.density = text(appearance, "density", "comfortable")
         s.previews = flag(appearance, "previews", true)
         s.dim_read_threads = flag(appearance, "dimReadThreads", true)
         s.relative_timestamps = flag(appearance, "relativeTimestamps", true)

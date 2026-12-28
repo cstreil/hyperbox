@@ -5,8 +5,8 @@ import Hyperbox.Ui
 import "../../../ui/tests/support"
 
 // docs/adr/0015: every body is a page in the same frame. Plain text (the demo's "Flight change
-// for Friday") and HTML mail (the weekly digest) both sit in the card's 18 px insets and fill
-// the card. In a wide reader the thread column stops at 820 px (README).
+// for Friday") and HTML mail (the weekly digest) both fill the message column, aligned with the
+// thread header and the message's own header. In a wide reader the thread column stops at 820 px.
 Item {
     id: test
     readonly property bool busy: driver.busy
@@ -71,7 +71,7 @@ Item {
         }
     }
 
-    // The body's left and right inset in its card.
+    // The body's left and right inset in its message column.
     function insets(body, card) {
         const left = body.mapToItem(card, 0, 0).x
         return [left, card.width - left - body.width]
@@ -82,8 +82,8 @@ Item {
         const card = page ? test.find(stack, "MessageCard", c => test.find(c, "HtmlBody") === page) : null
         if (!page || !card) return
         const [left, right] = test.insets(page, card)
-        test.check(Math.abs(left - 18) < 1 && Math.abs(right - 18) < 1,
-            what + " sits in the card's padding: insets " + left + ", " + right)
+        test.check(Math.abs(left) < 1 && Math.abs(right) < 1,
+            what + " fills the message column: insets " + left + ", " + right)
         test.check(card.width === Theme.readerColumnMax,
             "the thread column stops at 820 px in a wide reader: " + card.width)
     }

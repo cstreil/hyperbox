@@ -31,7 +31,10 @@ Item {
                   for (const key of ["internalDomains", "undoSend", "snippets", "spelling"]) compose.setValue(key, undefined)
                   test.first = usage.read()
                   const s = test.first
-                  check(s.density === "compact" && s.layout === "classic" && s.reading_pane === "right" && s.mode === "system", "the look's defaults")
+                  check(s.density === "comfortable" && s.layout === "classic" && s.reading_pane === "right" && s.mode === "system", "the look's defaults")
+                  appearance.setValue("density", "compact")
+                  check(usage.read().density === "compact", "a stored Compact stays")
+                  appearance.setValue("density", undefined)
                   check(s.undo_send === Theme.timing.durationUndoSend / 1000 && s.default_reply === "reply" && s.plain_text === false, "compose's defaults")
                   check(s.remote_images === false && s.check_updates === true && s.prepared_pages === 2, "the other defaults")
                   check(s.search_on_server === true, "server search defaults on")

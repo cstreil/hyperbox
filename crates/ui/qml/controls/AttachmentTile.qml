@@ -4,13 +4,14 @@ import QtQuick.Effects
 import QtQuick.Templates as T
 import Hyperbox.Ui
 
-// A file on a message as a tile with a thumbnail (components/AttachmentPreview README
-// "Tiles", attachments.md C1–C16):
+// A file on a message (components/AttachmentPreview README "Tiles", attachments.md C1–C16):
 //     AttachmentTile { name: "balcony.jpg"; size: "29 KB"; kind: "image"; source: localCopy }
-// `source` is the file on this computer: an image or a PDF then shows its thumbnail, made off the
-// GUI thread, crossfading in over the type icon at the same size. The preview icon, Space or Enter
-// opens the previewer (`previewClicked`); a click elsewhere focuses the tile. Left and Right ask
-// the row for the next tile (`stepRequested`). The composer keeps the 32 px Attachment chip.
+// An image is a tile with a thumbnail; any other file is one slim 38 px row on the quiet field:
+// its icon, name and size. `source` is the file on this computer: an image then shows its
+// thumbnail, made off the GUI thread, crossfading in over the type icon. The preview icon, Space
+// or Enter opens the previewer (`previewClicked`); a click elsewhere focuses the tile. Left and
+// Right ask the row for the next tile (`stepRequested`). The composer keeps the 32 px Attachment
+// chip.
 T.Control {
     id: root
 
@@ -47,6 +48,8 @@ T.Control {
     // Draws a state without input, for the gallery and the state matrix: hover | focus.
     property string forceState: ""
 
+    // Images keep their preview tile; every other file is a slim row (.fileb).
+    readonly property bool plainFile: kind !== "image" || runsCode
     // Text files that can run a program still preview, as text.
     readonly property bool textPreview: kind === "text" || kind === "code"
     readonly property string unavailable: offline ? qsTr("Connect to the internet to download this file.")
@@ -56,6 +59,9 @@ T.Control {
     readonly property bool focusWithin: activeFocus || previewButton.activeFocus || saveButton.activeFocus
         || moreButton.activeFocus || forceState === "focus"
     readonly property bool thumbnailShown: thumbnail.status === Loader.Ready && thumbnail.item.ready
+    // .fileb: height 38px, padding 0 14px 0 12px, gap 10px, radius 9px (8 px radius token).
+    readonly property int rowPadLeft: 12
+    readonly property int rowPadRight: 14
     readonly property string extension: {
         const dot = name.lastIndexOf(".")
         return dot > 0 ? name.slice(dot + 1).toUpperCase() : ""
@@ -82,8 +88,10 @@ T.Control {
 
     // .hb-tile: 168 to 320 px: a long name takes the room it needs before it is cut, so a file
     // alone in a wide card shows its whole name. .hb-tiles-stack: the card's width.
-    implicitWidth: Math.max(168, Math.min(320, Math.ceil(foot.implicitWidth + 20)))
-    implicitHeight: thumbArea.height + 36
+    implicitWidth: root.plainFile
+        ? Math.max(168, Math.min(320, Math.ceil(plainRow.implicitWidth + root.rowPadLeft + root.rowPadRight)))
+        : Math.max(168, Math.min(320, Math.ceil(foot.implicitWidth + 20)))
+    implicitHeight: root.plainFile ? 38 : thumbArea.height + 36
     padding: 0
     hoverEnabled: !inert || note !== ""
     focusPolicy: inert ? Qt.NoFocus : Qt.StrongFocus
@@ -151,29 +159,95 @@ T.Control {
         visible: text !== "" && root.hovered && !root.previewButton.hovered && !root.saveButton.hovered && !root.moreButton.hovered
         text: root.why
     }
-    readonly property alias previewButton: previewButton
-    readonly property alias saveButton: saveButton
-    readonly property alias moreButton: moreButton
-
-    background: Surface {
-        // .hb-tile--failed: a 1 px danger ring instead of the card shadow.
-        level: root.phase === "failed" ? null : Theme.shadow.card
-        radius: Theme.radiusMd
-        color: root.showHover ? Theme.surfaceCardHover : Theme.surfaceCard
-
-        Rings {
-            visible: root.phase === "failed"
-            rings: [{ width: 1, color: Theme.danger }]
-            radius: Theme.radiusMd
+    // Preview, Save and More: the image tile's and the plain file row's actions.
+    component TileActions: RowLayout {
+        id: actionButtons
+        spacing: 0
+        readonly property alias previewButton: previewButton
+        readonly property alias saveButton: saveButton
+        readonly property alias moreButton: moreButton
+        IconButton {
+            id: previewButton
+            visible: !root.runsCode || root.textPreview
+            enabled: root.canPreview
+            size: "sm"
+            icon.name: "eye"
+            text: qsTr("Preview")
+            kbd: "Space"
+            tooltip: root.unavailable
+            onClicked: root.previewClicked()
         }
-        FocusRing {
-            visible: root.visualFocus || root.forceState === "focus"
+        IconButton {
+            id: saveButton
+            visible: !root.previewOnly
+            enabled: root.unavailable === ""
+            size: "sm"
+            icon.name: "download"
+            text: qsTr("Save")
+            kbd: Keymap.hint("attachment.save")
+            tooltip: root.unavailable
+            onClicked: root.saveClicked()
+        }
+        IconButton {
+            id: moreButton
+            visible: !root.previewOnly
+            size: "sm"
+            icon.name: "more"
+            text: qsTr("More actions")
+            active: root.menuOpen
+            onClicked: root.moreClicked(moreButton)
+        }
+    }
+    // The active layout's buttons: a plain file row's or the image tile's.
+    readonly property Item previewButton: root.plainFile ? plainButtons.previewButton : imageButtons.previewButton
+    readonly property Item saveButton: root.plainFile ? plainButtons.saveButton : imageButtons.saveButton
+    readonly property Item moreButton: root.plainFile ? plainButtons.moreButton : imageButtons.moreButton
+
+    background: Item {
+        // .hb-tile: the image's card with its shadow. .hb-tile--failed: a 1 px danger ring instead.
+        Surface {
+            visible: !root.plainFile
+            anchors.fill: parent
+            level: root.phase === "failed" ? null : Theme.shadow.card
             radius: Theme.radiusMd
+            color: root.showHover ? Theme.surfaceCardHover : Theme.surfaceCard
+
+            Rings {
+                visible: root.phase === "failed"
+                rings: [{ width: 1, color: Theme.danger }]
+                radius: Theme.radiusMd
+            }
+            FocusRing {
+                visible: root.visualFocus || root.forceState === "focus"
+                radius: Theme.radiusMd
+            }
+        }
+        // .fileb: a plain file's quiet field; hover takes the selected fill. A failed file keeps
+        // the 1 px danger ring.
+        Rectangle {
+            visible: root.plainFile
+            anchors.fill: parent
+            radius: Theme.radiusMd
+            color: root.showHover ? Theme.surfaceSelected : Theme.surfaceHover
+
+            Rings {
+                visible: root.phase === "failed"
+                rings: [{ width: 1, color: Theme.danger }]
+                radius: Theme.radiusMd
+            }
+            FocusRing {
+                visible: root.visualFocus || root.forceState === "focus"
+                radius: Theme.radiusMd
+            }
         }
     }
 
-    contentItem: ColumnLayout {
-        spacing: 0
+    contentItem: Item {
+        ColumnLayout {
+            id: tileColumn
+            visible: !root.plainFile
+            anchors.fill: parent
+            spacing: 0
 
         // .hb-tile__thumb: 104px (140px narrow), surface-card-pressed, a 1px line under it. The
         // thumbnail is cut to the tile's top corners by one mask for the tile's whole life. A
@@ -224,9 +298,8 @@ T.Control {
                     id: thumbnail
                     anchors.fill: parent
                     active: (String(root.source) !== "" || String(root.thumbnailSource) !== "")
-                        && !root.runsCode && root.phase !== "failed"
-                        && (root.kind === "image" || root.kind === "pdf")
-                    sourceComponent: root.kind === "pdf" ? pdfThumb : imageThumb
+                        && !root.runsCode && root.phase !== "failed" && root.kind === "image"
+                    sourceComponent: imageThumb
                 }
             }
             Rectangle {
@@ -275,8 +348,8 @@ T.Control {
             Surface {
                 id: actions
                 anchors { top: parent.top; right: parent.right; margins: 6 }
-                width: actionRow.implicitWidth
-                height: actionRow.implicitHeight
+                width: imageButtons.implicitWidth
+                height: imageButtons.implicitHeight
                 level: Theme.shadow.popover
                 radius: Theme.radiusMd
                 color: Theme.surfaceRaised
@@ -297,41 +370,7 @@ T.Control {
                         easing.bezierCurve: Theme.easing.standard
                     }
                 }
-                RowLayout {
-                    id: actionRow
-                    spacing: 0
-                    IconButton {
-                        id: previewButton
-                        visible: !root.runsCode || root.textPreview
-                        enabled: root.canPreview
-                        size: "sm"
-                        icon.name: "eye"
-                        text: qsTr("Preview")
-                        kbd: "Space"
-                        tooltip: root.unavailable
-                        onClicked: root.previewClicked()
-                    }
-                    IconButton {
-                        id: saveButton
-                        visible: !root.previewOnly
-                        enabled: root.unavailable === ""
-                        size: "sm"
-                        icon.name: "download"
-                        text: qsTr("Save")
-                        kbd: Keymap.hint("attachment.save")
-                        tooltip: root.unavailable
-                        onClicked: root.saveClicked()
-                    }
-                    IconButton {
-                        id: moreButton
-                        visible: !root.previewOnly
-                        size: "sm"
-                        icon.name: "more"
-                        text: qsTr("More actions")
-                        active: root.menuOpen
-                        onClicked: root.moreClicked(moreButton)
-                    }
-                }
+                TileActions { id: imageButtons }
             }
 
             // .hb-tile__bar: a 2px accent line on a line track while the file downloads for the
@@ -376,6 +415,108 @@ T.Control {
                 onClicked: root.retryClicked()
             }
         }
+        }
+
+        // A plain file: .fileb, one 38 px quiet row: icon, name, size (or the saved or failed
+        // status), with the same actions as the image tile's top-right controls.
+        RowLayout {
+            id: plainRow
+            visible: root.plainFile
+            anchors { fill: parent; leftMargin: root.rowPadLeft; rightMargin: root.rowPadRight }
+            spacing: 10
+            Icon {
+                Layout.alignment: Qt.AlignVCenter
+                name: root.typeIcon
+                size: 16
+                color: root.showHover ? Theme.fgMuted : Theme.fgSubtle
+            }
+            Label {
+                // Fills the row's spare width so the size stays at the end and the name stays
+                // after its icon, also when a narrow window makes the row full width.
+                Layout.fillWidth: true
+                Layout.minimumWidth: 0
+                style: Theme.text.row
+                color: Theme.fg
+                elide: Text.ElideMiddle
+                text: Format.fileName(root.name)
+            }
+            Label {
+                visible: root.phase !== "failed" && root.phase !== "saved"
+                Layout.minimumWidth: Math.ceil(implicitWidth)
+                style: Theme.text.caption
+                color: Theme.fgSubtle
+                font.features: { "tnum": 1 }
+                text: root.phase === "gone" ? qsTr("Not on the server")
+                    : root.phase === "downloading" && root.progress >= 0 ? qsTr("%1%").arg(root.progress) : root.size
+            }
+            Label {
+                visible: root.phase === "failed"
+                Layout.minimumWidth: Math.ceil(implicitWidth)
+                style: Theme.text.caption
+                color: Theme.danger
+                text: qsTr("Download failed")
+            }
+            TextLink {
+                visible: root.phase === "failed"
+                Layout.minimumWidth: Math.ceil(implicitWidth)
+                text: qsTr("Try again")
+                enabled: !root.offline
+                onClicked: root.retryClicked()
+            }
+            RowLayout {
+                objectName: "plainSaved"
+                visible: root.phase === "saved"
+                Layout.minimumWidth: Math.ceil(implicitWidth)
+                spacing: 4
+                Accessible.role: Accessible.StaticText
+                Accessible.name: qsTr("Saved")
+                Icon { name: "check"; size: 12; color: Theme.fg }
+                Label { style: Theme.text.labelSm; text: qsTr("Saved") }
+                TextLink {
+                    Layout.leftMargin: 4
+                    text: qsTr("Show in folder")
+                    onClicked: root.showClicked()
+                }
+            }
+        }
+        Surface {
+            id: plainActions
+            visible: root.plainFile && opacity > 0
+            anchors { right: parent.right; verticalCenter: parent.verticalCenter; rightMargin: 4 }
+            width: plainButtons.implicitWidth
+            height: plainButtons.implicitHeight
+            level: Theme.shadow.popover
+            radius: Theme.radiusMd
+            color: Theme.surfaceRaised
+            opacity: 0
+            states: State {
+                name: "shown"
+                // Once saved, the row shows "Saved · Show in folder" in the action's place; the
+                // context menu and keys still reach Preview, Save and More.
+                when: !root.inert && root.phase !== "saved" && (root.showHover || root.focusWithin || root.menuOpen)
+                PropertyChanges { plainActions.opacity: 1 }
+            }
+            transitions: Transition {
+                from: "shown"
+                to: ""
+                NumberAnimation {
+                    property: "opacity"
+                    duration: Theme.duration.fast * Theme.motionScale
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Theme.easing.standard
+                }
+            }
+            TileActions { id: plainButtons }
+        }
+        // .hb-tile__bar: real progress along the bottom edge.
+        ProgressLine {
+            visible: root.plainFile && root.phase === "downloading"
+            anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+            height: 2
+            radius: Theme.radiusMd
+            value: root.progress >= 0 ? root.progress / 100 : -1
+            Accessible.name: qsTr("Downloading %1").arg(root.name)
+        }
     }
 
     // An image: cover the area, decoded off the GUI thread at the tile's size.
@@ -398,48 +539,4 @@ T.Control {
         }
     }
 
-    // A PDF: the top of its first page, inset 12px 28px 0 with a 1px line around it
-    // (.hb-tile__pdf, .hb-tile__page): the file, rendered off the GUI thread at the tile's size by
-    // Qt PDF's image plugin, which opens its own copy of the file and its own document for each
-    // job; the cached thumbnail when the file is not here. Never PdfPageImage with a PdfDocument here: it hands that document and its
-    // file to the image reader thread, which went on reading both after a tile that went at once
-    // (a card that binds the file, then its thumbnail) had freed them.
-    Component {
-        id: pdfThumb
-        Item {
-            readonly property bool ready: page.ready
-            opacity: ready ? 1 : 0
-            Behavior on opacity {
-                NumberAnimation {
-                    duration: Theme.duration.base * Theme.motionScale
-                    easing.type: Easing.BezierSpline
-                    easing.bezierCurve: Theme.easing.standard
-                }
-            }
-            Item {
-                anchors { fill: parent; topMargin: 12; leftMargin: 28; rightMargin: 28 }
-                clip: true
-                // The page's own paper (content, not a theme color): Qt PDF renders it clear.
-                Rectangle {
-                    anchors.fill: page
-                    color: "white"
-                }
-                Image {
-                    id: page
-                    readonly property bool ready: status === Image.Ready
-                    anchors { left: parent.left; right: parent.right; top: parent.top }
-                    asynchronous: true
-                    fillMode: Image.PreserveAspectFit
-                    sourceSize.width: Math.ceil(width * Screen.devicePixelRatio)
-                    source: String(root.source) !== "" ? root.source : root.thumbnailSource
-                }
-                Rectangle {
-                    anchors.fill: parent
-                    color: "transparent"
-                    border.width: 1
-                    border.color: Theme.line
-                }
-            }
-        }
-    }
 }

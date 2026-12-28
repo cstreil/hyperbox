@@ -20,7 +20,7 @@ Item {
     property var held: null
     // The rows of the two pictures share one coordinate; the new picture's rows begin here.
     property real shift: 0
-    readonly property var movers: ({ title, count, eyebrow, refresh, view, chips, afterHead, searchStart, searchEnd, searchInset,
+    readonly property var movers: ({ title, count, eyebrow, refresh, view, searchButton, chips, afterHead, searchStart, searchEnd, searchInset,
                                     body, scroll, text, centre, meta, foot, footStart, footEnd })
 
     // The field goes between its own line and the buttons' line: its end is clear of the buttons
@@ -97,7 +97,7 @@ Item {
             body: Qt.point(0, at.top), scroll: Qt.point(0, -from), text: Qt.point(at.textX, 0),
             centre: Qt.point(at.width / 2, 0), meta: Qt.point(at.width, 0), foot: Qt.point(0, at.footTop)
         }
-        for (const name of ["title", "count", "eyebrow", "refresh", "view", "chips", "afterHead"])
+        for (const name of ["title", "count", "eyebrow", "refresh", "view", "searchButton", "chips", "afterHead"])
             if (at.parts[name]) places[name] = Qt.point(at.parts[name].x, at.parts[name].y)
         const search = at.parts.search, start = at.parts.footStart, end = at.parts.footEnd
         if (search) {
@@ -136,7 +136,7 @@ Item {
         narrowMeta.model = rows ? each(whole, narrow.rows, (s, r) => piece(s, r.metaX, narrow.width - r.metaX, r.metaX - narrow.width)) : []
         const left = at => at.tail.filter(t => !t.centred)
         heads.model = rows ? all(s => each(s, [...s.at.heads, ...left(s.at)], s => piece(s, 0, s.at.width))) : []
-        // An empty list's words, under the line that begins at the left; that line stays at the top.
+        // An empty list's words, under the rows' top edge; the body stays at the top.
         const under = at => ({ y: Math.max(0, ...left(at).map(t => t.y + t.height)), height: at.rowsHeight })
         tails.model = rows ? all(s => each(s, s.at.tail.filter(t => t.centred), centred)) : middle ? all(s => each(s, [under(s.at)], centred)) : []
         leads.model = middle ? left(wide).map(t => ({ picture: wide.picture, x: 0, offset: 0, width: wide.width, y: t.y, height: t.height, top: wide.top })) : []
@@ -210,8 +210,6 @@ Item {
             }
             Pieces { id: leads }
         }
-        // The header's line, right above the rows.
-        Separator { anchors { left: parent.left; right: parent.right; bottom: parent.top } }
     }
     Part { id: afterHead; name: "afterHead" }
     Part { id: chips; name: "chips" }
@@ -220,6 +218,7 @@ Item {
     Part { id: count; name: "count" }
     Part { id: refresh; name: "refresh" }
     Part { id: view; name: "view" }
+    Part { id: searchButton; name: "searchButton" }
     // Over the buttons, so that nothing cuts its round end.
     MorphMover {
         id: searchEnd
@@ -249,7 +248,6 @@ Item {
     MorphMover {
         id: foot
         Rectangle { width: root.width; height: root.height; color: root.list.ground }
-        Separator { width: root.width }
         Part { id: footStart; name: "footStart" }
         Part { id: footEnd; name: "footEnd" }
     }

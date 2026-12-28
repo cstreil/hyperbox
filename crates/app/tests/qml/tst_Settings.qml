@@ -162,14 +162,14 @@ Item {
                   test.settings.appearance.sidebarCounts = "other"
                   check(test.named("sidebarCounts").value === "new" && !test.shell.countUnread, "an unknown value is New mail")
                   test.settings.appearance.sidebarCounts = "new"
-                  check(test.pages.densityControl.value === "compact", "Compact is the default density")
-                  test.click(test.find(test.pages.densityControl, "Comfortable"))
+                  check(test.pages.densityControl.value === "comfortable", "Comfortable is the default density")
+                  test.click(test.find(test.pages.densityControl, "Compact"))
               } },
-            { what: "Comfortable applies at once", until: () => test.shell.density === "comfortable",
+            { what: "Compact applies at once", until: () => test.shell.density === "compact",
               then: () => {
-                  check(test.settings.appearance.density === "comfortable", "the density is kept")
+                  check(test.settings.appearance.density === "compact", "the density is kept")
                   const top = test.shell.listPane.listView.itemAtIndex(0)
-                  check(top && top.height === Theme.rowComfortable, "the rows are comfortable, got " + (top && top.height))
+                  check(top && top.height === Theme.rowCompact, "the rows are compact, got " + (top && top.height))
                   const dimSwitch = test.named("dimReadThreadsSwitch")
                   check(dimSwitch && dimSwitch.checked && top.dimReadThreads, "read dimming starts on")
                   test.click(dimSwitch)
@@ -353,7 +353,7 @@ Item {
                   check(JSON.parse(MailService.accountsJson).length === test.accounts, "the account stays")
                   // Back to the default, for the next test in the same settings folder.
                   test.settings.appearance.mode = "system"
-                  test.settings.appearance.density = "compact"
+                  test.settings.appearance.density = "comfortable"
                   test.settings.appearance.layout = "classic"
                   test.settings.appearance.readingPane = "right"
                   main.requestActivate()

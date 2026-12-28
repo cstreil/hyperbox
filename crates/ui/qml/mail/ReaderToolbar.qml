@@ -41,18 +41,6 @@ T.ToolBar {
     // From an IconButton's edge to its icon.
     readonly property int iconInset: (Theme.controlSm - 14) / 2
 
-    // Archive and Move show their words while the row has room for them, else their icons only
-    // (a narrow window, or the window buttons at the toolbar's end). The row with the words: its
-    // buttons, the subject's 8 px and the 4 px gaps.
-    readonly property bool labels: {
-        const parts = [back ? backButton.implicitWidth : -1, archiveLabelled.implicitWidth, moveLabelled.implicitWidth,
-            starButton.implicitWidth, deleteAvailable ? deleteButton.implicitWidth : -1, 0,
-            steps ? previousButton.implicitWidth : -1, steps ? nextButton.implicitWidth : -1, moreButton.implicitWidth,
-            fullViewAvailable ? fullViewButton.implicitWidth : -1, closable ? closeButton.implicitWidth : -1]
-            .filter(w => w >= 0)
-        return parts.reduce((sum, w) => sum + w, 8 + 4 * (parts.length - 1)) <= availableWidth
-    }
-
     // Where each button is now, in the toolbar, for the motion between two of its widths
     // (ReaderPane.places). `look` tells two layouts of one button apart.
     function places() {
@@ -65,8 +53,8 @@ T.ToolBar {
         add("back", backButton, false, "")
         if (ready) {
             add("actions", otherActions, false, "")
-            add("archive", labels ? archiveLabelled : archiveIcon, false, labels + archiveIcon.icon.name)
-            add("move", labels ? moveLabelled : moveIcon, false, labels)
+            add("archive", archiveIcon, false, archiveIcon.icon.name)
+            add("move", moveIcon, false, moveIcon.icon.name)
             add("star", starButton, false, starred)
             add("delete", deleteButton, false, "")
             if (subjectShown) add("subject", subjectRow, false, "")
@@ -92,8 +80,8 @@ T.ToolBar {
 
     implicitWidth: Math.round(Math.max(implicitBackgroundWidth + leftInset + rightInset, implicitContentWidth + leftPadding + rightPadding))
     implicitHeight: 48 // .hb-readerbar: height 48px
-    // Archive with its word has its icon 8 px in.
-    leftPadding: readerPad - (back ? iconInset : 8)
+    // The first icon lines up with the column's left edge, as the subject does.
+    leftPadding: readerPad - iconInset
     // The reader is the pane at the window's top-right corner: the app's window buttons sit there,
     // and the last button keeps 8 px from them. A wide reader's own inset is room enough. A reader in another
     // window, which has the system's frame, sets this to 0.
@@ -127,40 +115,18 @@ T.ToolBar {
                 visible: active
                 sourceComponent: root.actions
             }
-            Button {
-                id: archiveLabelled
-                visible: root.threadActions && root.labels
-                variant: "ghost"
-                size: "sm"
-                icon.name: archiveIcon.icon.name
-                text: archiveIcon.text
-                kbd: archiveIcon.kbd
-                onClicked: root.archiveClicked()
-            }
             IconButton {
                 id: archiveIcon
-                visible: root.threadActions && !root.labels
-                Layout.leftMargin: root.back ? 0 : 8 - root.iconInset
+                visible: root.threadActions
                 size: "sm"
                 icon.name: root.outside ? "inbox" : "archive"
                 text: root.outside ? qsTr("Move to Inbox") : qsTr("Archive")
                 kbd: Keymap.hint("mail.archive")
                 onClicked: root.archiveClicked()
             }
-            Button {
-                id: moveLabelled
-                visible: root.threadActions && root.labels
-                variant: "ghost"
-                size: "sm"
-                icon.name: "move"
-                text: qsTr("Move")
-                tooltip: moveIcon.text
-                kbd: moveIcon.kbd
-                onClicked: root.moveClicked()
-            }
             IconButton {
                 id: moveIcon
-                visible: root.threadActions && !root.labels
+                visible: root.threadActions
                 size: "sm"
                 icon.name: "move"
                 text: qsTr("Move to folder")

@@ -30,6 +30,7 @@ Item {
         ThreadRow {
             id: row
             width: 600
+            density: "compact"
             from: "Lina Haddad"
             subject: "Flight change"
             time: "9 min ago"

@@ -7,7 +7,8 @@ import Hyperbox.Ui
 
 // The messages of the open thread as cards: plain text in QML, HTML mail in its own page
 // (docs/adr/0007) with its remote images (or, with `blockRemoteImages`, blocked until the user
-// allows them), and attachments that open and save. Put it in a ReaderPane; it keeps the pane's 6 px gap between cards.
+// allows them), and attachments that open and save. Put it in a ReaderPane; every block owns its
+// gap above it (collapsed rows and folds touch, open messages keep 22 px around them).
 ColumnLayout {
     id: root
 
@@ -259,7 +260,14 @@ ColumnLayout {
     signal detailsKeyUsed()
     signal senderSearchRequested(string address)
     signal senderComposeRequested(string address)
+    // The message whose menu was requested through messageMenuRequested (its card keeps its
+    // actions shown while menusOpen); -1 for no card.
+    property real menuMessage: -1
+    onMessageMenuRequested: (message, anchor, x, y, keyboard, page) => {
+        menuMessage = message && typeof message === "object" ? message.id : Number(message)
+    }
     property bool menusOpen: false
+    onMenusOpenChanged: if (!menusOpen) menuMessage = -1
     readonly property bool senderOpen: senderPopup.visible
     property ReaderState history
     property var localDetails: ({})
@@ -476,7 +484,8 @@ ColumnLayout {
     function preparePending(view) {
         const message = view.id
         const inset = cardInset()
-        const width = pageWidth > 0 ? pageWidth : root.width - 2 * inset
+        // A card's body fills its width: root.width is the body's width when no page has measured it.
+        const width = pageWidth > 0 ? pageWidth : root.width
         // With no card on screen, the reader's width is not known: the card lays its page out.
         if (!reader || message > -2 || pendingPages[message] || inset === 0 || width <= 0) return
         const images = !root.blockRemoteImages || root.imagesFrom.includes(view.images_from)
@@ -607,7 +616,10 @@ ColumnLayout {
     // Per thread: messages whose images load this time ("Show images").
     property var loadOnce: ({})
 
-    spacing: 6 // .hb-reader__scroll gap
+    spacing: 0
+    Layout.fillHeight: true
+    // 6 px + the reply bar slot's 6 px top margin = 12 px under the last message (.reply margin).
+    Layout.bottomMargin: 6
 
     Settings {
         location: AppInfo.settingsFile
@@ -827,6 +839,17 @@ ColumnLayout {
         const item = cardItems.itemAt(low)
         return item.rowAt ? item.rowAt(top - item.y) : item
     }
+    // The gap above the item at `index` of cards: none before the first item (the thread header
+    // owns its gap), none between two slim rows (collapsed messages and folds, whose 1 px lines
+    // meet), and 22 px around an open message.
+    function gapAbove(index) {
+        if (index <= 0) return 0
+        const prev = cards.get(index - 1)
+        const now = cards.get(index)
+        const slim = item => item && (item.kind === "fold"
+            || item.kind === "message" && openMessages[item.messageId] !== true)
+        return slim(prev) && slim(now) ? 0 : 22
+    }
     Repeater {
         id: cardItems
         model: cards
@@ -849,9 +872,15 @@ ColumnLayout {
             DelegateChoice { roleValue: "outgoing"; delegate: outgoingComponent }
         }
     }
+    // Free space below the cards while the page is taller than the thread: the reply bar rests
+    // at the pane's bottom (ReaderPane sizes the page to the viewport).
+    Item {
+        Layout.fillWidth: true
+        Layout.fillHeight: true
+    }
     Component {
         id: outgoingComponent
-        OutgoingCard { stack: root }
+        OutgoingCard { stack: root; Layout.topMargin: root.gapAbove(index) }
     }
 
     // One message: a card in the stack, or a row shown from a fold.
@@ -869,6 +898,8 @@ ColumnLayout {
             // A row shown from a fold, on this visit or an earlier one (R11): its body waits until
             // you open it.
             readonly property bool unfoldedRow: rows !== null || root.planRows.has(messageId)
+            Layout.topMargin: rows ? 0 : root.gapAbove(index)
+            menuOpen: root.menusOpen && root.menuMessage === messageId
             Component.onCompleted: {
                 root.liveCards.add(card)
                 kept = near
@@ -1134,7 +1165,9 @@ ColumnLayout {
         Item {
             id: group
 
+            required property int index
             required property string foldIds
+            Layout.topMargin: root.gapAbove(index)
             readonly property var ids: JSON.parse(foldIds)
             // The newest `shown` of `ids` are rows; the rest are folded.
             property int shown: 0
@@ -1223,7 +1256,7 @@ ColumnLayout {
                 // that the first new row shows, in the same motion.
                 let scrollBy = 0
                 if (f && top > f.height - 64)
-                    scrollBy = Math.max(0, (last ? top : top + fold.height + 6) + block.rowHeight - f.height)
+                    scrollBy = Math.max(0, (last ? top : top + fold.height) + block.rowHeight - f.height)
                 block.start(scrollBy, last && focused && keyboard)
                 if (last) {
                     guard.restart()
@@ -1302,7 +1335,6 @@ ColumnLayout {
                     // The height it starts from: the fold's, when it takes the fold's place.
                     required property real from
                     required property bool animate
-                    readonly property int pad: last ? 0 : 6
                     // The motion, 0 … 1: the height grows with it, so one eased value drives the
                     // block, the cards below it and the reader's scroll.
                     property real progress: 1
@@ -1311,7 +1343,7 @@ ColumnLayout {
                     // While rows are still being made, the height they will take.
                     property real planned: 0
                     readonly property real rowHeight: rowItems.count > 0 ? rowItems.itemAt(0).implicitHeight : 0
-                    readonly property real full: pad + Math.max(rows.implicitHeight, planned)
+                    readonly property real full: Math.max(rows.implicitHeight, planned)
                     property bool handoff: false
 
                     Layout.fillWidth: true
@@ -1361,7 +1393,7 @@ ColumnLayout {
                     // frames (Show all on 300 messages). Each is a collapsed card of the same height.
                     Component.onCompleted: {
                         const f = root.flickable
-                        make(f ? Math.max(1, Math.ceil((f.height - Math.max(0, group.mapToItem(f, 0, 0).y)) / 65) + 1) : count)
+                        make(f ? Math.max(1, Math.ceil((f.height - Math.max(0, group.mapToItem(f, 0, 0).y)) / 40) + 1) : count)
                         if (rowModel.count < count) {
                             planned = count * rowHeight + (count - 1) * rows.spacing
                             making.running = true
@@ -1385,12 +1417,11 @@ ColumnLayout {
                     property real scrollDone: 0
                     property real scrollBy: 0
                     function start(by, ring) {
-                        const f = root.flickable
                         scrollDone = 0
                         scrollBy = by
                         handoff = ring
                         if (!animate) {
-                            if (f && by > 0) f.contentY += by
+                            scroll()
                             return
                         }
                         progress = 0
@@ -1459,8 +1490,8 @@ ColumnLayout {
                         opacity: block.last ? block.fade : 1
                         ColumnLayout {
                             id: rows
-                            anchors { left: parent.left; right: parent.right; top: parent.top; leftMargin: 8; rightMargin: 8; topMargin: 8 + block.pad }
-                            spacing: 6
+                            anchors { left: parent.left; right: parent.right; top: parent.top; leftMargin: 8; rightMargin: 8; topMargin: 8 }
+                            spacing: 0
                             readonly property bool foldRows: true
                             // While a step's block grows, a row comes in as it gets fully inside
                             // the block, so the clip never cuts through a row's words; and the
@@ -1469,7 +1500,7 @@ ColumnLayout {
                             readonly property bool growing: block.progress < 1 && !block.last
                             readonly property int staggered: 4
                             function reveal(index, y, height) {
-                                const inside = Math.max(0, Math.min(1, (block.height - block.pad - y) / Math.max(1, height)))
+                                const inside = Math.max(0, Math.min(1, (block.height - y) / Math.max(1, height)))
                                 const lead = Math.min(index, staggered) * Theme.duration.staggerEnter
                                 const span = Theme.duration.slow - staggered * Theme.duration.staggerEnter
                                 const turn = Math.max(0, Math.min(1, (block.fade * Theme.duration.slow - lead) / span))
@@ -1493,7 +1524,7 @@ ColumnLayout {
                         anchors { left: parent.left; right: parent.right; top: parent.top }
                         height: Math.min(block.height, block.rowHeight)
                         visible: block.handoff && block.fade < 1
-                        FocusRing { radius: Theme.radiusLg }
+                        FocusRing { radius: Theme.radiusMd }
                     }
                 }
             }
