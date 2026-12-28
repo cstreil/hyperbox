@@ -2,7 +2,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Search [Q&A](https://github.com/daedlock/hyperbox/discussions/categories/q-a) and [docs](https://github.com/daedlock/hyperbox/tree/main/docs) first. When Hyperbox does something wrong, use the [bug report](https://github.com/daedlock/hyperbox/issues/new?template=bug_report.yml) instead. Discussions are public: remove addresses, names and server names.
+        This repository is a fork of Hyperbox: questions about this fork belong here, and questions about the original Hyperbox go to the original project. Search [Q&A](https://github.com/cstreil/hyperbox/discussions/categories/q-a) and [docs](https://github.com/cstreil/hyperbox/tree/main/docs) first. When this fork does something wrong, use the [bug report](https://github.com/cstreil/hyperbox/issues/new?template=bug_report.yml) instead. Discussions are public: remove addresses, names and server names.
   - type: textarea
     id: question
     attributes:

@@ -1,16 +1,20 @@
 # Security policy
 
-Hyperbox reads your mail, holds your account tokens and opens mail from anyone. A security bug in it can expose all of that, so we fix such bugs first.
+Hyperbox reads your mail, holds your account tokens and opens mail from anyone. A security bug in it can expose all of that, so such bugs are fixed first.
+
+This repository is an opinionated fork of [Hyperbox](https://github.com/daedlock/hyperbox) by Hossam Saraya. Report a vulnerability in this fork to this fork, not to the original project.
 
 ## Supported versions
 
-Only the latest release gets security fixes. Hyperbox updates itself, so a fix reaches every install that is online. The `hyperbox-bin` AUR package follows each release.
+Only the latest release of this fork gets security fixes. Hyperbox updates itself from this fork's GitHub releases, so a fix reaches every install that is online.
 
 ## Report a vulnerability
 
 Do not open a public issue for a security bug.
 
-Report it in private on GitHub: [Report a vulnerability](https://github.com/daedlock/hyperbox/security/advisories/new) (the repository's **Security** tab, then **Report a vulnerability**). Only the maintainers can see the report.
+Report it in private on GitHub: [Report a vulnerability](https://github.com/cstreil/hyperbox/security/advisories/new) (the repository's **Security** tab, then **Report a vulnerability**). Only the maintainer of this fork can see the report.
+
+A vulnerability in the original Hyperbox goes to [the original project](https://github.com/daedlock/hyperbox/security/advisories/new).
 
 Please include:
 - the Hyperbox version and your system (Settings › About shows both),
@@ -19,11 +23,11 @@ Please include:
 
 ## What happens next
 
-- We confirm that we received the report, usually within a few days.
-- We tell you if we can reproduce it and how we plan to fix it.
-- We fix it in a new release, then publish a GitHub security advisory. We name you in it, unless you ask us not to.
+- The maintainer confirms that the report was received, usually within a few days.
+- The maintainer tells you if the bug can be reproduced and how the fix is planned.
+- The maintainer fixes it in a new release, then publishes a GitHub security advisory. The advisory names you, unless you ask not to be named.
 
-Please give us time to release the fix before you publish the details.
+Please allow time to release the fix before you publish the details.
 
 ## Scope
 
@@ -32,10 +36,10 @@ In scope, for example:
 - mail parsing, the HTML engine (litehtml) and attachment handling,
 - the IMAP, SMTP, Gmail, Microsoft and CalDAV clients (TLS, redirects, untrusted server replies),
 - how Hyperbox keeps passwords and tokens (the system keyring: the Secret Service on Linux, the Keychain on macOS, the Credential Manager on Windows),
-- the installers (`install.sh`, the Windows `Setup.exe`) and the self-update,
+- the installers and the self-update,
 - the booking pages and the usage data endpoint.
 
 Out of scope:
 - an attacker who already runs code as your user,
-- bugs in your mail provider, your desktop or your system's libraries (report those upstream; tell us if Hyperbox makes them worse),
+- bugs in your mail provider, your desktop or your system's libraries (report those upstream; tell the maintainer if Hyperbox makes them worse),
 - reports from automated scanners with no working example.

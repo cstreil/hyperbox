@@ -2,12 +2,14 @@
 
 Thank you for your report. This page tells you what to put in it, where Hyperbox keeps its log and crash files, and what to remove from them before you attach them.
 
-Open the report on [GitHub](https://github.com/daedlock/hyperbox/issues/new?template=bug_report.yml), or use **Settings → About → Report a problem**: then the form already has your version, install type and system. Issues are public: everybody can read what you attach.
+This page is for this repository, an opinionated fork of [Hyperbox](https://github.com/daedlock/hyperbox) by Hossam Saraya. Report problems of this fork in [this fork's issues](https://github.com/cstreil/hyperbox/issues/new?template=bug_report.yml), not in the original project: a problem of the original Hyperbox goes to [the original project](https://github.com/daedlock/hyperbox/issues).
 
-## What to tell us
+Open the report on [GitHub](https://github.com/cstreil/hyperbox/issues/new?template=bug_report.yml), or use **Settings → About → Report a problem**: then the form already has your version, install type and system. Issues are public: everybody can read what you attach.
+
+## What to include
 
 - The Hyperbox version. Open **Settings → About**. The first line of the log also shows it.
-- How you installed Hyperbox: the AppImage (the install script or a download), the AUR package `hyperbox-bin`, the macOS DMG, the Windows installer, or a source build.
+- How you installed Hyperbox: a release download of this fork (macOS or Linux), or a source build.
 - Your system and its version: your distribution and your desktop (for example, Fedora 43 and GNOME on Wayland), your macOS version, or your Windows version.
 - The type of the account: Gmail, Microsoft (Outlook or Microsoft 365), Fastmail, iCloud, Yahoo, Proton Mail Bridge, or another IMAP server. Do not give the address.
 - The steps that cause the problem, what you expected, and what Hyperbox did.
@@ -60,4 +62,4 @@ Before Hyperbox writes a line, it removes mail addresses, the path and query of 
 - the name of your company's mail server, if you do not want to show it;
 - anything else that you do not want to make public.
 
-Replace a removed value with a word such as `<removed>`, so that we can see that a value was there.
+Replace a removed value with a word such as `<removed>`, so that it is clear that a value was there.

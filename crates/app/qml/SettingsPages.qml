@@ -1911,6 +1911,28 @@ Item {
         readonly property var notes: flow.installedNotes
 
         SettingGroup {
+            title: qsTr("This app")
+            SettingCard {
+                SettingRow {
+                    title: qsTr("An opinionated fork of Hyperbox")
+                    description: qsTr("This app is based on the original Hyperbox by Hossam Saraya. The changes are mostly in UI and design.")
+                    leading: RowIcon { name: "github" }
+                    details: [
+                        ExternalLink {
+                            logo: "github"
+                            text: qsTr("This fork on GitHub")
+                            onClicked: root.openUrl("https://github.com/cstreil/hyperbox")
+                        },
+                        ExternalLink {
+                            logo: "github"
+                            text: qsTr("Original project on GitHub")
+                            onClicked: root.openUrl("https://github.com/daedlock/hyperbox")
+                        }
+                    ]
+                }
+            }
+        }
+        SettingGroup {
             title: qsTr("This version")
             SettingCard {
                 SettingRow {
@@ -1967,7 +1989,7 @@ Item {
                     ExternalLink {
                         id: allNotes
                         text: qsTr("All release notes")
-                        onClicked: root.openUrl(updateStatus.releasesUrl)
+                        onClicked: root.openUrl("https://github.com/cstreil/hyperbox/releases")
                     }
                 }
             }
@@ -1981,13 +2003,13 @@ Item {
                     leading: RowIcon { name: "code" }
                     ExternalLink {
                         logo: "github"
-                        text: "github.com/daedlock/hyperbox"
-                        onClicked: root.openUrl("https://github.com/daedlock/hyperbox")
+                        text: "github.com/cstreil/hyperbox"
+                        onClicked: root.openUrl("https://github.com/cstreil/hyperbox")
                     }
                 }
                 SettingRow {
                     title: qsTr("Report a problem")
-                    description: qsTr("Hyperbox opens a GitHub page where you can report the problem. Attach the log files from %1.").arg(AppInfo.logsFolder)
+                    description: qsTr("Problems with this fork belong here. Hyperbox opens a GitHub page of this fork where you can report the problem. Attach the log files from %1.").arg(AppInfo.logsFolder)
                     leading: RowIcon { name: "alert" }
                     ExternalLink {
                         text: qsTr("New issue")
@@ -1997,11 +2019,11 @@ Item {
             }
         }
         SettingGroup {
-            title: qsTr("Community")
+            title: qsTr("The original Hyperbox project")
             SettingCard {
                 SettingRow {
-                    title: qsTr("Star Hyperbox on GitHub")
-                    description: qsTr("Hyperbox is free and open source. A star helps more people find it.")
+                    title: qsTr("Star the original Hyperbox on GitHub")
+                    description: qsTr("The original Hyperbox is free and open source. A star helps more people find it.")
                     leading: RowIcon { name: "star-fill" }
                     Button {
                         objectName: "starOnGitHub"
@@ -2013,7 +2035,7 @@ Item {
                 }
                 SettingRow {
                     title: qsTr("Discord")
-                    description: qsTr("Ask a question, or talk with other people who use Hyperbox.")
+                    description: qsTr("Ask a question, or talk with other people who use the original Hyperbox.")
                     leading: RowIcon { name: "discord" }
                     Button {
                         objectName: "joinDiscord"

@@ -55,7 +55,7 @@ jobs:
                 core.info(`#${issue_number}: ${e.message}`)
               }
             }
-            const rule = 'Please read [Before you open a pull request](https://github.com/daedlock/hyperbox/blob/main/CONTRIBUTING.md#before-you-open-a-pull-request).'
+            const rule = `Please read [Before you open a pull request](https://github.com/${context.repo.owner}/${context.repo.repo}/blob/main/CONTRIBUTING.md#before-you-open-a-pull-request).`
             const bugFix = /^fix\b/i.test(pr.title) || /steps to reproduce/i.test(pr.body ?? '')
             if (bugFix) {
               if (has('needs-issue')) return

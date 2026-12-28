@@ -1,6 +1,7 @@
 Closes #
 
-<!-- The issue above must have the `accepted` label: https://github.com/daedlock/hyperbox/blob/main/CONTRIBUTING.md#before-you-open-a-pull-request -->
+<!-- This is a fork of Hyperbox. A problem of this fork belongs here; report a problem of the original Hyperbox to the original project.
+The issue above must have the `accepted` label: https://github.com/cstreil/hyperbox/blob/main/CONTRIBUTING.md#before-you-open-a-pull-request -->
 
 ## Change
 

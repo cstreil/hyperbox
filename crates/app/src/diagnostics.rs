@@ -83,8 +83,8 @@ fn system() -> String {
     )
 }
 
-/// The bug report form on GitHub, with the version, the install type and the system filled in
-/// (`.github/ISSUE_TEMPLATE/bug_report.yml`: a field takes the query value of its id).
+/// The bug report form of this fork on GitHub, with the version, the install type and the system
+/// filled in (`.github/ISSUE_TEMPLATE/bug_report.yml`: a field takes the query value of its id).
 pub fn report_url() -> String {
     let install = match install::kind() {
         Kind::Package(_) => "AUR (hyperbox-bin)".to_owned(),
@@ -98,7 +98,7 @@ pub fn report_url() -> String {
     };
     let (desktop, session) = info::desktop_session();
     let mut url =
-        url::Url::parse("https://github.com/daedlock/hyperbox/issues/new").expect("a valid URL");
+        url::Url::parse("https://github.com/cstreil/hyperbox/issues/new").expect("a valid URL");
     url.query_pairs_mut()
         .append_pair("template", "bug_report.yml")
         .append_pair("version", hyperbox_core::version())

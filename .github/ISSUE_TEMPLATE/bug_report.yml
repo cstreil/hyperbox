@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thank you for your report. Issues are public: remove personal data (addresses, names, subjects, message text, server names) from everything you paste or attach. [docs/bug-report.md](https://github.com/daedlock/hyperbox/blob/main/docs/bug-report.md) tells you where the log and crash files are and what to remove.
+        Thank you for your report. This is the bug report form of a fork of Hyperbox: problems of this fork belong here, and problems of the original Hyperbox go to the original project. Issues are public: remove personal data (addresses, names, subjects, message text, server names) from everything you paste or attach. [docs/bug-report.md](https://github.com/cstreil/hyperbox/blob/main/docs/bug-report.md) tells you where the log and crash files are and what to remove.
   - type: input
     id: version
     attributes:

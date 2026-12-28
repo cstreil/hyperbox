@@ -2,6 +2,8 @@
 
 Thank you for your help. This file tells you how the code is set up, how to build and test it, and what a good change looks like.
 
+> **This is a fork.** This repository is an opinionated fork of [Hyperbox](https://github.com/daedlock/hyperbox) by Hossam Saraya. Report problems of this fork in [this fork's issues](https://github.com/cstreil/hyperbox/issues/new?template=bug_report.yml), not in the original project. The links below to Discussions, labels and the `accepted` issue process describe the original project; a change that belongs to the original Hyperbox goes there.
+
 ## Before you start
 
 - Read [`CONTEXT.md`](CONTEXT.md). It is the glossary: use its words in code and UI (account, thread, folder, draft, Outbox).
