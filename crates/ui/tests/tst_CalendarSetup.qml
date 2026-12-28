@@ -42,8 +42,9 @@ Item {
         check(Math.abs(column.y - 0.4 * free) <= 1, "2 parts above: " + column.y + " of " + free)
     }
 
-    readonly property var gmail: ({ key: "a:1", name: "Gmail", address: "you@example.com", tone: 1 })
-    readonly property var work: ({ key: "a:2", name: "Work", address: "you@north.example", tone: 3 })
+    readonly property var gmail: ({ key: "a:1", name: "Gmail", address: "you@example.com", tone: 1, google: true, googleClient: true })
+    readonly property var gmailOwnApp: ({ key: "a:7", name: "Gmail", address: "you@example.com", tone: 1, google: true, googleClient: false })
+    readonly property var work: ({ key: "a:2", name: "Work", address: "you@north.example", tone: 3, google: true, googleClient: true })
     readonly property var fastmail: ({ key: "a:5", name: "Fastmail", address: "me@fastmail.example", tone: 2,
         caldav: true, service: "Fastmail", passwordHelp: "https://www.fastmail.example/settings/apps" })
     function below(upper, lower) {
@@ -227,6 +228,21 @@ Item {
                   check(opened[1] === "https://www.fastmail.example/settings/apps", "the settings page opens: " + opened)
                   click(back)
                   check(backs.join() === "a:5", "Back leaves this account's step: " + backs)
+                  setup.accounts = [test.gmailOwnApp]
+                  consent = {}
+              } },
+            // No usable Google client: the page says the calendar needs the person's own Google app,
+            // and Connect is still offered (the calendar page opens the own-app setup).
+            { what: "no Google client: the calm line and Connect", until: () => setup.settled && title() === "Add your Google calendar",
+              then: () => {
+                  check(setup.accounts[0].key === "a:7", "the account without a client")
+                  check(setup.needsOwnApp, "the page knows the calendar needs an own app")
+                  check(setup.shownWords[1] === "A Google calendar needs your own Google app. Select Connect Google Calendar to set it up.",
+                        "the calm line, got " + setup.shownWords[1])
+                  const connect = button("connectGoogleCalendar")
+                  check(connect && connect.enabled && connect.text === "Connect Google Calendar", "Connect is offered")
+                  click(connect)
+                  check(requested[requested.length - 1] === "a:7", "Connect asks for the account: " + requested)
               } }
         ]
     }

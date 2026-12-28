@@ -58,6 +58,18 @@ Window {
     property string added: ""
     // The calendars it connected ([{ name, color }]): the welcome lists them (CalendarConnected).
     property var addedCalendars: []
+    // The calendar account whose own Google app the AddAccount page is saving, or null.
+    property var calendarOwnApp: null
+    // The own client file is saved: the calendar starts the consent with it.
+    function finishCalendarOwnApp() {
+        const account = window.calendarOwnApp
+        window.calendarOwnApp = null
+        window.adding = false
+        if (account && calendar.item) {
+            calendar.item.startConsent(account, "")
+            calendar.item.reload()
+        }
+    }
     // Intent is separate from readiness: Mail can cancel a cold Calendar visit.
     property bool calendarOpen: false
     property bool calendarVisited: false
@@ -1095,6 +1107,7 @@ Window {
                 function onSettingsRequested(reason) { window.showSettings(reason) }
                 function onBookingSettingsRequested(view) { window.openBookingAt(view) }
                 function onAddAccountRequested() { window.adding = true }
+                function onOwnGoogleAppRequested(account) { window.calendarOwnApp = account; window.adding = true }
                 function onMoreRequested(anchor) { shell.item?.openGlobalMore(anchor, calendar.item) }
                 function onSidebarExpansionRequested(expanded) { if (shell.item) shell.item.sidebarExpanded = expanded }
                 function onSidebarWidthRequested(value) { if (shell.item) shell.item.sidebarWidth = value }
@@ -1243,12 +1256,14 @@ Window {
             sourceComponent: AddAccount {
                 firstRun: window.setupNeeded
                 offersMicrosoft: false
+                calendarAccount: window.calendarOwnApp
                 everySetting: () => movedSettings.all()
                 // Google answered while the browser had the focus.
                 raiseWindow: () => window.bringToFront()
                 onKeepOpenChanged: window.holdSetup()
                 onHandedOffChanged: window.holdSetup()
-                onClosed: window.adding = false
+                onClosed: { window.adding = false; window.calendarOwnApp = null }
+                onCalendarClientSaved: window.finishCalendarOwnApp()
                 onAdded: (name, calendars) => {
                     window.addedCalendars = calendars
                     window.added = name

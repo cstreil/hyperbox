@@ -120,6 +120,13 @@ pub(super) fn oauth() -> Result<GoogleOAuth> {
     GoogleOAuth::new(GoogleClient::from_config()?, Endpoints::google())
 }
 
+/// Whether the Google sign-in has a usable client: built into this build, in the environment,
+/// or in the person's own saved client file. The calendar offers the browser sign-in only then;
+/// otherwise it needs the person's own Google app.
+pub(crate) fn google_client_available() -> bool {
+    GoogleClient::from_config().is_ok()
+}
+
 fn week(start: &str) -> Result<CalendarRange> {
     let invalid = |_| Error::Invalid("This week is outside the supported date range.".into());
     let first: Date = start.parse().map_err(invalid)?;

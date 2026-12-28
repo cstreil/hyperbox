@@ -151,6 +151,7 @@ pub(super) fn read_days(
     let calendars = store.calendars()?;
     let tones: HashMap<AccountId, u8> = accounts.iter().map(|a| (a.id, a.tone)).collect();
     let colors = super::colors::colors(&calendars, grounds, &tones);
+    let google_client = crate::service::calendar::google_client_available();
     let mut accounts_json = Vec::with_capacity(accounts.len());
     let mut visible = HashMap::new();
     for account in &accounts {
@@ -171,6 +172,7 @@ pub(super) fn read_days(
             json!({"key":account_key,"name":account.name,"tone":account.tone,"calendars":list,
                 "provider":provider(account),
                 "address":account.address,"google":crate::service::calendar::supports_google(account),
+                "googleClient":google_client,
                 "caldav":crate::service::caldav::can_connect(account),
                 "service":hyperbox_providers::of_account(account).name,
                 "passwordHelp":hyperbox_providers::of_account(account).help.app_password,
@@ -510,6 +512,26 @@ mod tests {
         let plain = week(None);
         assert!(plain["accounts"][0]["calendars"][0]["colors"].is_null());
         assert_eq!(plain["picks"], json!([]));
+    }
+
+    #[test]
+    fn accounts_carry_whether_the_google_client_is_usable() {
+        let mut store = SqliteStore::in_memory().unwrap();
+        store
+            .add_account(&crate::service::gmail_api_account(
+                "me@example.com",
+                "Gmail",
+                1,
+            ))
+            .unwrap();
+        let json = read_days(&store, "2026-11-09", "", "[]", &TimeZone::UTC, 7, None).unwrap();
+        let week: Value = serde_json::from_str(&json).unwrap();
+        let account = &week["accounts"][0];
+        assert!(account["googleClient"].is_boolean());
+        assert_eq!(
+            account["googleClient"].as_bool(),
+            Some(crate::service::calendar::google_client_available())
+        );
     }
 
     #[test]

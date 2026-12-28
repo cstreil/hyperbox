@@ -42,7 +42,7 @@ Item {
         function loadWeek(start, scope, hidden) {
             weekJson = JSON.stringify({startDate: start, events: [], accounts: [
                 {key: "a:1", name: "Personal", address: "person@example.com",
-                 tone: 1, google: true, connected: connected,
+                 tone: 1, google: true, googleClient: true, connected: connected,
                  calendars: synced ? [{key: "c:1", name: "Home", shade: 1}] : []},
                 {key: "a:2", name: "Other", address: "other@example.com",
                  tone: 2, google: false, connected: false, calendars: []}

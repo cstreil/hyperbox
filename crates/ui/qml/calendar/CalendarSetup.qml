@@ -22,8 +22,9 @@ OnboardPage {
     id: setup
 
     property bool online: true
-    // Accounts whose calendar is not connected: { key, name, address, tone, google, caldav,
-    // service (the provider's name), passwordHelp (its app password page, or null) }.
+    // Accounts whose calendar is not connected: { key, name, address, tone, google, googleClient
+    // (the backend has a usable Google client), caldav, service (the provider's name), passwordHelp
+    // (its app password page, or null) }.
     property var accounts: []
     // One account the person picked while other calendars are on.
     property bool alone: false
@@ -183,13 +184,18 @@ OnboardPage {
         setup.column.scale = 1
     }
 
+    // A Google account whose calendar needs the person's own Google app: the build has no Google
+    // client, in the environment or in a saved own client file.
+    readonly property bool needsOwnApp: !!account && account.google === true && account.googleClient !== true
     readonly property string startTitle: many ? qsTr("Add your calendars")
         : alone ? qsTr("Add your %1 calendar").arg(account?.name ?? "")
         : caldav ? qsTr("Add your %1 calendar").arg(provider)
         : qsTr("Add your Google calendar")
     readonly property string startBody: !alone
-        ? qsTr("See and manage your events next to your mail, and let people book time with you.")
+        ? (needsOwnApp ? qsTr("A Google calendar needs your own Google app. Select Connect Google Calendar to set it up.")
+            : qsTr("See and manage your events next to your mail, and let people book time with you."))
         : caldav ? qsTr("%1. Hyperbox signs in with your mail password.").arg(account.address)
+        : needsOwnApp ? qsTr("%1. A Google calendar needs your own Google app.").arg(account?.address ?? "")
         : qsTr("%1. Its events show next to your other calendars.").arg(account?.address ?? "")
     readonly property string calendarlessBody: {
         const names = calendarless.length > 1
@@ -230,8 +236,8 @@ OnboardPage {
     readonly property var words: empty ? [scopedCopy[0] ?? qsTr("Your accounts have no calendar"), scopedCopy[1] ?? calendarlessBody]
                                        : copy[phase]
 
-    // One row for each account, in the step on show. Google's Connect opens the browser; CalDAV's
-    // does not.
+    // One row for each account, in the step on show. Google's Connect opens the browser when the
+    // backend has a Google client, else the person's own Google app; CalDAV's does not.
     function row(account) {
         const phase = shown.phase
         const connect = account.google ? { label: qsTr("Connect"), variant: "secondary", icon: "external" }

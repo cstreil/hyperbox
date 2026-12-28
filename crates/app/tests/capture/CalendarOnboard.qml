@@ -6,7 +6,8 @@ import Hyperbox.Ui
 // calendar model: no account, browser or network. The out file's name picks the phase (start,
 // waiting, syncing, done, denied, wrong, offline, password) and "many" for two Google accounts.
 // "password": a Gmail calendar is on and Fastmail's page asks for its app password. "wrong": the
-// Google page chose another account; with "scoped", the Gmail calendar is on and Work's page says it. The scene moves
+// Google page chose another account; with "scoped", the Gmail calendar is on and Work's page says it.
+// "ownapp": Gmail has no calendar and the build has no usable Google client. The scene moves
 // (motion scale 1) and the grab waits `at` ms ("at1500"), so a still shows the motion as the
 // artboard's renders do.
 //   hyperbox-capture file://$PWD/crates/app/tests/capture/CalendarOnboard.qml /tmp/onboard/waiting-many-at1200.png 1280 800 dark
@@ -21,6 +22,7 @@ Item {
     readonly property string phase: ["waiting", "syncing", "done", "denied", "wrong", "offline", "password"].find(p => name.includes(p)) ?? "start"
     readonly property bool scoped: name.includes("scoped")
     readonly property bool many: name.includes("many") || scoped
+    readonly property bool ownApp: name.includes("ownapp")
     readonly property int at: Number((name.match(/at(\d+)/) ?? [0, 1500])[1])
 
     CalendarWeekPage {
@@ -46,7 +48,8 @@ Item {
 
         function loadWeek(start, scope, hidden) {
             const accounts = [{ key: "a:1", name: "Gmail", address: "you@example.com", tone: 1, google: true,
-                                connected: connected, calendars: synced ? [{ key: "c:1", name: "Personal", shade: 1, writable: true }] : [] }]
+                                googleClient: !test.ownApp, connected: connected,
+                                calendars: synced ? [{ key: "c:1", name: "Personal", shade: 1, writable: true }] : [] }]
             if (test.phase === "password" || test.scoped) {
                 accounts[0].connected = true
                 accounts[0].calendars = [{ key: "c:1", name: "Personal", shade: 1, writable: true }]
@@ -56,7 +59,7 @@ Item {
                                 service: "Fastmail", passwordHelp: "https://www.fastmail.example/settings/apps", connected: false, calendars: [] })
             }
             if (test.many)
-                accounts.push({ key: "a:2", name: "Work", address: "you@north.example", tone: 3, google: true, connected: false, calendars: [] })
+                accounts.push({ key: "a:2", name: "Work", address: "you@north.example", tone: 3, google: true, googleClient: true, connected: false, calendars: [] })
             weekJson = JSON.stringify({ startDate: start, events: [], accounts: accounts })
         }
         function loadMonth(start, scope, hidden) { loadWeek(start, scope, hidden) }

@@ -696,6 +696,10 @@ impl qobject::AccountSetup {
                         "unreadable"
                     })
             });
+            if saved.is_ok() {
+                // The calendar can now use the Google client: ranges made before are stale.
+                service().calendar_changed();
+            }
             let project = saved.clone().unwrap_or_default();
             let json = client_json(&file, saved);
             let _ = qt.queue(move |mut setup| {

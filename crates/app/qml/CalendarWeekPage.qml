@@ -16,6 +16,9 @@ FocusScope {
     signal sidebarExpansionRequested(bool expanded)
     // Add account (Main.qml): no account here can have a calendar.
     signal addAccountRequested()
+    // A Google calendar of an account with no usable Google client: Main opens the own-app page
+    // for that account ({ id, key, name, address, google }).
+    signal ownGoogleAppRequested(var account)
     // One account choice for both apps (sidebar.md rule 2): the rail's account, -1 for all.
     property real accountScope: -1
     signal accountScopeRequested(real account)
@@ -524,6 +527,17 @@ FocusScope {
     function noticeFor(key) { return sync.noticeFor(key) }
     function refreshDue(forceKey = "") { sync.refreshDue(forceKey) }
     function startConsent(account, password = "") { sync.startConsent(account, password) }
+    // Connect an account's calendar: the browser sign-in when the backend has a usable Google
+    // client, else the person's own Google app.
+    function connectAccount(account, password = "") {
+        if (!account) return
+        if (account.google && account.googleClient !== true) {
+            root.ownGoogleAppRequested({ id: root.accountId(account.key), key: account.key,
+                name: account.name || account.address, address: account.address, google: true })
+            return
+        }
+        startConsent(account, password)
+    }
     readonly property bool hasCurrentDay: todayColumn >= firstVisibleDay && todayColumn < firstVisibleDay + dayCount
     readonly property bool narrow: width < 850
 
@@ -1094,7 +1108,7 @@ FocusScope {
         contextEnabled: root.activePage && !root.workspaceMenuOpen
         moreNote: root.moreNote
         profile: root.profile
-        onConnectRequested: key => root.startConsent(root.accounts.find(a => a.key === key))
+        onConnectRequested: key => root.connectAccount(root.accounts.find(a => a.key === key))
         sharedSelection: true
         openAccount: root.expandedAccount
         monthShown: root.navigationMonth
@@ -1453,7 +1467,7 @@ FocusScope {
                     openUrl: root.openUrl
                     onAddAccountRequested: root.addAccountRequested()
                     onShowAllRequested: root.chooseScope("")
-                    onConnectRequested: (account, password) => root.startConsent(account, password)
+                    onConnectRequested: (account, password) => root.connectAccount(account, password)
                     onCancelRequested: weekModel.cancelConsent()
                     // Back from an account's app password: to Unified Calendar when the page is
                     // that account's own, else to the start of this page.

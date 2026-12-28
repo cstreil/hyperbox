@@ -63,8 +63,8 @@ Item {
         }
         function loadWeek(start, scope, hidden) {
             const accounts = [
-                { key: "a:1", name: "Gmail", address: "you@example.com", tone: 1, google: true, caldav: false, service: "Google" },
-                { key: "a:3", name: "Work", address: "you@north.example", tone: 3, google: true, caldav: false, service: "Google" },
+                { key: "a:1", name: "Gmail", address: "you@example.com", tone: 1, google: true, googleClient: true, caldav: false, service: "Google" },
+                { key: "a:3", name: "Work", address: "you@north.example", tone: 3, google: true, googleClient: true, caldav: false, service: "Google" },
                 { key: "a:2", name: "Fastmail", address: "me@fastmail.example", tone: 2, google: false, caldav: true,
                   service: "Fastmail", passwordHelp: "https://www.fastmail.com/settings/security/apps" }
             ].map(a => Object.assign(a, { connected: on.includes(a.key), calendars: on.includes(a.key) ? calendars[a.key] : [] }))

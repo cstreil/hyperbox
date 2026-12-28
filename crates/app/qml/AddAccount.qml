@@ -188,6 +188,11 @@ Rectangle {
     }
     // Opens the file dialog for the client file; a test puts its own function here.
     property var chooseClientFile: () => clientDialog.open()
+    // Opened from the calendar page to save the person's own Google app for one account's
+    // calendar: { id, key, name, address, google }, or null. No account is added.
+    property var calendarAccount: null
+    property var calendarStartAccount: null
+    readonly property bool calendarClientOnly: calendarStartAccount !== null
     // A focus that follows a key (Enter, Esc) shows its ring; one after a click does not.
     property bool keyArrival: false
 
@@ -436,6 +441,9 @@ Rectangle {
 
     // Back at the first step of a flow opened from the app, or "Open it" for an added address.
     signal closed()
+    // The own client file is saved for the calendar (`calendarAccount`): the calendar starts the
+    // consent with it.
+    signal calendarClientSaved()
     // The account is saved and syncs; `calendars` ([{ name, color }]) are the ones it connected.
     signal added(string name, var calendars)
 
@@ -1229,6 +1237,10 @@ Rectangle {
     // refusal that is the refusal page, never the Gmail page whose sign-in failed.
     function backFromPath() {
         problem = null
+        if (calendarClientOnly) {
+            closed()
+            return
+        }
         if (ownForCalendar) {
             ownForCalendar = false
             step = "gmailCalendar"
@@ -1534,6 +1546,10 @@ Rectangle {
                 root.clientFile = answer
                 return
             }
+            if (root.calendarClientOnly) {
+                root.calendarClientSaved()
+                return
+            }
             if (root.ownForCalendar) {
                 root.ownForCalendar = false
                 root.step = "gmailCalendar"
@@ -1745,6 +1761,15 @@ Rectangle {
         }
     }
     Component.onCompleted: {
+        calendarStartAccount = calendarAccount
+        if (calendarStartAccount !== null) {
+            savedAccount = { id: calendarStartAccount.id, name: calendarStartAccount.name }
+            addedName = calendarStartAccount.name
+            address = calendarStartAccount.address ?? ""
+            profile = "google"
+            googleFrom = "calendar"
+            step = "ownApp"
+        }
         Migrate.scan()
         if (firstRun) Analytics.step("started", "")
         Analytics.setupPage(step, usageProvider, firstRun)
@@ -1931,7 +1956,9 @@ Rectangle {
             : workspace ? qsTr("%1 uses Google Workspace.").arg(domain) : qsTr("Sign in as %1 in your browser.").arg(address.trim())]
         case "gmailPassword": return [qsTr("Sign in with an app password"), qsTr("App passwords need 2\u2011Step Verification.")]
         case "gmailHelp": return [qsTr("Google shows no App passwords page"), address.trim()]
-        case "ownApp": return [qsTr("Use your own Google app"), qsTr("Google’s limit for apps in review does not matter for an app with one user. Google still shows its warning once.")]
+        case "ownApp": return [qsTr("Use your own Google app"), calendarClientOnly
+            ? qsTr("Google sign-in in the browser is not part of this fork. Use your own Google app to connect the calendar.")
+            : qsTr("Google’s limit for apps in review does not matter for an app with one user. Google still shows its warning once.")]
         case "gmailCalendar":
             if (calendarSignIn === "connected") return [qsTr("Gmail is connected"), address.trim()]
             if (refusedBy === "none") return [qsTr("Add your calendar?"), qsTr("%1 is connected.").arg(address.trim())]

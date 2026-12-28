@@ -38,7 +38,7 @@ Item {
         function loadWeek(start, scope, hidden) {
             weekJson = JSON.stringify({ startDate: start, events: [], accounts: [
                 { key: "a:1", name: "Gmail", address: "you@example.com", tone: 1, provider: "Google", service: "Google",
-                  google: true, caldav: false, connected: true, calendarless: false,
+                  google: true, googleClient: true, caldav: false, connected: true, calendarless: false,
                   calendars: [{ key: "c:1", name: "Personal", shade: 1, writable: true, primary: true }] },
                 { key: "a:4", name: "Proton", address: "me@proton.example", tone: 4, provider: "Proton", service: "Proton Mail",
                   google: false, caldav: false, connected: false, calendarless: true, calendars: [] },
