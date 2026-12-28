@@ -6,7 +6,9 @@
 set -euo pipefail
 appimage=$1
 apt-get update -qq
-apt-get install -y -qq --no-install-recommends libgl1 libegl1 libx11-6 libx11-xcb1 libxcb1 \
+# libsm6 and libice6: Qt's X11 platform needs them on aarch64, and linuxdeploy leaves them to the
+# system. A Wayland session does not load them.
+apt-get install -y -qq --no-install-recommends libgl1 libegl1 libx11-6 libx11-xcb1 libxcb1 libsm6 libice6 \
   libfontconfig1 libfreetype6 libasound2t64 libexpat1 libgbm1 libwayland-client0 libxcb-dri3-0 binutils >/dev/null
 cd "$(mktemp -d)"
 "$appimage" --appimage-extract >/dev/null
