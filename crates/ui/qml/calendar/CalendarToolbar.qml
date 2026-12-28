@@ -51,13 +51,19 @@ RowLayout {
     Button { size: "sm"; text: qsTr("Today"); onClicked: bar.todayRequested() }
     RowLayout {
         spacing: 0
-        IconButton { text: qsTr("Previous") + " " + bar.viewMode; kbd: Keymap.hint("workspace.previous"); size: "sm"; icon.name: "chevron-left"; onClicked: bar.stepRequested(-1) }
-        IconButton { text: qsTr("Next") + " " + bar.viewMode; kbd: Keymap.hint("workspace.next"); size: "sm"; icon.name: "chevron-right"; onClicked: bar.stepRequested(1) }
+        IconButton {
+            text: bar.viewMode === "month" ? qsTr("Previous month") : bar.viewMode === "day" ? qsTr("Previous day") : qsTr("Previous week")
+            kbd: Keymap.hint("workspace.previous"); size: "sm"; icon.name: "chevron-left"; onClicked: bar.stepRequested(-1)
+        }
+        IconButton {
+            text: bar.viewMode === "month" ? qsTr("Next month") : bar.viewMode === "day" ? qsTr("Next day") : qsTr("Next week")
+            kbd: Keymap.hint("workspace.next"); size: "sm"; icon.name: "chevron-right"; onClicked: bar.stepRequested(1)
+        }
     }
     CrossFadeLabel {
         Layout.minimumWidth: 0
         Layout.fillWidth: false
-        text: Format.locale.toString(bar.title, bar.titleMode === "day" ? "MMM d" : "MMMM")
+        text: Format.named(bar.titleMode === "day" ? "monthDay" : "monthLong", bar.title)
         style: Theme.text.title
         elide: Text.ElideRight
     }

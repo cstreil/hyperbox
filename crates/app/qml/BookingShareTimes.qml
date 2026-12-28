@@ -168,8 +168,8 @@ Popover {
                         Layout.alignment: Qt.AlignHCenter
                         Layout.bottomMargin: 6
                         spacing: 0
-                        Label { Layout.alignment: Qt.AlignHCenter; style: Theme.text.labelSm; color: Theme.fgSubtle; text: column.day ? Format.locale.toString(new Date(column.day.date + "T12:00:00"), "ddd") : "" }
-                        Label { Layout.alignment: Qt.AlignHCenter; style: Theme.text.subtitle; font.features: { "tnum": 1 }; text: column.day ? Format.locale.toString(new Date(column.day.date + "T12:00:00"), "d") : "" }
+                        Label { Layout.alignment: Qt.AlignHCenter; style: Theme.text.labelSm; color: Theme.fgSubtle; text: column.day ? Format.named("weekdayShort", new Date(column.day.date + "T12:00:00")) : "" }
+                        Label { Layout.alignment: Qt.AlignHCenter; style: Theme.text.subtitle; font.features: { "tnum": 1 }; text: column.day ? Format.named("day", new Date(column.day.date + "T12:00:00")) : "" }
                     }
                     Skeleton { visible: !column.day; Layout.fillWidth: true; lines: [100, 100, 100]; barHeight: 30 }
                     Repeater {
@@ -223,7 +223,7 @@ Popover {
             size: "sm"
             kbd: "Enter"
             enabled: root.picked.length > 0
-            text: root.picked.length ? BookingKit.count(root.picked.length, qsTr("Insert 1 time"), qsTr("Insert %1 times")) : qsTr("Insert")
+            text: root.picked.length ? (root.picked.length === 1 ? qsTr("Insert 1 time") : qsTr("Insert %n times", "", root.picked.length)) : qsTr("Insert")
             onClicked: root.submit()
         }
     ]

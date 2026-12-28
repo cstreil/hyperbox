@@ -24,7 +24,8 @@ CalendarQuickCard {
     required property var model
     property date startValue
     property date endValue
-    readonly property string clockFormat: MailService.nowMs > 0 ? "h:mm AP" : Format.locale.timeFormat(Locale.ShortFormat)
+    readonly property string clockFormat: MailService.nowMs > 0 && Format.resolvedLanguage === "en"
+        ? "h:mm AP" : Format.locale.timeFormat(Locale.ShortFormat)
     property var occurrence
     // The calendar\'s color; without one, the account\'s.
     property color markColor: "transparent"
@@ -42,7 +43,7 @@ CalendarQuickCard {
     }
     function dayText(ms) { return Qt.formatDate(new Date(ms),"yyyy-MM-dd") }
     function boundaryText(value) {
-        const date = Format.locale.toString(value, "ddd, MMM d, yyyy")
+        const date = Format.named("shortDate", value)
         return occurrence?.allDay ? date : qsTr("%1 · %2").arg(date).arg(Format.locale.toString(value, clockFormat))
     }
     function draftFields() {
@@ -221,7 +222,7 @@ CalendarQuickCard {
                 iconName: "calendar"
                 Boundary {
                     objectName: "editEventDate"; dateHeading: true; isStart: true; Layout.fillWidth: true
-                    text: Format.locale.toString(editor.startValue, "dddd, MMMM d, yyyy")
+                    text: Format.named("fullDate", editor.startValue)
                 }
             }
             CalendarFormRow {
@@ -229,7 +230,7 @@ CalendarQuickCard {
                 // the length; an end on the start's day runs to midnight, each row with its length.
                 Boundary {
                     id: startDay; objectName: "editEventStartDay"; isStart: true; visible: editor.allDay
-                    text: Format.locale.toString(instant, "MMM d")
+                    text: Format.named("monthDay", instant)
                 }
                 TimeButton {
                     id: startTime; objectName: "editEventStart"; visible: !editor.allDay; enabled: !editor.locked
@@ -241,8 +242,8 @@ CalendarQuickCard {
                 Boundary {
                     id: endDay; objectName: "editEventEndDay"; isStart: false; Layout.maximumWidth: 175
                     visible: editor.allDay || !editor.sameDay
-                    text: editor.allDay ? Format.locale.toString(instant, "MMM d")
-                        : Format.locale.toString(instant, "MMM d") + " · " + Format.locale.toString(instant, editor.clockFormat)
+                    text: editor.allDay ? Format.named("monthDay", instant)
+                        : Format.named("monthDay", instant) + " · " + Format.locale.toString(instant, editor.clockFormat)
                 }
                 TimeButton {
                     id: endTime; objectName: "editEventEnd"; visible: !endDay.visible; enabled: !editor.locked

@@ -56,11 +56,11 @@ Rectangle {
                 font.weight: 500
                 wrapMode: Text.WordWrap
                 text: root.whole ? qsTr("Hyperbox could not read your saved keys")
-                    : root.kind === "mixed" ? qsTr("%1 of your keys do not work").arg(root.problems.length)
+                    : root.kind === "mixed" ? qsTr("%n of your keys do not work", "", root.problems.length)
                     : root.kind === "aside" ? (root.problems.length === 1 ? qsTr("1 of your keys is set aside")
-                        : qsTr("%1 of your keys are set aside").arg(root.problems.length))
+                        : qsTr("%n of your keys are set aside", "", root.problems.length))
                     : root.problems.length === 1 ? qsTr("1 of your keys did not load in this version")
-                    : qsTr("%1 of your keys did not load in this version").arg(root.problems.length)
+                    : qsTr("%n of your keys did not load in this version", "", root.problems.length)
             }
             // At the top right: 12 px from the top, 16 px from the right.
             Button {
@@ -69,7 +69,7 @@ Rectangle {
                 Layout.topMargin: -4
                 Layout.bottomMargin: -2
                 size: "sm"
-                text: root.whole ? qsTr("Reset all") : qsTr("Remove %1").arg(root.problems.length)
+                text: root.whole ? qsTr("Reset all") : qsTr("Remove %n", "", root.problems.length)
                 onClicked: root.whole ? root.resetAll() : root.removeAll()
             }
         }

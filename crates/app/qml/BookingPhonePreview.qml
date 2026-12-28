@@ -141,7 +141,7 @@ Surface {
             spacing: 6
             RowLayout {
                 Layout.fillWidth: true
-                Label { Layout.fillWidth: true; style: Theme.text.heading; font.pixelSize: Theme.px(13); text: Format.locale.toString(root.month, "MMMM yyyy") }
+                Label { Layout.fillWidth: true; style: Theme.text.heading; font.pixelSize: Theme.px(13); text: Format.named("monthYear", root.month) }
                 Icon { name: "chevron-left"; size: 16; color: Theme.fgMuted }
                 Icon { name: "chevron-right"; size: 16; color: Theme.fgMuted }
             }
@@ -198,7 +198,7 @@ Surface {
             Label {
                 style: Theme.text.heading
                 font.pixelSize: Theme.px(13)
-                text: root.picked ? Format.locale.toString(root.picked.date, "dddd, MMM d") : qsTr("No free times in %1").arg(Format.locale.toString(root.month, "MMMM"))
+                text: root.picked ? Format.named("weekdayMonthDayShort", root.picked.date) : qsTr("No free times in %1").arg(Format.named("monthLong", root.month))
             }
             GridLayout {
                 Layout.fillWidth: true
@@ -224,7 +224,7 @@ Surface {
                 visible: root.times.length > 6
                 style: Theme.text.caption
                 color: Theme.fgMuted
-                text: BookingKit.count(root.times.length - 6, qsTr("1 more time on this day"), qsTr("%1 more times on this day"))
+                text: root.times.length - 6 === 1 ? qsTr("1 more time on this day") : qsTr("%n more times on this day", "", root.times.length - 6)
             }
         }
         RowLayout {

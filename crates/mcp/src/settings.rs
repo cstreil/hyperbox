@@ -57,6 +57,16 @@ const NOTIFY: &[(&str, &str)] = &[("all", "all"), ("people", "people"), ("nothin
 
 pub const KEYS: &[Key] = &[
     Key {
+        name: "language",
+        needs: Action::Appearance,
+        category: "appearance",
+        stored: "language",
+        kind: Kind::Choice(&[("system", "system"), ("en", "en"), ("de", "de")]),
+        default: r#""system""#,
+        about: "The language of Hyperbox (a change applies after a restart); system follows \
+                the desktop.",
+    },
+    Key {
         name: "mode",
         needs: Action::Appearance,
         category: "appearance",

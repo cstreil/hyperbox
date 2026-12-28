@@ -134,7 +134,7 @@ SettingsPage {
         SettingCard {
             SettingRow {
                 title: qsTr("Key")
-                description: qsTr("Made on %1. A new key stops the old command.").arg(new Date(root.agent.keyMade).toLocaleDateString(Format.locale, "MMMM d"))
+                description: qsTr("Made on %1. A new key stops the old command.").arg(Format.named("monthLongDay", new Date(root.agent.keyMade)))
                 Button {
                     id: newKey
                     objectName: "makeNewKey"

@@ -70,6 +70,11 @@ SettingsPage {
         copiedLater.restart()
     }
     function edit(op, fields) { Booking.edit(JSON.stringify(Object.assign({ op: op }, fields))) }
+    function offDatesText(names) {
+        if (!names.length) return ""
+        if (names.length === 1) return qsTr("%1 is off").arg(names[0])
+        return qsTr("%1 are off").arg(qsTr("%1 and %2").arg(names.slice(0, -1).join(", ")).arg(names[names.length - 1]))
+    }
 
     BookingCall {
         id: fix
@@ -181,7 +186,8 @@ SettingsPage {
                         style: Theme.text.row
                         color: Theme.fgSubtle
                         text: " · " + (root.upcoming + root.pending === 0 ? qsTr("No bookings yet")
-                            : BookingKit.count(root.upcoming + root.pending, qsTr("1 upcoming"), qsTr("%1 upcoming")))
+                            : root.upcoming + root.pending === 1 ? qsTr("1 upcoming")
+                            : qsTr("%n upcoming", "", root.upcoming + root.pending))
                             + (root.pending > 0 ? " · " : "")
                     }
                     Rectangle {
@@ -196,7 +202,7 @@ SettingsPage {
                         visible: root.pending > 0
                         style: Theme.text.row
                         color: Theme.fgMuted
-                        text: BookingKit.count(root.pending, qsTr("1 needs approval"), qsTr("%1 need approval"))
+                        text: root.pending === 1 ? qsTr("1 needs approval") : qsTr("%n need approval", "", root.pending)
                     }
                 }
                 Button {
@@ -327,7 +333,7 @@ SettingsPage {
                     objectName: "bookingHoursRow"
                     title: modelData.name ?? ""
                     description: BookingKit.weekSum(modelData.weekly ?? []) + (BookingKit.schedules.length > 1 || used > 1
-                        ? " · " + BookingKit.count(used, qsTr("1 event type"), qsTr("%1 event types")) : "")
+                        ? " · " + (used === 1 ? qsTr("1 event type") : qsTr("%n event types", "", used)) : "")
                     clickable: true
                     onClicked: root.editHours(modelData.id)
                     leading: Icon { anchors.centerIn: parent; name: "clock"; size: 15; color: Theme.fgMuted }
@@ -342,12 +348,11 @@ SettingsPage {
                             if (!(s.overrides[d] ?? []).length && !out.includes(d)) out.push(d)
                     return out.sort()
                 }
-                readonly property var names: off.map(d => Format.locale.toString(new Date(d + "T12:00:00"), "MMM d"))
+                readonly property var names: off.map(d => Format.named("monthDay", new Date(d + "T12:00:00")))
                 objectName: "bookingOtherDates"
                 visible: !root.loading && off.length > 0
                 title: qsTr("Dates with other hours")
-                description: names.length === 1 ? qsTr("%1 is off").arg(names[0])
-                    : qsTr("%1 are off").arg(names.slice(0, -1).join(", ") + qsTr(" and ") + names[names.length - 1])
+                description: root.offDatesText(names)
                 clickable: true
                 onClicked: root.editHours((BookingKit.schedules.find(s => Object.keys(s.overrides ?? {}).includes(off[0])) ?? BookingKit.schedules[0]).id)
                 leading: Icon { anchors.centerIn: parent; name: "calendar"; size: 15; color: Theme.fgMuted }
@@ -379,7 +384,7 @@ SettingsPage {
                     title: account?.name ?? modelData.account
                     status: failed ? "danger" : ""
                     description: failed ? qsTr("Sign-in expired, so Hyperbox cannot see busy times.")
-                        : (all === 1 ? qsTr("%1 of 1 calendar").arg(on) : qsTr("%1 of %2 calendars").arg(on).arg(all)) + " · "
+                        : (all === 1 ? qsTr("%1 of 1 calendar").arg(on) : qsTr("%1 of %n calendars", "", all).arg(on)) + " · "
                             + (modelData.kind === "google" ? qsTr("Google sign-in") : qsTr("password"))
                     clickable: true
                     onClicked: root.changeCalendars()

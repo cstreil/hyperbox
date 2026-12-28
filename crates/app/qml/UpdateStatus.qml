@@ -34,10 +34,10 @@ RowLayout {
     Layout.fillWidth: true
 
     function clock(ms) {
-        return new Date(ms).toLocaleTimeString(Qt.locale(), Locale.ShortFormat)
+        return Format.shortTime(new Date(ms))
     }
     function megabytes(bytes) {
-        return Qt.locale().toString(bytes / 1048576, "f", 1)
+        return Format.locale.toString(bytes / 1048576, "f", 1)
     }
     function checked() {
         return source.lastChecked > 0 ? qsTr("Checked %1").arg(Format.displayTime(Math.floor(source.lastChecked / 1000))) : qsTr("Not checked yet")
@@ -81,7 +81,7 @@ RowLayout {
                          slot: p.explanation === "" && p.command !== "" ? "command" : "notes" }
             }
             return { dot: true, title: qsTr("Hyperbox %1 is available").arg(v),
-                     caption: [source.released !== "" ? qsTr("Released %1").arg(Qt.locale().toString(new Date(source.released), "d MMMM yyyy")) : "",
+                     caption: [source.released !== "" ? qsTr("Released %1").arg(Format.named("dayMonthYear", new Date(source.released))) : "",
                                source.newSize > 0 ? qsTr("%1 MB to download").arg(megabytes(source.newSize)) : ""].filter(t => t).join(" · "),
                      slot: "update" }
         case "ready":

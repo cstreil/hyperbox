@@ -15,10 +15,25 @@ QtObject {
     // Each account's sync state: [{ id, name, tone, state, reason, retryAt, retryEvery }].
     readonly property var syncStates: JSON.parse(MailService.accountStatesJson)
     readonly property var scopeState: scope < 0 ? null : syncStates.find(a => a.id === scope) ?? null
-    readonly property string viewStatus: scopeState === null ? MailService.status
-        : ({ idle: qsTr("Synced just now"), syncing: qsTr("Syncing…"), offline: qsTr("Offline"),
-             busy: qsTr("Waiting for the server"), failed: qsTr("Sync failed"), signIn: qsTr("Sign in needed"),
-             blocked: qsTr("Mail paused") })[scopeState.state] ?? ""
+    // MailService.status comes from Rust; these are its six fixed texts. Outside the Unified view the
+    // account's state is mapped directly below.
+    function statusText(text) {
+        switch (text) {
+        case "Synced just now": return qsTr("Synced just now")
+        case "Syncing…": return qsTr("Syncing…")
+        case "Offline": return qsTr("Offline")
+        case "Waiting for the server": return qsTr("Waiting for the server")
+        case "Sync failed": return qsTr("Sync failed")
+        case "Sign-in needed": return qsTr("Sign-in needed")
+        case "Sign in needed": return qsTr("Sign in needed")
+        case "Mail paused": return qsTr("Mail paused")
+        default: return text
+        }
+    }
+    readonly property string rawStatus: scopeState === null ? MailService.status
+        : ({ idle: "Synced just now", syncing: "Syncing…", offline: "Offline", busy: "Waiting for the server",
+             failed: "Sync failed", signIn: "Sign in needed", blocked: "Mail paused" })[scopeState.state] ?? ""
+    readonly property string viewStatus: statusText(rawStatus)
     // The account problem the banner shows: one at a time, the one that matters most first (no
     // network, then a server that fails or asks to wait, then a failed sync, as Geary orders them).
     readonly property var problem: ["offline", "signIn", "blocked", "busy", "failed"].map(k => syncStates.find(a => a.state === k && (scope < 0 || a.id === scope))).find(a => a !== undefined) ?? null
@@ -115,7 +130,7 @@ QtObject {
         const at = nextTryAt(account, now)
         const seconds = Math.ceil((at - now) / 1000)
         return seconds <= 90 ? qsTr("Next try in %1 s.").arg(seconds)
-            : qsTr("Next try at %1.").arg(new Date(at).toLocaleTimeString(Format.locale, Locale.ShortFormat))
+            : qsTr("Next try at %1.").arg(Format.shortTime(new Date(at)))
     }
     // The next try in ms: the server's wait, repeated while the server says the same.
     function nextTryAt(account, now) {

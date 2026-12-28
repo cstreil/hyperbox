@@ -19,6 +19,8 @@ ColumnLayout {
     property alias intervalText: intervalInput.text
     property alias countText: countInput.text
     readonly property bool pickerVisible: endPicker.item?.visible ?? false
+    readonly property bool intervalIsOne: Number(intervalText) === 1
+    property bool intervalEditing: false
     readonly property int startDay: day.getDay() || 7
     readonly property int weekOfMonth: 1 + Math.floor((day.getDate()-1)/7)
     readonly property bool isLastWeekday: new Date(day.getFullYear(),day.getMonth(),day.getDate()+7).getMonth() !== day.getMonth()
@@ -72,6 +74,7 @@ ColumnLayout {
     function reset() {
         preset = "none"; frequency = "WEEKLY"; weekdays = [startDay]; autoDay = startDay; monthly = "date"
         ending = "never"; intervalText = "1"; countText = "10"
+        intervalEditing = false
         untilPicked = false; until = defaultUntil()
     }
     component NumberField: T.TextField {
@@ -127,18 +130,35 @@ ColumnLayout {
             Layout.minimumWidth: 0
             Layout.preferredHeight: implicitHeight
             spacing: 6
+            Button {
+                visible: root.intervalIsOne && !root.intervalEditing
+                size: "sm"
+                variant: "ghost"
+                text: qsTr("Every", "one interval unit")
+                tooltip: qsTr("Repeat interval")
+                onClicked: {
+                    root.intervalEditing = true
+                    Qt.callLater(() => {
+                        intervalInput.forceActiveFocus(Qt.MouseFocusReason)
+                        intervalInput.selectAll()
+                    })
+                }
+            }
             Label {
+                visible: !root.intervalIsOne || root.intervalEditing
                 height: intervalInput.height
                 style: Theme.text.control
                 verticalAlignment: Text.AlignVCenter
-                text: qsTr("Every")
+                text: root.intervalIsOne ? qsTr("Every", "one interval unit") : qsTr("Every", "several interval units")
             }
             NumberField {
                 id: intervalInput
                 objectName: "repeatInterval"
+                visible: !root.intervalIsOne || root.intervalEditing
                 text: "1"
                 upper: 999
                 Accessible.name: qsTr("Repeat interval")
+                onActiveFocusChanged: if (!activeFocus) root.intervalEditing = false
             }
             Select {
                 objectName: "repeatFrequency"
@@ -170,8 +190,8 @@ ColumnLayout {
                     height: 28
                     size: "sm"
                     variant: chosen ? "primary" : "ghost"
-                    text: Format.locale.dayName(dayNumber % 7, Locale.NarrowFormat)
-                    Accessible.name: Format.locale.dayName(dayNumber % 7,Locale.LongFormat)
+                    text: Format.weekdayName(dayNumber % 7, Locale.NarrowFormat)
+                    Accessible.name: Format.weekdayName(dayNumber % 7,Locale.LongFormat)
                     Accessible.description: dayNumber === root.startDay ? qsTr("First occurrence") : ""
                     Accessible.checkable: true
                     Accessible.checked: chosen
@@ -187,7 +207,7 @@ ColumnLayout {
             label: qsTr("Monthly pattern")
             value: root.monthly
             listWidth: Math.min(230, fields.width)
-            readonly property string weekday: Format.locale.dayName(root.day.getDay(),Locale.LongFormat)
+            readonly property string weekday: Format.weekdayName(root.day.getDay(),Locale.LongFormat)
             options: [{value:"date",label:qsTr("On day %1").arg(root.day.getDate())},
                 {value:"nth",label:[qsTr("First %1"),qsTr("Second %1"),qsTr("Third %1"),qsTr("Fourth %1"),qsTr("Fifth %1")][root.weekOfMonth-1].arg(weekday)}]
                 .concat(root.isLastWeekday ? [{value:"last",label:qsTr("Last %1").arg(weekday)}] : [])
@@ -219,7 +239,8 @@ ColumnLayout {
                     height: countInput.height
                     style: Theme.text.control
                     verticalAlignment: Text.AlignVCenter
-                    text: Number(countInput.text) === 1 ? qsTr("occurrence") : qsTr("occurrences")
+                    text: Number(countInput.text) === 1 ? qsTr("occurrence", "after a number: Ends after 1 occurrence")
+                        : qsTr("occurrences", "after a number: Ends after 5 occurrences")
                     color: Theme.fgMuted
                 }
             }
@@ -229,7 +250,7 @@ ColumnLayout {
                 visible: root.ending === "until"
                 variant: "ghost"
                 size: "sm"
-                text: Format.locale.toString(root.until, "MMM d, yyyy")
+                text: Format.named("monthDayYear", root.until)
                 onClicked: { endPicker.active = true; endPicker.item.openAt(root.until) }
             }
         }

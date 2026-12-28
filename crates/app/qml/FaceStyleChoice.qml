@@ -18,13 +18,13 @@ T.Control {
     // DiceBear's own names for its styles.
     readonly property var choices: [
         { value: "initials", label: qsTr("Initials") },
-        { value: "notionists-neutral", label: "Notionists" },
-        { value: "lorelei-neutral", label: "Lorelei" },
-        { value: "open-peeps", label: "Open Peeps" },
-        { value: "thumbs", label: "Thumbs" },
-        { value: "pixel-art-neutral", label: "Pixel Art" },
-        { value: "shapes", label: "Shapes" },
-        { value: "glass", label: "Glass" }
+        { value: "notionists-neutral", label: qsTr("Notionists") },
+        { value: "lorelei-neutral", label: qsTr("Lorelei") },
+        { value: "open-peeps", label: qsTr("Open Peeps") },
+        { value: "thumbs", label: qsTr("Thumbs") },
+        { value: "pixel-art-neutral", label: qsTr("Pixel Art") },
+        { value: "shapes", label: qsTr("Shapes") },
+        { value: "glass", label: qsTr("Glass") }
     ]
     readonly property var people: ["Lina Haddad", "Omar Farouk", "Karim Saleh"]
     readonly property int columns: availableWidth < Theme.px(520) ? 2 : 4

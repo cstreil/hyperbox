@@ -35,7 +35,7 @@ Item {
         style: root.style
         color: root.color
         font.features: { "tnum": 1 }
-        text: root.value + "s"
+        text: qsTr("%1s").arg(root.value)
     }
     FontMetrics {
         id: metrics

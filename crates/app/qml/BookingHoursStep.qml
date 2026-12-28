@@ -12,7 +12,8 @@ ColumnLayout {
     objectName: "bookingHoursStep"
     property var schedule: ({ weekly: [[], [], [], [], [], [], []], overrides: {}, timezone: "" })
     property string title: qsTr("Set your hours")
-    property string lede: qsTr("When people can book you. Hyperbox used weekdays, 9 AM to 5 PM.")
+    property string lede: qsTr("When people can book you. Hyperbox used weekdays, %1 to %2.")
+        .arg(BookingKit.clock(9 * 60, true)).arg(BookingKit.clock(17 * 60, true))
     signal edited(var schedule)
     spacing: 0
 
@@ -28,7 +29,7 @@ ColumnLayout {
         for (const ranges of weekly) for (const r of ranges) out.push(BookingKit.clock(r[0]), BookingKit.clock(r[1]))
         return out
     }
-    function dateText(day) { return Format.locale.toString(new Date(day + "T12:00:00"), "ddd, MMM d") }
+    function dateText(day) { return Format.named("shortWeekdayMonthDay", new Date(day + "T12:00:00")) }
     Button { id: widestTime; visible: false; size: "sm"; variant: "tonal"; text: root.widest(root.times, timeFont) }
     readonly property real timeWidth: widestTime.implicitWidth
     readonly property real dateWidth: Math.ceil(dateFont.advanceWidth(widest(Object.keys(schedule.overrides ?? {}).map(dateText), dateFont)))

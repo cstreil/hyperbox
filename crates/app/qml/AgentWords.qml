@@ -21,7 +21,7 @@ QtObject {
         const day = new Date(ms)
         const today = new Date()
         return day.toDateString() === today.toDateString() ? qsTr("made today")
-            : qsTr("made on %1").arg(day.toLocaleDateString(Format.locale, "MMMM d"))
+            : qsTr("made on %1").arg(Format.named("monthLongDay", day))
     }
     // "Used just now", or when it was made for an agent that never connected.
     function lastUse(agent) {

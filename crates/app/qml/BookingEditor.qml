@@ -42,7 +42,7 @@ FocusScope {
 
     // "24 hours before" (as the artboard writes a day), "1 hour before", "30 min before".
     function before(m) {
-        return m % 60 === 0 ? BookingKit.count(m / 60, qsTr("1 hour before"), qsTr("%1 hours before")) : qsTr("%1 min before").arg(m)
+        return m % 60 === 0 ? (m / 60 === 1 ? qsTr("1 hour before") : qsTr("%n hours before", "", m / 60)) : qsTr("%n min before", "", m)
     }
     function set(fields) { draft = Object.assign({}, draft, fields); slugError = "" }
     function setConfig(fields) { draft = Object.assign({}, draft, { config: Object.assign({}, draft.config, fields) }) }

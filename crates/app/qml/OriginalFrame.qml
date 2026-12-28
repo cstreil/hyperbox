@@ -269,13 +269,14 @@ FocusScope {
                 objectName: "originalProblem"
                 anchors.centerIn: parent
                 width: Math.min(parent.width, implicitWidth)
-                readonly property string provider: root.head?.provider || qsTr("the server")
+                readonly property string provider: root.head?.provider ?? ""
                 readonly property var problem: ({
                     offline: { icon: "wifi-off", title: qsTr("You are offline"), button: qsTr("Try again"),
-                               body: qsTr("Hyperbox downloads the original from %1 when you open it. Connect to the internet, then try again.").arg(provider) },
+                               body: provider ? qsTr("Hyperbox downloads the original from %1 when you open it. Connect to the internet, then try again.").arg(provider)
+                                   : qsTr("Hyperbox downloads the original from the server when you open it. Connect to the internet, then try again.") },
                     auth: { icon: "lock", title: qsTr("Sign in again"), button: qsTr("Open account settings"),
                             body: qsTr("This account needs a new sign-in before Hyperbox can download the original.") },
-                    gone: { icon: "alert", title: root.head?.provider ? qsTr("%1 no longer has this message").arg(provider) : qsTr("The server no longer has this message"),
+                    gone: { icon: "alert", title: provider ? qsTr("%1 no longer has this message").arg(provider) : qsTr("The server no longer has this message"),
                             body: qsTr("It was deleted or moved on another device, so Hyperbox cannot show the original."), button: "" },
                     failed: { icon: "alert", title: qsTr("Hyperbox could not get the original"), button: qsTr("Try again"),
                               body: qsTr("The server did not answer as expected. Try again in a moment.") }
@@ -334,7 +335,7 @@ FocusScope {
 
     function dateText(seconds) {
         const date = new Date(seconds * 1000)
-        return qsTr("%1 at %2").arg(date.toLocaleDateString(Format.locale, Locale.LongFormat)).arg(date.toLocaleTimeString(Format.locale, Locale.ShortFormat))
+        return qsTr("%1 at %2").arg(Format.longDate(date)).arg(Format.shortTime(date))
     }
 
     // The find field, its count and its steps.

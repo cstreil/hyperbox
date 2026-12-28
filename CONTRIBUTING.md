@@ -54,7 +54,8 @@ You need Rust 1.89 or later, Qt 6 with Qt Quick, Qt Multimedia (it plays attachm
 
 ```sh
 sudo pacman -S --needed base-devel git clang rustup sqlite \
-    qt6-base qt6-declarative qt6-shadertools qt6-svg qt6-multimedia
+    qt6-base qt6-declarative qt6-shadertools qt6-svg qt6-multimedia \
+    qt6-tools qt6-translations
 rustup default stable
 ```
 
@@ -142,6 +143,54 @@ Google and Microsoft sign-in need an OAuth client. The release packages have one
 | Microsoft | `microsoft.env` | `HYPERBOX_MICROSOFT_CLIENT_ID` |
 
 Make a "Desktop app" client in your own Google Cloud project (enable the Gmail API and the Google Calendar API), or a public client in Microsoft Entra. Accounts with an app password need no client.
+
+## Languages
+
+English is the source language. Write visible text in `qsTr()` with the English source string;
+do not change an upstream English string to make a translation fit. A `.ts` file in
+`crates/app/i18n/` (for example `hyperbox_de.ts`) holds the translations. At build time
+`lrelease` compiles each `.ts` to `.qm`, and the binary embeds them with Qt's own
+`qtbase_<lang>.qm` when Qt has it; a source build needs Qt's Linguist tools (`qt6-tools` on
+Arch, `qttools` in Nix, Qt Linguist in the Qt installer) when the tree has `.ts` files. A tree
+with no `.ts` files builds in English without them.
+
+Settings › General › Language chooses System (default), English or Deutsch; a change applies
+after a restart (with "Restart now" where the updater has a restart path), and a missing
+translation shows English. System picks German when the system language is German, else
+English. Dates, times, numbers and the first day of week follow the system region; month and
+weekday names and named date orders follow the app language (`Format.named` in
+`crates/ui/qml/foundation/Format.qml`). AM/PM is used only where the region uses a 12-hour
+clock. Right-to-left languages are not in scope yet; the quoted reply header ("On … wrote")
+is still English and "Re:" stays.
+
+Tools (`python3 tools/l10n.py --help`):
+
+```sh
+python3 tools/l10n.py update --lang de          # lupdate over crates/app/qml and crates/ui/qml
+python3 tools/l10n.py export settings > de.json # JSON with source, context, file, line, comment, length, duplicates
+# translate de.json, then:
+python3 tools/l10n.py import de.json --lang de  # checks placeholders, tags, …, NBSP and keys first
+python3 tools/l10n.py check --lang de           # missing or unfinished texts, and the checks above
+python3 tools/test_l10n.py                      # unit tests of the tool
+```
+
+`update` stores no line numbers, sorts stably, keeps finished translations and marks vanished
+ones. `check` never runs in a build: upstream's texts must not fail one. Keep placeholders
+(`%1`, `%n`), HTML tags, `…`, non-breaking spaces and keyboard names equal to the source, and
+never write an em dash (—). A translator comment can be a `//:` line above a `qsTr()`; a known
+maximum length is `// l10n-max: N` above it or an entry in `crates/app/i18n/limits.json`.
+`export` has eight screen-grouped packages (`accounts`, `ai`, `booking`, `calendar`, `compose`,
+`keyboard`, `mail`, `settings`); every QML file with texts is in exactly one. An entry whose
+English source also appears in another context carries `duplicates`, so the same German text is
+used for both.
+
+To add a language, create `crates/app/i18n/hyperbox_<lang>.ts` with `python3 tools/l10n.py
+update --lang <lang>`, translate it, test it with `HYPERBOX_LANGUAGE=<lang> hb.py run` (or a
+QML test with `// env: HYPERBOX_LANGUAGE=<lang>`), and add the language to the Settings ›
+General choices and `Format.qml`'s named patterns if it needs its own date order. Tests and
+captures run in English unless they ask for a language, whatever the Mac's language is.
+`HYPERBOX_LANGUAGE=pseudo` lengthens every translated text by about 35 % with accents, so
+clipped and untranslated texts are easy to find in captures.
 
 ## Architecture
 

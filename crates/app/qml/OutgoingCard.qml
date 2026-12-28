@@ -338,7 +338,7 @@ Item {
                 if (msg.bcc?.length) output.push(people(qsTr("Bcc"), msg.bcc))
                 if (msg.date) {
                     const date = new Date(msg.date * 1000)
-                    output.push({ label: qsTr("Date"), value: qsTr("%1 at %2").arg(date.toLocaleDateString(Format.locale, Locale.LongFormat)).arg(date.toLocaleTimeString(Format.locale, Locale.ShortFormat)) })
+                    output.push({ label: qsTr("Date"), value: qsTr("%1 at %2").arg(Format.longDate(date)).arg(Format.shortTime(date)) })
                 }
                 if (msg.account_name) output.push({ label: qsTr("In"), value: [msg.account_name, (msg.folders ?? []).join(", ")].filter(Boolean).join(" · ") })
                 return output

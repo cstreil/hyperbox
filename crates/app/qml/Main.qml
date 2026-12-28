@@ -189,6 +189,8 @@ Window {
         property string font: ""
         // smaller | default | larger: the scale of every text size.
         property string textSize: "default"
+        // system | en | de: the app language; a change applies after a restart (Language.name).
+        property string language: "system"
         onModeChanged: window.applyTheme()
         onThemeChanged: window.applyTheme()
         onThemeLightChanged: window.applyTheme()
@@ -202,6 +204,8 @@ Window {
     }
     ThemeState { id: appTheme; appearance: appearanceSettings; lastShown: lastShownTheme }
     Binding { target: Format; property: "relativeTimestamps"; value: appearanceSettings.relativeTimestamps }
+    // The installed language, not the setting: a language change waits for a restart.
+    Binding { target: Format; property: "language"; value: Language.name }
     Binding { target: Theme; property: "layout"; value: appearanceSettings.layout }
     Binding { target: Theme; property: "smoothScrolling"; value: appearanceSettings.smoothScrolling }
     // A saved family that is no longer installed draws in the default font.
@@ -570,16 +574,19 @@ Window {
     Timer {
         id: restartAfterPopups
         interval: Theme.duration.exit + 50
-        onTriggered: {
-            if (!shell.item) {
-                updateFlow.prepare()
-                return window.quitApp()
-            }
-            const compose = shell.item.compose
-            compose.restarting = true
-            compose.beforeRestart = () => updateFlow.prepare()
-            window.requestQuit()
+        onTriggered: window.restartApp()
+    }
+    // Restarts Hyperbox through the quit path (drafts are saved, unsent mail asks first): the
+    // updater's restart path applies on quit, and the language setting is read again at start.
+    function restartApp() {
+        if (!shell.item) {
+            updateFlow.prepare()
+            return window.quitApp()
         }
+        const compose = shell.item.compose
+        compose.restarting = true
+        compose.beforeRestart = () => updateFlow.prepare()
+        window.requestQuit()
     }
     Connections {
         target: updateFlow
@@ -717,8 +724,8 @@ Window {
         target: window.mailOpen ? Booking : null
         function onNotice(summary, start, booking) {
             if (!window.lookingAtMail || !shell.item) return
-            const when = start ? " · " + Format.locale.toString(new Date(start), "ddd, MMM d") + ", "
-                + Format.locale.toString(new Date(start), Format.locale.timeFormat(Locale.ShortFormat)) : ""
+            const when = start ? " · " + Format.named("shortWeekdayMonthDay", new Date(start)) + ", "
+                + Format.shortTime(new Date(start)) : ""
             const open = () => booking ? window.openBookingAt("bookings", booking) : window.openSettingsSection(qsTr("Booking"))
             if (window.displayingCalendar && !window.settingsOpen) calendar.item.bookingNotice(summary + when, open)
             else shell.item.compose.showToast({ message: summary + when, action: qsTr("Show") }, open)
@@ -1174,6 +1181,7 @@ Window {
                 ai: aiSettings
                 privacy: privacySettings
                 onClosed: window.closeSettings()
+                onRestartRequested: window.restartApp()
                 onAdded: (name, calendars) => {
                     window.addedCalendars = calendars
                     window.added = name

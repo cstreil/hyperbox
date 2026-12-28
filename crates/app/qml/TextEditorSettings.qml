@@ -21,7 +21,7 @@ SettingGroup {
     property bool testing: false
     readonly property string testDraft: "settings-test"
 
-    readonly property string name: check.name ? check.name : qsTr("your editor")
+    readonly property string name: check.name ?? ""
     readonly property string command: field.text.trim()
 
     function refresh() {
@@ -35,8 +35,10 @@ SettingGroup {
     function problemText(c) {
         switch (c.problem) {
         case "notFound": return qsTr("Hyperbox could not find %1 on this computer. Type a command such as nvim or gedit.").arg(c.program)
-        case "noWait": return qsTr("%1 closes at once, so Hyperbox cannot tell when you are done. Add its wait flag: %2.").arg(c.name).arg(c.fix)
-        case "noTerminal": return qsTr("%1 runs in a terminal, and Hyperbox found none. Install one, or set $TERMINAL.").arg(c.name)
+        case "noWait": return c.name ? qsTr("%1 closes at once, so Hyperbox cannot tell when you are done. Add its wait flag: %2.").arg(c.name).arg(c.fix)
+            : qsTr("Your editor closes at once, so Hyperbox cannot tell when you are done. Add its wait flag: %1.").arg(c.fix)
+        case "noTerminal": return c.name ? qsTr("%1 runs in a terminal, and Hyperbox found none. Install one, or set $TERMINAL.").arg(c.name)
+            : qsTr("Your editor runs in a terminal, and Hyperbox found none. Install one, or set $TERMINAL.")
         case "unreadable": return qsTr("Hyperbox could not read this command. Check its quotes.")
         case "empty": return qsTr("Type the command of your editor, such as nvim or gedit.")
         default: return ""
@@ -79,22 +81,31 @@ SettingGroup {
             if (draft !== root.testDraft) return
             TextEditor.stop(root.testDraft)
             root.testing = false
-            root.tested = { tone: "danger", text: qsTr("%1 closed at once, so Hyperbox cannot tell when you are done. Add its wait flag.").arg(root.name) }
+            root.tested = { tone: "danger", text: root.name ? qsTr("%1 closed at once, so Hyperbox cannot tell when you are done. Add its wait flag.").arg(root.name)
+                : qsTr("Your editor closed at once, so Hyperbox cannot tell when you are done. Add its wait flag.") }
         }
         function onEnded(draft, outcome, detail) {
             if (draft !== root.testDraft) return
             root.testing = false
             if (outcome === "failed") {
-                root.tested = { tone: "danger", text: qsTr("%1 closed with an error (status %2).").arg(root.name).arg(detail) }
+                root.tested = { tone: "danger", text: root.name ? qsTr("%1 closed with an error (status %2).").arg(root.name).arg(detail)
+                    : qsTr("Your editor closed with an error (status %1).").arg(detail) }
             } else if (outcome === "notStarted") {
                 let p = null
                 try { p = JSON.parse(detail) } catch (e) { p = null }
                 const words = p ? root.problemText(Object.assign({ name: root.name }, p)) : ""
-                root.tested = { tone: "danger", text: words || qsTr("Hyperbox could not start %1.").arg(root.name) }
+                root.tested = { tone: "danger", text: words || (root.name ? qsTr("Hyperbox could not start %1.").arg(root.name)
+                    : qsTr("Hyperbox could not start your editor.")) }
             } else {
+                const terminal = root.check.terminal === "your terminal" ? "" : root.check.terminal
                 root.tested = { tone: "ok", text: root.check.terminal
-                    ? qsTr("%1 opened in %2 and closed. It works.").arg(root.name).arg(root.check.terminal === "your terminal" ? qsTr("your terminal") : root.check.terminal)
-                    : qsTr("%1 opened and closed. It works.").arg(root.name) }
+                    ? (root.name
+                        ? (terminal ? qsTr("%1 opened in %2 and closed. It works.").arg(root.name).arg(terminal)
+                            : qsTr("%1 opened in your terminal and closed. It works.").arg(root.name))
+                        : (terminal ? qsTr("Your editor opened in %1 and closed. It works.").arg(terminal)
+                            : qsTr("Your editor opened in your terminal and closed. It works.")))
+                    : (root.name ? qsTr("%1 opened and closed. It works.").arg(root.name)
+                        : qsTr("Your editor opened and closed. It works.")) }
             }
         }
     }
@@ -173,11 +184,12 @@ SettingGroup {
         }
         SettingRow {
             visible: root.advanced.textEditor
-            title: qsTr("Write every message in %1").arg(root.name)
-            description: qsTr("New messages and replies open in %1 first. Ctrl Shift E opens one message in it.").arg(root.name)
+            title: root.name ? qsTr("Write every message in %1").arg(root.name) : qsTr("Write every message in your editor")
+            description: root.name ? qsTr("New messages and replies open in %1 first. %2 opens one message in it.").arg(root.name).arg(KeyLabel.text(Keymap.hint("compose.externalEditor")))
+                : qsTr("New messages and replies open in your editor first. %1 opens one message in it.").arg(KeyLabel.text(Keymap.hint("compose.externalEditor")))
             Switch {
                 objectName: "editorEverySwitch"
-                text: qsTr("Write every message in %1").arg(root.name)
+                text: root.name ? qsTr("Write every message in %1").arg(root.name) : qsTr("Write every message in your editor")
                 hideLabel: true
                 checked: root.advanced.editorEveryMessage
                 onToggled: root.advanced.editorEveryMessage = checked

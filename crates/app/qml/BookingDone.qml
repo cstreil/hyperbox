@@ -28,13 +28,16 @@ FocusScope {
     Component.onCompleted: Qt.callLater(() => (root.reply ? backButton : doneButton).forceActiveFocus())
     Keys.onEscapePressed: root.reply ? root.backToReply() : root.done()
 
-    // "Dec 24 and Dec 31 are off."
-    function offText() {
+    // "“30 min meeting” is on. People can book you Mon–Fri, 9 AM – 5 PM. Dec 24 and Dec 31 are off."
+    function summaryLine() {
+        const title = root.first?.title ?? qsTr("30 min meeting")
+        const hours = BookingKit.weekSum(root.schedule?.weekly ?? [])
         const dates = Object.keys(schedule?.overrides ?? {}).filter(d => !(schedule.overrides[d] ?? []).length).sort()
-        if (!dates.length) return ""
-        const names = dates.map(d => Format.locale.toString(new Date(d + "T12:00:00"), "MMM d"))
-        return " " + (names.length > 1 ? qsTr("%1 are off.").arg(names.slice(0, -1).join(", ") + qsTr(" and ") + names[names.length - 1])
-            : qsTr("%1 is off.").arg(names[0]))
+        const names = dates.map(d => Format.named("monthDay", new Date(d + "T12:00:00")))
+        if (!names.length) return qsTr("“%1” is on. People can book you %2.").arg(title).arg(hours)
+        const list = names.length > 1 ? qsTr("%1 and %2").arg(names.slice(0, -1).join(", ")).arg(names[names.length - 1]) : names[0]
+        return names.length > 1 ? qsTr("“%1” is on. People can book you %2. %3 are off.").arg(title).arg(hours).arg(list)
+            : qsTr("“%1” is on. People can book you %2. %3 is off.").arg(title).arg(hours).arg(list)
     }
 
     SettingsPage {
@@ -64,8 +67,7 @@ FocusScope {
                         style: Theme.text.row
                         lineHeight: Theme.px(20)
                         color: Theme.fgMuted
-                        text: qsTr("“%1” is on. People can book you %2.").arg(root.first?.title ?? qsTr("30 min meeting"))
-                            .arg(BookingKit.weekSum(root.schedule?.weekly ?? [])) + root.offText()
+                        text: root.summaryLine()
                     },
                     // .bk-linkbox: the link, Open, Copy.
                     Surface {

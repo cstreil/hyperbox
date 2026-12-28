@@ -785,7 +785,7 @@ FocusScope {
     }
     function clockText(minute, axis) {
         const value = new Date(2000, 0, 1, 0, minute)
-        let format = demoMode ? "h:mm AP" : Format.locale.timeFormat(Locale.ShortFormat).replace(/\s*t+$/, "")
+        let format = (demoMode && Format.resolvedLanguage === "en" ? "h:mm AP" : Format.locale.timeFormat(Locale.ShortFormat)).replace(/\s*t+$/, "")
         if (axis && value.getMinutes() === 0 && format.match(/ap/i)) format = format.replace(/[:.]mm/, "")
         return Format.locale.toString(value, format)
     }

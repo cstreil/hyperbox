@@ -432,7 +432,7 @@ Item {
                             spacing: 3
                             Label {
                                 visible: dayCell.width >= 45
-                                text: Format.locale.toString(dayCell.day, "ddd")
+                                text: Format.named("weekdayShort", dayCell.day)
                                 style: Theme.text.caption
                                 color: dayCell.isToday ? Theme.accent : Theme.fgMuted
                             }

@@ -266,7 +266,15 @@ impl qobject::Updates {
     fn prepare_restart(&self) {
         match kind() {
             #[cfg(feature = "updater")]
-            Kind::SelfUpdating => crate::updater::set_on_quit(crate::updater::OnQuit::Restart),
+            Kind::SelfUpdating => {
+                // An update waiting on disk restarts through Velopack; a language restart
+                // without one starts this program again with the same script as a package.
+                if crate::updater::pending().is_some() {
+                    crate::updater::set_on_quit(crate::updater::OnQuit::Restart);
+                } else {
+                    RESTART_SELF.store(true, Ordering::Relaxed);
+                }
+            }
             Kind::Package(_) => RESTART_SELF.store(true, Ordering::Relaxed),
             _ => {}
         }

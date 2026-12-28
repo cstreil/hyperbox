@@ -2194,7 +2194,7 @@ AppFrame {
         if (!mailSearch.failedSearch.length) return searchState.capped ? searched + " · " + qsTr("First 200 server matches per account") : searched
         const issue = mailSearch.failedSearch[0]
         const details = issue.state === "auth" ? qsTr("Sign in to %1 to search its mail.").arg(issue.name)
-            : issue.state === "wait" ? qsTr("%1 asked Hyperbox to wait until %2.").arg(issue.name).arg(new Date(issue.retryAt).toLocaleTimeString(Format.locale, Locale.ShortFormat))
+            : issue.state === "wait" ? qsTr("%1 asked Hyperbox to wait until %2.").arg(issue.name).arg(Format.shortTime(new Date(issue.retryAt)))
             : issue.state === "unsupported" ? (issue.reason || qsTr("%1 does not support this search.").arg(issue.name))
             : issue.state === "offline" ? qsTr("%1 is offline.").arg(issue.name)
             : qsTr("Could not search %1.").arg(issue.name)
@@ -2322,18 +2322,18 @@ AppFrame {
             : root.searchState.busy ? root.searchedHere : root.searchStatus)
             : status.syncing ? qsTr("Syncing…")
             : root.problem !== null && root.problem.state === "busy" && root.problem.retryAt > 0
-                && status.viewStatus === "Waiting for the server"
+                && status.rawStatus === "Waiting for the server"
             ? qsTr("%1 asks us to wait. Syncing goes on at %2.").arg(root.problem.name)
-                .arg(new Date(status.nextTryAt(root.problem, nextTryClock.now)).toLocaleTimeString(Format.locale, Locale.ShortFormat))
+                .arg(Format.shortTime(new Date(status.nextTryAt(root.problem, nextTryClock.now))))
             : root.fixStatus !== "" ? root.fixStatus
             : status.viewStatus
         // Search over what is downloaded (old-mail.md S2, S4).
         footerIcon: inbox.searching && root.searchOffline ? "wifi-off" : ""
         footerTip: inbox.searching && inbox.missingBodies > 0
-            ? qsTr("Hyperbox downloads message text in the background: %1 messages left.").arg(inbox.missingBodies.toLocaleString(Format.locale, "f", 0)) : ""
+            ? qsTr("Hyperbox downloads message text in the background: %n messages left.", "", inbox.missingBodies) : ""
         footerTone: root.outboxView ? (root.outboxFailed > 0 ? "danger" : "")
             : !inbox.searching && root.fixStatus !== "" ? "danger"
-            : !inbox.searching && (status.viewStatus === "Offline" || status.viewStatus === "Sync failed") ? "warning" : ""
+            : !inbox.searching && (status.rawStatus === "Offline" || status.rawStatus === "Sync failed") ? "warning" : ""
         // The unread count is in the header; the footer counts threads ("1 of 16 threads" while
         // a Show only filter is on).
         footerEnd: root.scheduledView ? qsTr("%n scheduled", "", outboxRows.count)
@@ -2509,7 +2509,7 @@ AppFrame {
             readonly property int othersUnread: root.scopeAccount && !root.singleAccount
                 ? root.nav.unified - (root.scopeAccount.unified === false ? 0 : root.scopeAccount.unread) : 0
             readonly property string since: root.syncedAt > 0
-                ? new Date(root.syncedAt).toLocaleTimeString(Format.locale, Locale.ShortFormat) : ""
+                ? Format.shortTime(new Date(root.syncedAt)) : ""
             // The key "" is a folder: setMailbox sets it before the folder's name.
             readonly property var words: root.folder !== "" || root.mailbox === ""
                 ? { title: qsTr("Nothing in %1").arg(root.mailboxTitle), body: qsTr("Threads you move to %1 show up here.").arg(root.mailboxTitle) }

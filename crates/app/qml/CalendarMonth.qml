@@ -57,7 +57,7 @@ Item {
         return key.key === Qt.Key_Menu || (key.key === Qt.Key_F10 && key.modifiers === Qt.ShiftModifier)
     }
     function timeText(minute) {
-        return new Date(2000, 0, 1, 0, minute).toLocaleTimeString(Format.locale, Locale.ShortFormat)
+        return Format.shortTime(new Date(2000, 0, 1, 0, minute))
     }
 
     // Weeks are numbered from a fixed week start, so a row keeps its week while the list moves.
@@ -496,7 +496,7 @@ Item {
                 required property int index
                 Layout.fillWidth: true; Layout.preferredWidth: 1
                 leftPadding: 8; style: Theme.text.caption; color: Theme.fgMuted
-                text: Format.locale.toString(new Date(month.epoch.getFullYear(), month.epoch.getMonth(), month.epoch.getDate() + index, 12), "ddd")
+                text: Format.named("weekdayShort", new Date(month.epoch.getFullYear(), month.epoch.getMonth(), month.epoch.getDate() + index, 12))
             }
         }
     }
@@ -612,7 +612,7 @@ Item {
                                 spacing: 1
                                 Button {
                                     size: "sm"; variant: cell.dayNumber === month.todayNumber ? "primary" : "ghost"
-                                    text: cell.date.getDate(); Accessible.name: Format.locale.toString(cell.date, Locale.LongFormat)
+                                    text: cell.date.getDate(); Accessible.name: Format.longDate(cell.date)
                                     onClicked: month.openDay(cell.date)
                                 }
                                 Repeater {
@@ -736,13 +736,13 @@ Item {
                     Layout.fillWidth: true; Layout.leftMargin: 17; Layout.rightMargin: 12; Layout.topMargin: 10
                     Label {
                         Layout.fillWidth: true; style: Theme.text.caption; color: Theme.fgMuted
-                        text: dayList.anchorCell ? Format.locale.toString(dayList.anchorCell.date, "MMMM yyyy") : ""
+                        text: dayList.anchorCell ? Format.named("monthYear", dayList.anchorCell.date) : ""
                     }
                     IconButton { size: "sm"; icon.name: "x"; text: qsTr("Close day events"); onClicked: dayList.close() }
                 }
                 Label {
                     Layout.fillWidth: true; Layout.leftMargin: 17; Layout.bottomMargin: 12; style: Theme.text.title
-                    text: dayList.anchorCell ? Format.locale.toString(dayList.anchorCell.date, "dddd, MMMM d") : ""
+                    text: dayList.anchorCell ? Format.named("fullDateNoYear", dayList.anchorCell.date) : ""
                 }
                 Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Theme.line }
                 ListView {

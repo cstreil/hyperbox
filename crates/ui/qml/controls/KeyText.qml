@@ -43,9 +43,13 @@ Item {
         }
         return parts
     }
+    function spoken(presses) {
+        const parts = presses.map(k => KeyLabel.text(k))
+        return parts.length < 2 ? (parts[0] ?? "") : parts.slice(1).reduce((a, b) => qsTr("%1 then %2").arg(a).arg(b), parts[0])
+    }
     // What a screen reader hears: the keys in the platform's words.
     readonly property string plainText: parts.map(p => [p.word].concat(p.presses.length
-        ? [p.presses.map(k => KeyLabel.text(k)).join(" " + qsTr("then") + " ") + p.after] : []).filter(s => s !== "").join(" ")).join(" ")
+        ? [spoken(p.presses) + p.after] : []).filter(s => s !== "").join(" ")).join(" ")
 
     readonly property real naturalWidth: {
         let width = 0

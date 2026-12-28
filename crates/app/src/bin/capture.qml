@@ -39,6 +39,10 @@ Window {
     Component.onCompleted: {
         Theme.motionScale = 0 // a capture is a still: no transition may be half done
         Format.locale = Qt.locale("en_GB") // 24-hour times, day-month dates (TZ=UTC is set too)
+        // A test or capture that asked for another language gets its date names too; the default
+        // English leaves Format.language empty so a test that sets only Format.locale (the old
+        // tst_Format) still gets that locale's names.
+        if (Language.name !== "en") Format.language = Language.name
         if (args.length > 5) {
             if (!Theme.themes.includes(args[5])) fail("unknown theme " + args[5])
             Theme.current = args[5]

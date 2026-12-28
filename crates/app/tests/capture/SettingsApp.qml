@@ -42,6 +42,7 @@ Item {
         look.setValue("motion", "full")
         look.setValue("textSize", ["larger", "smaller"].includes(test.state) ? test.state : "default")
         look.setValue("font", ({ missing: "Fira Sans Missing", system: "system" })[test.state] ?? "")
+        look.setValue("language", "system")
         look.sync()
         mainLoader.active = true
     }
@@ -78,8 +79,15 @@ Item {
             if (page === "privacy" && state === "blocked") Qt.callLater(() => pages().privacy.blockRemoteImages = true)
             if (state === "note") Qt.callLater(() => pages().windowChosen = "90")
             if (state.startsWith("mac")) Qt.callLater(() => test.useMac(state))
-            main.openSettingsSection(page === "importexport" ? qsTr("Import and export") : page.charAt(0).toUpperCase() + page.slice(1))
+            const sections = ({ general: qsTr("General"), appearance: qsTr("Appearance"), accounts: qsTr("Accounts"),
+                notifications: qsTr("Notifications"), privacy: qsTr("Privacy"), booking: qsTr("Booking"),
+                ai: qsTr("AI"), keyboard: qsTr("Keyboard"), advanced: qsTr("Advanced"), about: qsTr("About") })
+            main.openSettingsSection(page === "importexport" ? qsTr("Import and export") : sections[page] ?? page.charAt(0).toUpperCase() + page.slice(1))
             if (page === "importexport") Qt.callLater(() => test.move())
+            if (page === "general" && state === "language") Qt.callLater(() => {
+                pages().appearance.language = "de"
+                Scroll.reveal(find(main.contentItem, i => i.objectName === "languageSelect"))
+            })
         }
     }
     // Import and export in a state of the artboard's io-* views: importexport+running, +all, +none,

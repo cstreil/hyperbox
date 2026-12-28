@@ -15,15 +15,15 @@ FocusScope {
     signal spamRequested()
     signal headersRequested()
 
-    readonly property string domain: checks.fromDomain || qsTr("this sender")
+    readonly property string domain: checks.fromDomain
     readonly property bool allPassed: [checks.spf, checks.dkim, checks.dmarc].every(c => c.outcome === "pass")
     readonly property var verdict: ({
-        proven: { tone: "success", title: qsTr("This message really comes from %1").arg(domain),
+        proven: { tone: "success", title: domain ? qsTr("This message really comes from %1").arg(domain) : qsTr("This message really comes from this sender"),
                   body: allPassed ? qsTr("All three checks passed. They prove the domain, not that the person or the content is safe.")
                                   : qsTr("The checks prove the domain, not that the person or the content is safe.") },
-        failed: { tone: "danger", title: qsTr("This message may not come from %1").arg(domain),
+        failed: { tone: "danger", title: domain ? qsTr("This message may not come from %1").arg(domain) : qsTr("This message may not come from this sender"),
                   body: qsTr("The From address says %1, but the checks failed. Do not open its links or reply with personal details.").arg(checks.fromName || checks.from) },
-        unproven: { tone: "neutral", title: qsTr("Nothing proves that this message comes from %1").arg(domain),
+        unproven: { tone: "neutral", title: domain ? qsTr("Nothing proves that this message comes from %1").arg(domain) : qsTr("Nothing proves that this message comes from this sender"),
                     body: qsTr("The checks do not confirm the From address, and they do not reject it. This is common for forwarded mail and mailing lists.") }
     })[checks.verdict] ?? { tone: "neutral", title: "", body: "" }
 
@@ -43,10 +43,10 @@ FocusScope {
         const asks = { quarantine: qsTr("The domain asks servers to put such mail in Spam."), reject: qsTr("The domain asks servers to refuse such mail.") }[checks.policy] ?? ""
         return [
             row("SPF", spf, ({ pass: qsTr("Passed"), fail: qsTr("Failed") })[spf.outcome] ?? qsTr("No rule"),
-                spf.outcome === "pass" ? qsTr("%1 lets this server send its mail.").arg(sender)
-                : spf.result === "softfail" ? qsTr("%1 does not list this server, but it does not refuse it.").arg(sender)
-                : spf.outcome === "fail" ? qsTr("%1 does not let this server send its mail.").arg(sender)
-                : qsTr("%1 does not say which servers send its mail.").arg(sender)),
+                spf.outcome === "pass" ? (sender ? qsTr("%1 lets this server send its mail.").arg(sender) : qsTr("This sender lets this server send its mail."))
+                : spf.result === "softfail" ? (sender ? qsTr("%1 does not list this server, but it does not refuse it.").arg(sender) : qsTr("This sender does not list this server, but it does not refuse it."))
+                : spf.outcome === "fail" ? (sender ? qsTr("%1 does not let this server send its mail.").arg(sender) : qsTr("This sender does not let this server send its mail."))
+                : (sender ? qsTr("%1 does not say which servers send its mail.").arg(sender) : qsTr("This sender does not say which servers send its mail."))),
             row("DKIM", dkim, ({ pass: qsTr("Passed"), fail: qsTr("Failed") })[dkim.outcome] ?? qsTr("Not signed"),
                 dkim.outcome === "pass" ? qsTr("%1 signed the message, and nobody changed it on the way.").arg(signer)
                 : dkim.outcome === "fail" ? qsTr("The signature does not match the message. It is false, or the message changed on the way.")
@@ -54,7 +54,8 @@ FocusScope {
             row("DMARC", dmarc, ({ pass: qsTr("Passed"), fail: qsTr("Failed") })[dmarc.outcome] ?? qsTr("No rule"),
                 dmarc.outcome === "pass" ? qsTr("The From address matches the domain that passed.")
                 : dmarc.outcome === "fail" ? [qsTr("No check passed for the From domain."), asks].filter(Boolean).join(" ")
-                : qsTr("%1 does not say what to do with mail that fails.").arg(domain))
+                : domain ? qsTr("%1 does not say what to do with mail that fails.").arg(domain)
+                    : qsTr("This sender does not say what to do with mail that fails."))
         ]
     }
     readonly property var addresses: {

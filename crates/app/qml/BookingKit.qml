@@ -50,8 +50,10 @@ QtObject {
     readonly property string slug: host?.slug ?? setup?.slug ?? ""
     readonly property string link: base + slug
     readonly property string url: "https://" + link
-    // 12 or 24 hours: the demo and the approved screens read 12 hours, else the locale's.
-    readonly property bool hour12: MailService.nowMs > 0 || /a/i.test(Format.locale.timeFormat(Locale.ShortFormat))
+    // 12 or 24 hours: the English demo and approved screens read 12 hours; other languages and
+    // the real app follow the system region's clock.
+    readonly property bool hour12: (MailService.nowMs > 0 && Format.resolvedLanguage === "en")
+        || /a/i.test(Format.locale.timeFormat(Locale.ShortFormat))
 
     // Booking is paused: it is on, but no calendar takes new bookings.
     readonly property bool paused: turnedOn && !calendars.some(c => c.target && connections.some(x => x.id === c.connectionId))
@@ -200,8 +202,8 @@ QtObject {
     function time(iso) { return clockOf(new Date(iso)) }
     function clockOf(date) { return clock(date.getHours() * 60 + date.getMinutes()) }
     function minutesOf(date) { return date.getHours() * 60 + date.getMinutes() }
-    function day(iso) { return Format.locale.toString(new Date(iso), "ddd, MMM d") }
-    function dayLong(iso) { return Format.locale.toString(new Date(iso), "dddd, MMMM d") }
+    function day(iso) { return Format.named("shortWeekdayMonthDay", new Date(iso)) }
+    function dayLong(iso) { return Format.named("fullDateNoYear", new Date(iso)) }
     // "Friday, November 13 · 3:00 – 3:20 PM"
     function when(start, end) {
         const a = new Date(start), b = new Date(end)

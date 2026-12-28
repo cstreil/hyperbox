@@ -20,7 +20,11 @@ Row {
     // Wider than the "+" in a press (3 px), so two presses never read as one.
     spacing: 6
     Accessible.role: Accessible.StaticText
-    Accessible.name: presses.map(p => KeyLabel.text(p)).join(" " + qsTr("then") + " ")
+    function spoken(presses) {
+        const parts = presses.map(p => KeyLabel.text(p))
+        return parts.length < 2 ? (parts[0] ?? "") : parts.slice(1).reduce((a, b) => qsTr("%1 then %2").arg(a).arg(b), parts[0])
+    }
+    Accessible.name: spoken(root.presses)
 
     Repeater {
         model: root.presses

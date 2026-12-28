@@ -55,7 +55,7 @@ T.Control {
                 // Whole numbers with the locale's group separator: "2,340 of 18,200".
                 text: root.total > 0
                     ? qsTr("%1 of %2").arg(root.done.toLocaleString(Format.locale, "f", 0)).arg(root.total.toLocaleString(Format.locale, "f", 0))
-                    : qsTr("%1 messages").arg(root.done.toLocaleString(Format.locale, "f", 0))
+                    : qsTr("%n messages", "", root.done)
             }
         }
 

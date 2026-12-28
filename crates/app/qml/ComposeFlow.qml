@@ -1164,7 +1164,7 @@ Item {
         const to = state.recipients.find(r => r.field === "to") ?? null
         const name = to && to.name && !to.name.includes("@") ? to.name.trim() : ""
         return { first_name: name.split(/\s+/)[0] ?? "", name, email: to?.email ?? "",
-                 my_name: senderOf(state)?.name ?? "", date: new Date().toLocaleDateString(Qt.locale(), Locale.LongFormat) }
+                 my_name: senderOf(state)?.name ?? "", date: Format.longDate(new Date()) }
     }
     // Snippet `index` in composer `x` in place of its text from `from` to `to`; its subject too
     // when the message has none.
@@ -1623,7 +1623,7 @@ Item {
                 cardWidth: 340
                 // Enter writes in the editor, as the artboard's primary button says.
                 initialFocus: confirmButton
-                title: qsTr("Write in %1 as plain text?").arg(textEditor.name)
+                title: textEditor.name ? qsTr("Write in %1 as plain text?").arg(textEditor.name) : qsTr("Write in your editor as plain text?")
                 // .ee-pop: the body 4px 16px 0, the foot 14px 16px 16px with no line.
                 bodyPadding: [4, 16, 0, 16]
                 footPadding: [14, 16, 16]
@@ -1644,7 +1644,7 @@ Item {
                         size: "sm"
                         variant: "primary"
                         kbd: "Enter"
-                        text: qsTr("Write in %1").arg(textEditor.name)
+                        text: textEditor.name ? qsTr("Write in %1").arg(textEditor.name) : qsTr("Write in your editor")
                         onClicked: plainAskLoader.item.accept()
                     }
                 ]
@@ -1653,8 +1653,11 @@ Item {
                     style: Theme.text.row
                     color: Theme.fgMuted
                     wrapMode: Text.WordWrap
-                    text: qsTr("%1 edits plain text. This message loses its %2. Hyperbox keeps the files you attached.")
-                        .arg(textEditor.subject).arg(textEditor.asking?.words ?? "")
+                    text: textEditor.subject
+                        ? qsTr("%1 edits plain text. This message loses its %2. Hyperbox keeps the files you attached.")
+                            .arg(textEditor.subject).arg(textEditor.asking?.words ?? "")
+                        : qsTr("Your editor edits plain text. This message loses its %1. Hyperbox keeps the files you attached.")
+                            .arg(textEditor.asking?.words ?? "")
                 }
             }
         }

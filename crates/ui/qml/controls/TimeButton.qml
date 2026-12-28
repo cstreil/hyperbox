@@ -17,7 +17,7 @@ T.Button {
     property int first: 0
     property int last: 23 * 60 + 45
     property int lengthFrom: -1
-    property var clock: m => Format.locale.toString(new Date(2000, 0, 1, 0, m), Format.locale.timeFormat(Locale.ShortFormat))
+    property var clock: m => Format.shortTime(new Date(2000, 0, 1, 0, m))
     // The accessible name ("Start time"); the button reads it with the time.
     property string label
     readonly property bool open: wheel.item?.visible ?? false

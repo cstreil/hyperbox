@@ -142,7 +142,7 @@ T.Control {
     TextMetrics {
         id: widestTime
         font: Theme.text.caption.font
-        text: Format.relativeTimestamps ? qsTr("59 min ago") : "Sep 30"
+        text: Format.relativeTimestamps ? qsTr("59 min ago") : Format.named("monthDay", new Date(2026, 8, 30))
     }
     // The rows' density. It follows `density` only after the top row is noted: a ListView keeps
     // its pixel offset, so taller rows would scroll other threads into view.

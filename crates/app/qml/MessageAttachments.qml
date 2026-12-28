@@ -222,7 +222,7 @@ QtObject {
             runsCode: root.previewFile ? attachmentFiles.runsCode(root.previewFile.name) : false
             savePending: state.saving === true && root.inFlight(state)
             saved: !!state.savedFile
-            retryAt: state.retryAt ? new Date(state.retryAt * 1000).toLocaleTimeString(Format.locale, Locale.ShortFormat) : ""
+            retryAt: state.retryAt ? Format.shortTime(new Date(state.retryAt * 1000)) : ""
             onNavigate: i => {
                 root.showPreviewFile(i)
                 origin = root.previewTile(root.previewMessage, i)
@@ -400,8 +400,8 @@ QtObject {
             }
             onSavedAll: (message, count, missing, folder) => {
                 const text = missing > 0
-                    ? qsTr("Saved %1 files. %2 files are not on this computer yet.").arg(count).arg(missing)
-                    : qsTr("Saved %1 files").arg(count)
+                    ? qsTr("Saved %n files.", "", count) + " " + qsTr("%n files are not on this computer yet.", "", missing)
+                    : qsTr("Saved %n files", "", count)
                 root.fileToast({ message: text, action: qsTr("Show in folder") }, () => root.stack.openUrl(folder))
             }
             onTextRead: (file, text, cut) => previewer.texts = root.stack.copyWith(previewer.texts, previewer.urlKey(file), { text: text, cut: cut })

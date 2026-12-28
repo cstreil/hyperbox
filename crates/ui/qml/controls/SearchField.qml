@@ -78,14 +78,14 @@ T.Control {
         if (key === "from" || key === "to") shown = names[lower] ?? value
         else if (key === "in" && !chip.includes('"')) shown = lower.charAt(0).toUpperCase() + lower.slice(1)
         else if (key === "after" || key === "before") shown = shortDate(value)
-        if (m[1] === "-") kind = qsTr("Not %1").arg(kind.toLowerCase())
+        if (m[1] === "-") kind = qsTr("Not %1").arg(Format.resolvedLanguage === "en" ? kind.toLowerCase() : kind)
         return { kind: kind, value: shown }
     }
     function shortDate(iso) {
         const d = iso.match(/^(\d{4})-(\d{2})-(\d{2})$/)
         if (!d) return iso
         const day = new Date(Number(d[1]), Number(d[2]) - 1, Number(d[3]))
-        return day.toLocaleDateString(Format.locale, day.getFullYear() === new Date().getFullYear() ? "MMM d" : "MMM d, yyyy")
+        return Format.named(day.getFullYear() === new Date().getFullYear() ? "monthDay" : "monthDayYear", day)
     }
 
     implicitWidth: 396

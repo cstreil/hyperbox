@@ -25,11 +25,13 @@ T.AbstractButton {
 
     // The recipients after the badge: "to Omar Farouk"; a forward says so first.
     readonly property string who: {
-        const lead = mode === "forward" ? qsTr("Forward") + " " : ""
-        if (to.length === 0) return mode === "forward" ? qsTr("Forward") : qsTr("No recipients")
-        if (to.length === 1) return lead + qsTr("to %1").arg(to[0])
-        if (to.length === 2) return lead + qsTr("to %1 and %2").arg(to[0]).arg(to[1])
-        return lead + qsTr("to %1 and %n others", "", to.length - 1).arg(to[0])
+        const forward = mode === "forward"
+        if (to.length === 0) return forward ? qsTr("Forward") : qsTr("No recipients")
+        if (to.length === 1) return forward ? qsTr("Forward to %1").arg(to[0]) : qsTr("to %1").arg(to[0])
+        if (to.length === 2) return forward ? qsTr("Forward to %1 and %2").arg(to[0]).arg(to[1])
+            : qsTr("to %1 and %2").arg(to[0]).arg(to[1])
+        return forward ? qsTr("Forward to %1 and %n others", "", to.length - 1).arg(to[0])
+            : qsTr("to %1 and %n others", "", to.length - 1).arg(to[0])
     }
 
     hoverEnabled: true
@@ -40,8 +42,9 @@ T.AbstractButton {
     rightPadding: 8
     focusPolicy: Qt.StrongFocus
     Accessible.role: Accessible.Button
-    Accessible.name: qsTr("Open draft %1").arg(mode === "forward" ? qsTr("forward") : qsTr("reply"))
-        + (to.length ? " " + qsTr("to %1").arg(to.join(", ")) : "")
+    Accessible.name: mode === "forward"
+        ? (to.length ? qsTr("Open draft forward to %1").arg(to.join(", ")) : qsTr("Open draft forward"))
+        : (to.length ? qsTr("Open draft reply to %1").arg(to.join(", ")) : qsTr("Open draft reply"))
     Keys.onReturnPressed: clicked()
     Keys.onEnterPressed: clicked()
 

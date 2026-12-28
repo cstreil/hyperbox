@@ -145,7 +145,7 @@ Rectangle {
     // ---- The words ----
 
     readonly property var words: {
-        const from = plan ? qsTr("Exported on %1").arg(Format.locale.toString(new Date(plan.exportedAt * 1000), "d MMMM yyyy")) : ""
+        const from = plan ? qsTr("Exported on %1").arg(Format.named("dayMonthYear", new Date(plan.exportedAt * 1000))) : ""
         const name = answer.file ?? ""
         switch (shownView) {
         case "opening": return [qsTr("Opening the file"), name]

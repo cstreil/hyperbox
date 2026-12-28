@@ -176,7 +176,7 @@ SettingsPage {
     onBridgeFactsChanged: if (focusWaits && bridgeFacts !== null) Qt.callLater(focusFix)
     // The answer to changePassword, retryBlocked or the sign-in again of a card.
     function fixAnswered(state) {
-        checkedAt = new Date().toLocaleTimeString(Format.locale, Locale.ShortFormat)
+        checkedAt = Format.shortTime(new Date())
         if (state === "done") {
             fixStep = ""
             fix = liveFix
@@ -556,7 +556,7 @@ SettingsPage {
                         : ""
                     steps: root.fix !== "outlookImap" ? [] : [
                         [qsTr("In Outlook on the web, open "), { path: qsTr("Settings › Mail › Forwarding and IMAP") }, "."],
-                        [qsTr("Turn on "), { strong: qsTr("Let devices and apps use IMAP") }, qsTr(", then click Save.")],
+                        qsTr("Turn on <b>%1</b>, then click Save.").arg(qsTr("Let devices and apps use IMAP")),
                         qsTr("Come back here and click Sign in again.")
                     ]
                     // Depends only on the card's shape: a new list makes new buttons.

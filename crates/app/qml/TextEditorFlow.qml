@@ -25,9 +25,9 @@ Item {
     onCommandChanged: refresh()
     onOnChanged: refresh()
     Component.onCompleted: refresh()
-    // The editor's name in a sentence, and at its start.
-    readonly property string name: check.name ? check.name : qsTr("your editor")
-    readonly property string subject: check.name ? check.name : qsTr("Your editor")
+    // The editor's name in a sentence, and at its start; empty when it has none.
+    readonly property string name: check.name ?? ""
+    readonly property string subject: check.name ?? ""
 
     // The open editors by draft id: { status: writing | handedOff | notStarted, before, name,
     // subject, problem }. A new object at each change, so the composers' bindings follow it.
@@ -49,16 +49,19 @@ Item {
     }
     function sendReason(state) {
         const s = sessionOf(state?.draftId)
-        return !s || s.status === "notStarted" ? ""
-            : s.status === "handedOff" ? qsTr("Press Done first") : qsTr("Quit %1 first").arg(s.name)
+        if (!s || s.status === "notStarted") return ""
+        if (s.status === "handedOff") return qsTr("Press Done first")
+        return s.name ? qsTr("Quit %1 first").arg(s.name) : qsTr("Quit your editor first")
     }
     function notice(state) {
         const s = sessionOf(state?.draftId)
         if (!s) return ""
         if (s.status === "notStarted") return s.problem
         if (s.status === "handedOff")
-            return qsTr("%1 runs in its own window. Each save fills in this message. Press Done when you finish.").arg(s.subject)
-        return qsTr("Writing in %1. Each save fills in this message. Nothing is sent until you press Send.").arg(s.name)
+            return s.subject ? qsTr("%1 runs in its own window. Each save fills in this message. Press Done when you finish.").arg(s.subject)
+                : qsTr("Your editor runs in its own window. Each save fills in this message. Press Done when you finish.")
+        return s.name ? qsTr("Writing in %1. Each save fills in this message. Nothing is sent until you press Send.").arg(s.name)
+            : qsTr("Writing in your editor. Each save fills in this message. Nothing is sent until you press Send.")
     }
     function noticeTone(state) { return sessionOf(state?.draftId)?.status === "notStarted" ? "danger" : "" }
     function noticeIcon(state) { return sessionOf(state?.draftId)?.status === "notStarted" ? "alert" : "square-code" }
@@ -167,14 +170,17 @@ Item {
         if (kind === "notFound")
             return qsTr("Hyperbox could not start “%1”: it is not on this computer. Check the editor in Settings › Advanced.").arg(p.program)
         if (kind === "noWait")
-            return qsTr("%1 closes at once, so Hyperbox cannot tell when you are done. Check the editor in Settings › Advanced.").arg(s.subject)
+            return s.subject ? qsTr("%1 closes at once, so Hyperbox cannot tell when you are done. Check the editor in Settings › Advanced.").arg(s.subject)
+                : qsTr("Your editor closes at once, so Hyperbox cannot tell when you are done. Check the editor in Settings › Advanced.")
         if (kind === "noTerminal")
-            return qsTr("%1 runs in a terminal, and Hyperbox found none. Check the editor in Settings › Advanced.").arg(s.subject)
+            return s.subject ? qsTr("%1 runs in a terminal, and Hyperbox found none. Check the editor in Settings › Advanced.").arg(s.subject)
+                : qsTr("Your editor runs in a terminal, and Hyperbox found none. Check the editor in Settings › Advanced.")
         if (kind === "empty")
             return qsTr("Hyperbox has no editor to open. Choose one in Settings › Advanced.")
         if (kind === "unreadable")
             return qsTr("Hyperbox could not read the editor command. Check its quotes in Settings › Advanced.")
-        return qsTr("Hyperbox could not start %1. Check the editor in Settings › Advanced.").arg(s.name)
+        return s.name ? qsTr("Hyperbox could not start %1. Check the editor in Settings › Advanced.").arg(s.name)
+            : qsTr("Hyperbox could not start your editor. Check the editor in Settings › Advanced.")
     }
 
     // A composer that holds no draft any more stops following its editor.
@@ -225,7 +231,9 @@ Item {
                 const editor = root.compose.editorOf(host)
                 editor.load("", s.before)
                 editor.cursorPosition = editor.length
-                root.compose.showToast({ message: qsTr("%1 quit with an error, so Hyperbox kept the message as it was").arg(s.subject), icon: "undo" },
+                const message = s.subject ? qsTr("%1 quit with an error, so Hyperbox kept the message as it was").arg(s.subject)
+                    : qsTr("Your editor quit with an error, so Hyperbox kept the message as it was")
+                root.compose.showToast({ message, icon: "undo" },
                                     null, root.compose.slotOf(host))
             } else if (outcome === "tooLarge") {
                 root.compose.notify(qsTr("The file is too large for a message, so Hyperbox kept the last text that fit"), root.compose.slotOf(host))

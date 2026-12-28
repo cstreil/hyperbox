@@ -55,6 +55,11 @@ fn main() {
             "HYPERBOX_HOME",
             std::env::temp_dir().join("hyperbox-capture-home"),
         );
+        // Tests and captures run in English whatever the Mac's language is; a test or capture
+        // asks for another language with `// env: HYPERBOX_LANGUAGE=de` (or `pseudo`).
+        if std::env::var_os("HYPERBOX_LANGUAGE").is_none() {
+            std::env::set_var("HYPERBOX_LANGUAGE", "en");
+        }
         // A relative `HYPERBOX_IMPORT_HOME` (the fake home that the scan for other mail apps
         // reads) is a folder of this source tree: a test names a fixture of `hyperbox-migrate`.
         if let Some(home) = std::env::var_os("HYPERBOX_IMPORT_HOME")
@@ -93,6 +98,10 @@ fn main() {
     if let Some(app) = app.as_mut() {
         hyperbox::set_identity(app);
     }
+    hyperbox::i18n::install_translations();
+    // The capture tool's date format locale (capture.qml sets Format.locale to en_GB too):
+    // `Qt.locale()` in a driver is English as well, whatever the Mac's language is.
+    hyperbox::i18n::set_default_locale("en_GB");
     let mut engine = QQmlApplicationEngine::new();
     if let Some(mut engine) = engine.as_mut() {
         if hyperbox::qml_dev::from_source() {

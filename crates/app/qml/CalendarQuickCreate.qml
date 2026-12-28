@@ -191,7 +191,7 @@ CalendarQuickCard {
                     font: Theme.text.label.font; color: Theme.fg
                     textFormat: Text.PlainText; renderType: Text.NativeRendering
                     verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight
-                    text: Format.locale.toString(card.day, "dddd, MMMM d, yyyy")
+                    text: Format.named("fullDate", card.day)
                 }
                 RowLayout {
                     visible: card.allDay
@@ -310,7 +310,7 @@ CalendarQuickCard {
         property date value
         variant: "ghost"; size: "sm"
         enabled: card.editing
-        text: Format.locale.toString(value, "MMM d, yyyy")
+        text: Format.named("monthDayYear", value)
         onClicked: card.chooseDay(dayButton, pickingStart)
     }
 

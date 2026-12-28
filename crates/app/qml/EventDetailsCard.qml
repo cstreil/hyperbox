@@ -105,23 +105,22 @@ CalendarPopover {
     }
     function schedule(e) {
         if (!e) return ""
-        const locale = Format.locale
         if (e.allDay) {
             const start = new Date(e.startDate + "T12:00:00")
             const last = new Date(e.endDate + "T12:00:00")
             last.setDate(last.getDate()-1)
-            const dates = start.toLocaleDateString(locale, "dddd, MMMM d")
-                + (last > start ? " – " + last.toLocaleDateString(locale, "MMM d") : "")
+            const dates = Format.named("fullDateNoYear", start)
+                + (last > start ? " – " + Format.named("monthDay", last) : "")
             return qsTr("%1 · All day").arg(dates)
         }
         const start = new Date(e.startMs), end = new Date(e.endMs)
-        const endDay = start.toDateString() === end.toDateString() ? "" : end.toLocaleDateString(locale, "MMM d") + " "
-        const format = MailService.nowMs > 0 ? "h:mm AP" : locale.timeFormat(Locale.ShortFormat)
-        let from = locale.toString(start, format)
-        const to = locale.toString(end, format)
+        const endDay = start.toDateString() === end.toDateString() ? "" : Format.named("monthDay", end) + " "
+        const demo12 = MailService.nowMs > 0 && Format.resolvedLanguage === "en"
+        let from = demo12 ? Format.locale.toString(start, "h:mm AP") : Format.shortTime(start)
+        const to = demo12 ? Format.locale.toString(end, "h:mm AP") : Format.shortTime(end)
         const suffix = to.match(/\s+(AM|PM)$/i)
         if (!endDay && suffix && from.endsWith(suffix[0])) from = from.slice(0, -suffix[0].length)
-        return start.toLocaleDateString(locale, "dddd, MMMM d") + " · " + from + "–" + endDay + to
+        return Format.named("fullDateNoYear", start) + " · " + from + "–" + endDay + to
     }
 
     padding: 0

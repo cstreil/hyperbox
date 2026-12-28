@@ -149,7 +149,7 @@ Popover {
             Layout.fillWidth: true
             style: Theme.text.label
             font.weight: 600
-            text: control.dateLocale.standaloneMonthName(control.month.getMonth(), Locale.LongFormat) + " " + control.month.getFullYear()
+            text: Format.named("monthYear", control.month)
             Accessible.role: Accessible.StaticText
             Accessible.name: text
         }
@@ -181,7 +181,7 @@ Popover {
         padding: 0
         focusPolicy: Qt.StrongFocus
         Accessible.role: Accessible.Table
-        Accessible.name: control.dateLocale.standaloneMonthName(control.month.getMonth(), Locale.LongFormat)
+        Accessible.name: Format.monthName(control.month.getMonth(), Locale.LongFormat)
 
         // The first cell: the week starts on the locale's first day.
         readonly property int lead: (control.month.getDay() - control.dateLocale.firstDayOfWeek + 7) % 7
@@ -228,8 +228,8 @@ Popover {
                     color: Theme.fgSubtle
                     // Two letters, as the design ("Mo"); the full name for screen readers.
                     readonly property int weekday: (control.dateLocale.firstDayOfWeek + index) % 7
-                    text: control.dateLocale.standaloneDayName(weekday, Locale.ShortFormat).slice(0, 2)
-                    Accessible.name: control.dateLocale.standaloneDayName(weekday, Locale.LongFormat)
+                    text: Format.weekdayName(weekday, Locale.ShortFormat).slice(0, 2)
+                    Accessible.name: Format.weekdayName(weekday, Locale.LongFormat)
                 }
             }
             Repeater {
@@ -252,7 +252,7 @@ Popover {
                     hoverEnabled: true
                     focusPolicy: Qt.NoFocus
                     Accessible.role: Accessible.Cell
-                    Accessible.name: control.dateLocale.toString(date, "dddd, MMMM d, yyyy")
+                    Accessible.name: Format.named("fullDate", date)
                     Accessible.selected: chosen
 
                     onClicked: {
@@ -366,7 +366,7 @@ Popover {
         color: control.error !== "" ? Theme.danger : Theme.fgMuted
         wrapMode: Text.WordWrap
         text: control.error !== "" ? control.error
-            : qsTr("Sends %1 at %2.").arg(control.dateLocale.toString(control.day, "dddd, MMMM d")).arg(control.timeText(control.minutes))
+            : qsTr("Sends %1 at %2.").arg(Format.named("fullDateNoYear", control.day)).arg(control.timeText(control.minutes))
         Accessible.role: control.error !== "" ? Accessible.AlertMessage : Accessible.StaticText
     }
 

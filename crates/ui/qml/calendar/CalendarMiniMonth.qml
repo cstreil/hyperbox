@@ -90,7 +90,7 @@ ColumnLayout {
                 Layout.fillWidth: true; Layout.preferredWidth: 1
                 Layout.preferredHeight: 27
                 horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
-                text: Format.locale.dayName((index + mini.firstDay) % 7, Locale.NarrowFormat)
+                text: Format.weekdayName((index + mini.firstDay) % 7, Locale.NarrowFormat)
                 style: Theme.text.micro; color: Theme.fgMuted
             }
         }
@@ -193,7 +193,7 @@ ColumnLayout {
                     Accessible.selected: within
                     Layout.fillWidth: true; Layout.preferredWidth: 1; Layout.preferredHeight: 27
                     padding: 0; hoverEnabled: true
-                    Accessible.name: Format.locale.toString(dateValue, Locale.LongFormat)
+                    Accessible.name: Format.longDate(dateValue)
                     focusPolicy: Qt.ClickFocus
                     function moveFocus(days) {
                         mini.keyboardMoved(new Date(dateValue.getFullYear(), dateValue.getMonth(), dateValue.getDate() + days, 12))

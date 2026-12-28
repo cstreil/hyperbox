@@ -23,7 +23,8 @@ QtObject {
         : cap(["Ctrl"]) + " " + qsTr("or") + " " + cap(["Alt"])
     // A key as a sentence says it, in the platform's words ("G then U").
     function spoken(presses) {
-        return presses.map(p => KeyLabel.text(p)).join(" " + qsTr("then") + " ")
+        const parts = presses.map(p => KeyLabel.text(p))
+        return parts.length < 2 ? (parts[0] ?? "") : parts.slice(1).reduce((a, b) => qsTr("%1 then %2").arg(a).arg(b), parts[0])
     }
     // A sentence's text with the keys in words, for screen readers.
     function plain(text) {
@@ -39,7 +40,7 @@ QtObject {
         { action: "app.goMail", label: qsTr("Go to mail") },
         { action: "app.goCalendar", label: qsTr("Go to calendar") },
         { action: "app.back", label: qsTr("Back") },
-        { action: "app.forward", label: qsTr("Forward") },
+        { action: "app.forward", label: qsTr("Forward", "navigation") },
         { action: "app.focusNext", label: qsTr("Move the focus to the next pane"), note: qsTr("Sidebar, list, reader, then a toast.") },
         { action: "app.focusPrevious", label: qsTr("Move the focus to the previous pane") },
         { action: "app.undo", label: qsTr("Undo"), note: qsTr("Undoes the last change while its toast shows. It works in mail, in the calendar and in a message you write, when the focus is not in a text field.") },
@@ -86,7 +87,7 @@ QtObject {
         { action: "mail.reply", label: qsTr("Reply") },
         { action: "mail.replyAll", label: qsTr("Reply all") },
         { action: "mail.replyList", label: qsTr("Reply to list") },
-        { action: "mail.forward", label: qsTr("Forward") },
+        { action: "mail.forward", label: qsTr("Forward", "mail") },
         { action: "calendar.newEvent", label: qsTr("New event") },
         { action: "calendar.today", label: qsTr("Today") },
         { action: "calendar.dayView", label: qsTr("Day") },
@@ -113,14 +114,14 @@ QtObject {
         { action: "editor.clearFormatting", label: qsTr("Remove formatting"), verb: qsTr("removes the formatting") },
         { action: "editor.pasteAsText", label: qsTr("Paste as text"), verb: qsTr("pastes as text") },
         { action: "editor.snippets", label: qsTr("Snippets"), verb: qsTr("opens the snippets") },
-        { action: "attachment.save", label: qsTr("Save"), verb: qsTr("saves the file") },
+        { action: "attachment.save", label: qsTr("Save", "attachment"), verb: qsTr("saves the file") },
         { action: "attachment.copy", label: qsTr("Copy"), verb: qsTr("copies the file") },
         { action: "attachment.openInApp", label: qsTr("Open in another app"), verb: qsTr("opens the file in another app") },
         { action: "preview.actualSize", label: qsTr("Actual size"), note: qsTr("In the previewer."), verb: qsTr("shows the actual size") },
         { action: "preview.playPause", label: qsTr("Play or pause"), note: qsTr("In the previewer."), verb: qsTr("plays or pauses") },
         { action: "preview.fullScreen", label: qsTr("Full screen"), note: qsTr("In the previewer."), verb: qsTr("shows the file in full screen") },
         { action: "preview.saveAll", label: qsTr("Save all"), note: qsTr("In the previewer."), verb: qsTr("saves every file") },
-        { action: "signature.save", label: qsTr("Save") },
+        { action: "signature.save", label: qsTr("Save", "signature") },
         { action: "signature.askAi", label: qsTr("Ask AI") },
         { action: "signature.toggleHtml", label: qsTr("HTML view") },
         { action: "original.find", label: qsTr("Find in source") },
@@ -128,7 +129,7 @@ QtObject {
         { action: "original.findPrevious", label: qsTr("Previous match") },
         { action: "original.save", label: qsTr("Save as .eml") },
         { action: "original.copySource", label: qsTr("Copy source") },
-        { action: "dialog.confirm", label: qsTr("Confirm a dialog"), note: qsTr("Where a plain Enter is not safe."), verb: qsTr("confirms the dialog") },
+        { action: "dialog.confirm", label: qsTr("Confirm a dialog"), note: qsTr("Where a plain %1 is not safe.").arg(cap(["Enter"])), verb: qsTr("confirms the dialog") },
         { action: "booking.save", label: qsTr("Save booking settings") },
         { action: "booking.confirm", label: qsTr("Confirm a booking") },
     ]
@@ -251,7 +252,7 @@ QtObject {
         case "tab":
             return { text: qsTr("%1 moves between controls. Press another key.").arg(cap(status.presses, true)), tone: "danger" }
         case "backspace":
-            return { text: qsTr("Backspace took %1 away. Press the next key, then %2.").arg(spoken([status.removed])).arg(enter), tone: "info" }
+            return { text: qsTr("%1 took %2 away. Press the next key, then %3.").arg(cap(["Backspace"])).arg(spoken([status.removed])).arg(enter), tone: "info" }
         case "four":
             return { text: qsTr("A key can have four presses at most. %1 keeps %2.").arg(enter).arg(cap(keys)), tone: "info" }
         case "keys":

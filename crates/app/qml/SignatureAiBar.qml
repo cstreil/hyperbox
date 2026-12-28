@@ -196,8 +196,9 @@ Item {
                     // While a first signature loads, the line above the paper names the step.
                     text: row.view.key === "suggesting" && root.loading ? qsTr("You can edit it when the design is ready")
                         : row.view.key === "suggesting" ? (row.view.now || qsTr("%1 is writing a signature…").arg(row.view.backend))
-                        : row.view.key === "changing" ? qsTr("Changing: ") + "<font color=\"" + Theme.fg + "\">“" + (row.view.asked ?? "").replace(/</g, "&lt;") + "”</font>"
-                            + (row.view.now ? " · " + row.view.now : "")
+                        : row.view.key === "changing" ? (row.view.now
+                            ? qsTr("Changing: “%1” · %2").arg("<font color=\"" + Theme.fg + "\">" + (row.view.asked ?? "").replace(/</g, "&lt;") + "</font>").arg(row.view.now)
+                            : qsTr("Changing: “%1”").arg("<font color=\"" + Theme.fg + "\">" + (row.view.asked ?? "").replace(/</g, "&lt;") + "</font>"))
                         : row.view.key === "error" ? (row.view.message ?? "").replace(/</g, "&lt;") : ""
                     Accessible.role: row.view.key === "error" ? Accessible.AlertMessage : Accessible.StaticText
                 }

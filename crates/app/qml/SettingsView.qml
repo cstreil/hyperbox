@@ -55,6 +55,7 @@ AppFrame {
     readonly property alias removeDialog: pages.removeDialog
 
     signal closed()
+    signal restartRequested()
     signal themeEditRequested(var entry, bool copy)
     // The signature window for one address (artboard Signatures).
     signal signatureWindowRequested(real account, int tone, string address, string name)
@@ -133,6 +134,7 @@ AppFrame {
         island: root.islands
         narrow: root.narrow
         onClosed: root.closed()
+        onRestartRequested: root.restartRequested()
         appearance: root.appearance
         privacy: root.privacy
         notifications: root.notifications

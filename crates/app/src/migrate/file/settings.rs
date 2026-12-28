@@ -56,6 +56,7 @@ pub const KEYS: &[(&str, Kind)] = &[
     ("appearance/mode", Choice(&["system", "dark", "light"])),
     ("appearance/theme", Theme),
     ("appearance/themeLight", Theme),
+    ("appearance/language", Choice(&["system", "en", "de"])),
     (
         "appearance/layout",
         Choice(&["classic", "islands", "inverted"]),
@@ -492,6 +493,30 @@ mod tests {
         let keys: Vec<_> = made.keys().collect();
         assert_eq!(keys.len(), 2);
         assert!(made.contains_key("7/folder/Travel/2026") && made.contains_key("-1/inbox/"));
+    }
+
+    #[test]
+    fn the_language_setting_moves_with_valid_values_only() {
+        let all = [
+            ("appearance/language", json!("de")),
+            ("appearance/mode", json!("dark")),
+        ];
+        assert_eq!(
+            taken(all.iter().map(|(n, v)| (*n, v))),
+            [
+                ("appearance/language".to_owned(), json!("de")),
+                ("appearance/mode".to_owned(), json!("dark")),
+            ]
+        );
+        assert_eq!(
+            join("appearance/language", json!("system"), json!("de")),
+            Some(json!("de"))
+        );
+        // An unknown value from a file is not taken; the setting here stays.
+        assert_eq!(
+            join("appearance/language", json!("system"), json!("fr")),
+            None
+        );
     }
 
     #[test]

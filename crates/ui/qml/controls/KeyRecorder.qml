@@ -99,8 +99,12 @@ Item {
     implicitHeight: showField ? field.implicitHeight : 0
     activeFocusOnTab: false
     Accessible.role: Accessible.EditableText
+    function spoken(presses) {
+        const parts = presses.map(p => KeyLabel.text(p))
+        return parts.length < 2 ? (parts[0] ?? "") : parts.slice(1).reduce((a, b) => qsTr("%1 then %2").arg(a).arg(b), parts[0])
+    }
     Accessible.name: refusals ? qsTr("New key") : qsTr("Search by pressing keys")
-    Accessible.description: pressHints.map(p => KeyLabel.text(p)).join(" " + qsTr("then") + " ")
+    Accessible.description: spoken(pressHints)
 
     // No shortcut runs while a key is recorded.
     Keys.onShortcutOverride: event => event.accepted = true

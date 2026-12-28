@@ -24,11 +24,12 @@ SettingsPage {
         if (!s) return ""
         const link = "<span style='font-weight:500'>" + BookingKit.base + s.slug + "</span>"
         const count = (s.calendars ?? []).filter(c => c.checkBusy).length
-        const next = [qsTr("your link"), qsTr("your calendars"), qsTr("your hours")][Math.max(0, Math.min(2, (s.step ?? 1) - 1))]
-        const calendars = count === 1 ? qsTr("1 calendar") : qsTr("%1 calendars").arg(count)
-        return s.step > 1
-            ? qsTr("Saved: your link %1 and %2. Next: %3.").arg(link).arg(calendars).arg(next)
-            : qsTr("Saved: your link %1. Next: %2.").arg(link).arg(next)
+        const calendars = count === 1 ? qsTr("1 calendar") : qsTr("%n calendars", "", count)
+        if (s.step > 1)
+            return (s.step ?? 1) === 2
+                ? qsTr("Saved: your link %1 and %2. Next: your calendars.").arg(link).arg(calendars)
+                : qsTr("Saved: your link %1 and %2. Next: your hours.").arg(link).arg(calendars)
+        return qsTr("Saved: your link %1. Next: your link.").arg(link)
     }
 
     SettingGroup {

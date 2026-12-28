@@ -87,7 +87,7 @@ Item {
         visible: root.canUseEditor
         height: visible ? implicitHeight : 0
         enabled: !root.editorOpen
-        text: qsTr("Write in %1").arg(root.editorName)
+        text: root.editorName ? qsTr("Write in %1").arg(root.editorName) : qsTr("Write in your editor")
         icon.name: "square-code"
         kbd: Keymap.hint("compose.externalEditor")
         onTriggered: Qt.callLater(root.editorRequested)

@@ -347,9 +347,10 @@ Rectangle {
             title: qsTr("Turn off booking?")
             body: qsTr("Your link stops working, and the booking service deletes its copy of your calendar access.")
             details: [
-                ...(count > 0 ? [BookingKit.count(count, qsTr("Your booking stays in your calendar, but people can no longer change it from their emails."), qsTr("Your %1 bookings stay in your calendar, but people can no longer change them from their emails."))
+                ...(count > 0 ? [(count === 1 ? qsTr("Your booking stays in your calendar, but people can no longer change it from their emails.")
+                        : qsTr("Your %n bookings stay in your calendar, but people can no longer change them from their emails.", "", count))
                     + (pending === 1 ? " " + qsTr("The booking that needs your OK is declined.")
-                       : pending > 1 ? " " + qsTr("The %1 bookings that need your OK are declined.").arg(pending) : "")] : []),
+                       : pending > 1 ? " " + qsTr("The %n bookings that need your OK are declined.", "", pending) : "")] : []),
                 qsTr("Your event types stay on this computer for next time.")
             ]
             confirmText: qsTr("Turn off")

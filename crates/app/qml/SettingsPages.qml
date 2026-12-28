@@ -188,6 +188,11 @@ Item {
     signal themeImportRequested(string source)
     // The shell shows the new layout with its pane open (Main.qml).
     signal readingPaneChosen(string value)
+    // "Restart now" after a language change (Main.qml's quit path).
+    signal restartRequested()
+    // The language selected when Settings opened: the restart note shows after a change.
+    property string languageAtStart: "system"
+    function languageChoice(value) { return value === "en" || value === "de" ? value : "system" }
 
     function openSection(name) {
         sectionPages[sections.indexOf(name)].scrollTop()
@@ -278,7 +283,12 @@ Item {
     onAccountChanged: syncStack()
     onAiViewChanged: syncStack()
     onAgentChanged: syncStack()
-    Component.onCompleted: syncStack()
+    Component.onCompleted: {
+        syncStack()
+        const stored = root.appearance && typeof root.appearance.value === "function"
+            ? root.appearance.value("language", "system") : (root.appearance?.language ?? "system")
+        root.languageAtStart = root.languageChoice(stored)
+    }
 
     // The account's "Archive folder" choice: read when its page opens and after each change.
     function requestArchive(fresh) {
@@ -519,6 +529,42 @@ Item {
         readonly property string kind: flow.kind
         readonly property bool settling: flow.status === "checking" || flow.status === "restarting"
 
+        SettingGroup {
+            title: qsTr("Language")
+            SettingCard {
+                SettingRow {
+                    id: languageRow
+                    objectName: "languageRow"
+                    readonly property string current: root.languageChoice(root.appearance.language)
+                    readonly property bool changed: current !== root.languageAtStart
+                    title: qsTr("Language")
+                    description: qsTr("The language of Hyperbox.")
+                    note: changed ? qsTr("Hyperbox uses the new language after a restart.") : ""
+                    details: Button {
+                        objectName: "languageRestart"
+                        visible: languageRow.changed && root.updates && root.updates.kind !== "source"
+                        variant: "secondary"
+                        size: "sm"
+                        text: qsTr("Restart now")
+                        onClicked: root.restartRequested()
+                    }
+                    Select {
+                        objectName: "languageSelect"
+                        Layout.preferredWidth: Theme.px(200)
+                        label: qsTr("Language")
+                        hideLabel: true
+                        // Each language stays in its own words.
+                        options: [
+                            { value: "system", label: qsTr("System") },
+                            { value: "en", label: "English" },
+                            { value: "de", label: "Deutsch" }
+                        ]
+                        value: languageRow.current
+                        onActivated: v => root.appearance.language = v
+                    }
+                }
+            }
+        }
         SettingGroup {
             visible: root.system.defaultMail !== "unsupported"
             title: qsTr("Email links")

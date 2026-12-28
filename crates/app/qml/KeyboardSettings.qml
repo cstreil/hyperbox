@@ -207,9 +207,9 @@ ColumnLayout {
         const count = problems.length
         const kind = words.problemKind(problems)
         Keymap.clearProblems()
-        showToast(kind === "mixed" ? qsTr("Hyperbox removed %1 keys that did not work").arg(count)
-            : kind === "aside" ? (count === 1 ? qsTr("Hyperbox removed 1 key that was set aside") : qsTr("Hyperbox removed %1 keys that were set aside").arg(count))
-            : count === 1 ? qsTr("Hyperbox removed 1 key that did not load") : qsTr("Hyperbox removed %1 keys that did not load").arg(count),
+        showToast(kind === "mixed" ? (count === 1 ? qsTr("Hyperbox removed 1 key that did not work") : qsTr("Hyperbox removed %n keys that did not work", "", count))
+            : kind === "aside" ? (count === 1 ? qsTr("Hyperbox removed 1 key that was set aside") : qsTr("Hyperbox removed %n keys that were set aside", "", count))
+            : count === 1 ? qsTr("Hyperbox removed 1 key that did not load") : qsTr("Hyperbox removed %n keys that did not load", "", count),
                   { button: () => problemsCard.button })
         search.input.forceActiveFocus(Qt.TabFocusReason)
     }
@@ -232,7 +232,7 @@ ColumnLayout {
         const name = words.presetName(id)
         showToast(aside === 0 ? qsTr("Hyperbox switched to the %1 keys").arg(name)
             : aside === 1 ? qsTr("Hyperbox switched to the %1 keys and set 1 key aside").arg(name)
-            : qsTr("Hyperbox switched to the %1 keys and set %2 keys aside").arg(name).arg(aside),
+            : qsTr("Hyperbox switched to the %1 keys and set %n keys aside", "", aside).arg(name),
                   { preset: true })
     }
 
@@ -248,8 +248,8 @@ ColumnLayout {
         const whole = wholeProblem
         Keymap.resetAll()
         const text = whole && own === 0 ? qsTr("Hyperbox removed your saved keys")
-            : kept > 0 ? qsTr("Hyperbox removed %1 keys").arg(own + kept)
-            : own === 1 ? qsTr("Hyperbox removed 1 key of your own") : qsTr("Hyperbox removed %1 keys of your own").arg(own)
+            : kept > 0 ? qsTr("Hyperbox removed %n keys", "", own + kept)
+            : own === 1 ? qsTr("Hyperbox removed 1 key of your own") : qsTr("Hyperbox removed %n keys of your own", "", own)
         const button = resetButton
         showToast(text, { button: () => whole && own === 0 ? problemsCard.button : button })
         search.input.forceActiveFocus(Qt.TabFocusReason)
@@ -556,7 +556,7 @@ ColumnLayout {
         title: qsTr("Switch to the %1 keys?").arg(root.words.presetName(preset))
         body: clashes.length === 1
             ? qsTr("1 key of your own clashes with them. Hyperbox sets it aside and keeps it saved. It works again when you switch back.")
-            : qsTr("%1 keys of your own clash with them. Hyperbox sets them aside and keeps them saved. They work again when you switch back.").arg(clashes.length)
+            : qsTr("%n keys of your own clash with them. Hyperbox sets them aside and keeps them saved. They work again when you switch back.", "", clashes.length)
         confirmText: qsTr("Switch")
         onAccepted: {
             root.switchPreset(preset, clashes.length)
@@ -577,14 +577,14 @@ ColumnLayout {
         readonly property bool unreadable: root.wholeProblem && root.ownCount === 0
         title: unreadable ? qsTr("Remove your saved keys?")
             : root.wholeProblem || root.problems.length === 0
-                ? (root.ownCount === 1 ? qsTr("Remove your key?") : qsTr("Remove your %1 keys?").arg(root.ownCount))
-            : (kind === "mixed" ? qsTr("Remove your %1 keys and the %2 that do not work?")
-                : kind === "load" ? qsTr("Remove your %1 keys and the %2 that did not load?")
-                : root.problems.length === 1 ? qsTr("Remove your %1 keys and the %2 that is set aside?")
-                : qsTr("Remove your %1 keys and the %2 that are set aside?")).arg(root.ownCount).arg(root.problems.length)
+                ? (root.ownCount === 1 ? qsTr("Remove your key?") : qsTr("Remove your %n keys?", "", root.ownCount))
+            : (kind === "mixed" ? qsTr("Remove your %n keys and the %2 that do not work?", "", root.ownCount)
+                : kind === "load" ? qsTr("Remove your %n keys and the %2 that did not load?", "", root.ownCount)
+                : root.problems.length === 1 ? qsTr("Remove your %n keys and the %2 that is set aside?", "", root.ownCount)
+                : qsTr("Remove your %n keys and the %2 that are set aside?", "", root.ownCount)).arg(root.problems.length)
         body: unreadable ? qsTr("Hyperbox cannot read them, so it cannot list them. Every action keeps its built-in keys.")
             : qsTr("Every action keeps its built-in keys.")
-        confirmText: unreadable ? qsTr("Remove saved keys") : count === 1 ? qsTr("Remove 1 key") : qsTr("Remove %1 keys").arg(count)
+        confirmText: unreadable ? qsTr("Remove saved keys") : count === 1 ? qsTr("Remove 1 key") : qsTr("Remove %n keys", "", count)
         onAccepted: root.resetAll()
         onRejected: root.resetButton?.forceActiveFocus(Qt.TabFocusReason)
         fields: [

@@ -306,7 +306,7 @@ ColumnLayout {
                 visible: !addressDialog.editing
                 Layout.fillWidth: true
                 label: qsTr("Address")
-                placeholderText: "name@example.com"
+                placeholderText: qsTr("name@example.com")
             },
             TextField {
                 id: aliasNameField

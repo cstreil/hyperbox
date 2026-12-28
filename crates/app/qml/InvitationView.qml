@@ -96,9 +96,11 @@ ColumnLayout {
     }
 
     function name(person) { return person ? person.name || person.email : "" }
-    // "2 PM", "2:30 PM".
+    // "2 PM" in a 12-hour region, "14:00" in a 24-hour one.
     function clock(date) {
-        return Format.locale.toString(date, date.getMinutes() === 0 ? "h AP" : "h:mm AP")
+        let format = Format.locale.timeFormat(Locale.ShortFormat)
+        if (date.getMinutes() === 0 && /a/i.test(format)) format = format.replace(/[:.]m+/, "")
+        return Format.locale.toString(date, format)
     }
     // "2–3 PM", "11 AM–12 PM": the AM or PM shows once when both ends share it.
     function span(start, end, dash) {
@@ -110,16 +112,18 @@ ColumnLayout {
     }
     function weekly(c) { return c.rrule.length === 1 && /FREQ=WEEKLY/.test(c.rrule[0]) && !/BYDAY=[^;]*,/.test(c.rrule[0]) }
     function when(c, start, end) {
-        if (c.allDay) return qsTr("%1 · All day").arg(new Date(c.startDate + "T12:00:00").toLocaleDateString(Format.locale, "dddd, MMMM d"))
+        if (c.allDay) return qsTr("%1 · All day").arg(Format.named("fullDateNoYear", new Date(c.startDate + "T12:00:00")))
         const time = span(start, end, "–")
-        if (weekly(c)) return qsTr("%1s · %2").arg(start.toLocaleDateString(Format.locale, "dddd")).arg(time)
-        return start.toLocaleDateString(Format.locale, "dddd, MMMM d") + " · " + time
+        // Whole sentence: %1 is the weekday name, %2 the time. German reorders the weekly phrase
+        // ("Jeden %1 · %2"); the English source keeps the plural "s" inside this one string.
+        if (weekly(c)) return qsTr("%1s · %2").arg(Format.named("weekdayLong", start)).arg(time)
+        return Format.named("fullDateNoYear", start) + " · " + time
     }
     function repeat(c, start) {
         if (c.rrule.length === 0) return ""
-        if (weekly(c)) return qsTr("Every %1 from %2").arg(start.toLocaleDateString(Format.locale, "dddd"))
-            .arg(start.toLocaleDateString(Format.locale, "MMMM d"))
-        return qsTr("Repeats from %1").arg(start.toLocaleDateString(Format.locale, "MMMM d"))
+        if (weekly(c)) return qsTr("Every %1 from %2").arg(Format.named("weekdayLong", start))
+            .arg(Format.named("monthLongDay", start))
+        return qsTr("Repeats from %1").arg(Format.named("monthLongDay", start))
     }
     function invited(c, verb) {
         const who = "**" + name(c.organizer) + "**"
@@ -155,7 +159,7 @@ ColumnLayout {
         case "failed": return { icon: "alert", tone: "danger", text: qsTr("Not sent. %1").arg(c.reason) }
         case "sent":
             if (weekly(c)) return { icon: "check", tone: "success",
-                text: qsTr("Sent. Your answer is for every %1.").arg(new Date(c.startMs).toLocaleDateString(Format.locale, "dddd")) }
+                text: qsTr("Sent. Your answer is for every %1.").arg(Format.named("weekdayLong", new Date(c.startMs))) }
             return { icon: "check", tone: "success", text: qsTr("Sent to %1").arg(name(c.organizer)) }
         }
         return c.answer !== "" ? { icon: "check", text: qsTr("You answered in another app") } : null
@@ -179,7 +183,7 @@ ColumnLayout {
             Object.assign(clash, { cols: 2, col: 1 })
         }
         const events = c.method === "cancel" ? others : others.concat([mine])
-        return { agenda: { day: start.toLocaleDateString(Format.locale, "ddd, MMM d"), from, to, px: clash ? 44 : 36, events }, clash }
+        return { agenda: { day: Format.named("shortWeekdayMonthDay", start), from, to, px: clash ? 44 : 36, events }, clash }
     }
     function state(c, day, now) {
         switch (c.kind) {
@@ -206,8 +210,8 @@ ColumnLayout {
             .filter(t => t[0] > 0).map(t => [String(t[0]), t[1]])
         return {
             title: c.title || qsTr("(No title)"),
-            mon: start.toLocaleDateString(Format.locale, "MMM"),
-            day: start.toLocaleDateString(Format.locale, "d"),
+            mon: Format.named("monthShort", start),
+            day: Format.named("day", start),
             when: when(c, start, end),
             place: c.location,
             video: cancelled ? "" : c.joinName,

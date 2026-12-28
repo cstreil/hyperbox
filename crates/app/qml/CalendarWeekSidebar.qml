@@ -398,7 +398,7 @@ Rectangle {
                 Layout.leftMargin: 9
                 CrossFadeLabel {
                     Layout.fillWidth: true; style: Theme.text.label
-                    text: Format.locale.toString(side.monthShown, "MMMM yyyy")
+                    text: Format.named("monthYear", side.monthShown)
                     elide: Text.ElideRight
                 }
                 IconButton { onNav: !side.island; size: "sm"; text: qsTr("Previous month"); icon.name: "chevron-left"; onClicked: side.moveMonth(-1) }

@@ -170,7 +170,7 @@ QtObject {
             const today = new Date()
             const ago = n => new Date(today.getFullYear(), today.getMonth(), today.getDate() - n)
             const year = new Date(today.getFullYear(), 0, 1)
-            const day = d => d.toLocaleDateString(Format.locale, "MMM d")
+            const day = d => Format.named("monthDay", d)
             const rows = key === "after"
                 ? [[qsTr("Today"), today, day(today)], [qsTr("Last 7 days"), ago(7), qsTr("since %1").arg(day(ago(7)))],
                    [qsTr("Last 30 days"), ago(30), qsTr("since %1").arg(day(ago(30)))], [qsTr("This year"), year, qsTr("since %1").arg(day(year))]]

@@ -207,14 +207,16 @@ Rectangle {
         : ""
 
     readonly property var warnSteps: [
-        [qsTr("On the warning page, select "), { strong: qsTr("Advanced") }, qsTr(", then "), { strong: qsTr("Go to Hyperbox (unsafe)") }, "."],
-        [qsTr("Check "), { strong: qsTr("Select all") }, qsTr(", then select "), { strong: qsTr("Continue") }, "."]
+        qsTr("On the warning page, select <b>%1</b>, then <b>%2</b>.").arg(qsTr("Advanced")).arg(qsTr("Go to Hyperbox (unsafe)")),
+        qsTr("Check <b>%1</b>, then select <b>%2</b>.").arg(qsTr("Select all")).arg(qsTr("Continue"))
     ]
     readonly property var ownAppSteps: [
-        [qsTr("Make a project, then turn on the "), { strong: qsTr("Gmail API") }, qsTr(" and the "), { strong: qsTr("Google Calendar API") }, "."],
-        [qsTr("In "), { strong: qsTr("Google Auth Platform") }, qsTr(", select "), { strong: qsTr("Get\u00a0started") }, qsTr(": app name "), { strong: "Hyperbox" }, qsTr(", your email address, Audience "), { strong: qsTr("External") }, "."],
-        [qsTr("In "), { strong: qsTr("Clients") }, qsTr(", make a "), { strong: qsTr("Desktop\u00a0app") }, qsTr(" client and download its JSON file.")],
-        [qsTr("In "), { strong: qsTr("Audience") }, qsTr(", select "), { strong: qsTr("Publish\u00a0app") }, qsTr(". In Testing, Google ends the sign-in every 7\u00a0days.")]
+        qsTr("Make a project, then turn on the <b>%1</b> and the <b>%2</b>.").arg(qsTr("Gmail API")).arg(qsTr("Google Calendar API")),
+        qsTr("In <b>%1</b>, select <b>%2</b>: app name <b>%3</b>, your email address, Audience <b>%4</b>.")
+            .arg(qsTr("Google Auth Platform")).arg(qsTr("Get\u00a0started")).arg("Hyperbox").arg(qsTr("External")),
+        qsTr("In <b>%1</b>, make a <b>%2</b> client and download its JSON file.").arg(qsTr("Clients")).arg(qsTr("Desktop\u00a0app")),
+        qsTr("In <b>%1</b>, select <b>%2</b>. In Testing, Google ends the sign-in every 7\u00a0days.")
+            .arg(qsTr("Audience")).arg(qsTr("Publish\u00a0app"))
     ]
     // Google's pages for each path.
     readonly property var googlePages: ({
@@ -301,6 +303,9 @@ Rectangle {
     function securityName(security) { return security === "tls" ? "TLS" : "STARTTLS" }
     function canImport(account) { return !account.added && account.kind !== "pop" && !!account.found }
     function sameAddress(a, b) { return a.trim().toLowerCase() === b.trim().toLowerCase() }
+    function escapedMarkup(text) {
+        return String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    }
     readonly property string signedInAlreadyIn: qsTr("The account you signed in to is already in Hyperbox.")
 
     // "Add them": the choose step, with each address on once (its first app's row).
@@ -1936,7 +1941,7 @@ Rectangle {
         : qsTr("Read Gmail, iCloud and all your other mail in one fast inbox.")
     // The day Google ends the own app's sign-in, from Google's answer: "9 December".
     readonly property string testingDate: testingEnds > 0
-        ? Qt.formatDate(new Date(testingEnds), "d MMMM").replace(" ", "\u00a0") : ""
+        ? Format.named("dayMonth", new Date(testingEnds)).replace(" ", "\u00a0") : ""
     readonly property string browserBody: browserIssuer === "microsoft"
         ? qsTr("Sign in to Microsoft, then come back.") : qsTr("Sign in to Google, then come back.")
     // The title and the line under the scene.
@@ -2494,9 +2499,11 @@ Rectangle {
                         steps: collapsed ? [] : root.ownAppSteps
                         // A file proves steps 1 to 3; a wrong file names the step it is about.
                         textFormat: Text.RichText
-                        text: !collapsed ? "" : rich(root.clientFile.ok
-                            ? [qsTr("Last step: in "), { strong: qsTr("Audience") }, qsTr(", select "), { strong: qsTr("Publish\u00a0app") }, qsTr(". In Testing, Google ends the sign-in every 7\u00a0days.")]
-                            : [qsTr("Step 3: in "), { strong: qsTr("Clients") }, qsTr(", make a "), { strong: qsTr("Desktop\u00a0app") }, qsTr(" client and download its JSON file.")])
+                        text: !collapsed ? "" : (root.clientFile.ok
+                            ? qsTr("Last step: in <b>%1</b>, select <b>%2</b>. In Testing, Google ends the sign-in every 7\u00a0days.")
+                                .arg(qsTr("Audience")).arg(qsTr("Publish\u00a0app"))
+                            : qsTr("Step 3: in <b>%1</b>, make a <b>%2</b> client and download its JSON file.")
+                                .arg(qsTr("Clients")).arg(qsTr("Desktop\u00a0app")))
                         onHeadActionClicked: root.openUrl(root.googlePages.cloud)
                         StepsAction {
                             id: stepsToggle
@@ -2582,8 +2589,10 @@ Rectangle {
                     tone: "warning"
                     title: qsTr("Publish the app")
                     headAction: qsTr("Open Google Cloud")
-                    steps: [[qsTr("In "), { strong: qsTr("Audience") }, qsTr(", select "), { strong: qsTr("Publish\u00a0app") }, "."],
-                            [qsTr("Come back and select "), { strong: qsTr("Sign in again") }, qsTr(". Google does not end that sign-in after 7\u00a0days.")]]
+                    steps: [
+                        qsTr("In <b>%1</b>, select <b>%2</b>.").arg(qsTr("Audience")).arg(qsTr("Publish\u00a0app")),
+                        qsTr("Come back and select <b>%1</b>. Google does not end that sign-in after 7\u00a0days.").arg(qsTr("Sign in again"))
+                    ]
                     onHeadActionClicked: root.openUrl(root.googlePages.audience)
                 }
 
@@ -2629,7 +2638,7 @@ Rectangle {
                     title: qsTr("Make a calendar password")
                     headAction: qsTr("Open Fastmail")
                     steps: [[qsTr("In Fastmail, open "), { path: qsTr("Settings › Privacy & Security › App passwords") }, "."],
-                            [qsTr("Make a new app password with "), { strong: qsTr("Calendars") }, qsTr(" or "), { strong: qsTr("Mail, Contacts & Calendars") }, "."],
+                            qsTr("Make a new app password with <b>%1</b> or <b>%2</b>.").arg(qsTr("Calendars")).arg(root.escapedMarkup(qsTr("Mail, Contacts & Calendars"))),
                             qsTr("Paste it below.")]
                     onHeadActionClicked: root.openUrl(root.helpPage("app_password"))
                 }
@@ -2675,7 +2684,7 @@ Rectangle {
                     visible: root.shownView === "manual" && root.serverKind === "jmap"
                     Layout.fillWidth: true
                     label: qsTr("JMAP server")
-                    placeholderText: "mail.example.com"
+                    placeholderText: qsTr("mail.example.com")
                     hint: qsTr("It reads and sends your mail. Hyperbox signs in with your email address.")
                     readOnly: root.working || root.connected
                     error: root.problemKind === "not_found" && root.serverKind === "jmap"
@@ -2787,8 +2796,10 @@ Rectangle {
                     Layout.fillWidth: true
                     title: qsTr("Make an app password")
                     headAction: qsTr("Open Google")
-                    steps: [[qsTr("Type "), { strong: "Hyperbox" }, qsTr(" as the app name.")],
-                            [qsTr("Select "), { strong: qsTr("Create") }, qsTr(", then paste the 16\u00a0letters\u00a0below.")]]
+                    steps: [
+                        qsTr("Type <b>Hyperbox</b> as the app name."),
+                        qsTr("Select <b>%1</b>, then paste the 16\u00a0letters\u00a0below.").arg(qsTr("Create"))
+                    ]
                     onHeadActionClicked: root.openUrl(root.googlePages.appPasswords)
                     StepsAction {
                         id: noPasswordPageButton
@@ -2872,7 +2883,7 @@ Rectangle {
                     Layout.fillWidth: true
                     label: qsTr("Calendar address")
                     icon: "calendar"
-                    placeholderText: "https://dav.example.com/"
+                    placeholderText: qsTr("https://dav.example.com/")
                     readOnly: root.working || root.connected
                     error: root.working ? ""
                         : root.calendarKind === "not_calendar" ? qsTr("%1 answered, but it has no calendars. Check the address with your provider.").arg(root.calendarHost)

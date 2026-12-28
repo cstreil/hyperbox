@@ -538,6 +538,7 @@ Rectangle {
         property string glyphSource
         property string iconName
         property string type
+        property string nameType: type
         property string value
         property bool words: false
         property string placeholder
@@ -591,7 +592,7 @@ Rectangle {
                     renderType: Text.NativeRendering
                     text: box.shortValue
                     Accessible.role: Accessible.EditableText
-                    Accessible.name: box.words ? box.type + " " + qsTr("words") : box.type + " " + qsTr("address")
+                    Accessible.name: box.words ? qsTr("%1 words").arg(box.nameType) : qsTr("%1 address").arg(box.type)
                     onTextEdited: box.edited(text)
                     onActiveFocusChanged: if (!activeFocus) text = Qt.binding(() => box.shortValue)
                 }
@@ -664,6 +665,7 @@ Rectangle {
                                     words: true
                                     iconName: "type"
                                     type: qsTr("Words")
+                                    nameType: linkRow.link.type
                                     value: linkRow.link.words
                                     onEdited: text => root.editor.setLinkWords(linkRow.index, text)
                                 }
@@ -806,7 +808,7 @@ Rectangle {
                     Segmented {
                         objectName: "signatureLogoSize"
                         label: qsTr("Logo size")
-                        options: [{ value: "s", label: "S" }, { value: "m", label: "M" }, { value: "l", label: "L" }]
+                        options: [{ value: "s", label: qsTr("S") }, { value: "m", label: qsTr("M") }, { value: "l", label: qsTr("L") }]
                         value: root.model.logoSize
                         onActivated: v => root.editor.setLogoSize(v)
                     }

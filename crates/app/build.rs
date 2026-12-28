@@ -1,4 +1,4 @@
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use cxx_qt_build::{CxxQtBuilder, QmlFile, QmlModule};
@@ -24,6 +24,7 @@ fn main() {
     }
 
     let qt = QtHeaders::query();
+    let translations = translations(&app_dir);
     // X11-only Qt installations need no Wayland development module.
     let wayland = qt
         .private("QtWaylandClient")
@@ -195,6 +196,10 @@ fn main() {
                 // One copy of the booking state for every screen (made on first use).
                 .qml_file(QmlFile::from("qml/BookingKit.qml").singleton(true)),
         );
+        let builder = match translations.as_ref() {
+            Some(qrc) => builder.qrc(qrc),
+            None => builder,
+        };
         let builder = if wayland {
             builder.qt_module("WaylandClient")
         } else {
@@ -226,6 +231,7 @@ fn main() {
             .qt_module("Pdf")
             .files([
                 "src/account_setup.rs",
+                "src/i18n.rs",
                 "src/agent_settings.rs",
                 "src/analytics.rs",
                 "src/ai_backends.rs",
@@ -263,6 +269,7 @@ fn main() {
                 "src/wheel.rs",
                 "src/qml_dev.rs",
             ])
+            .cpp_file("cpp/i18n.cpp")
             .cpp_file("cpp/instance.cpp")
             .cpp_file("cpp/quit.cpp")
             .cpp_file("cpp/graphics.cpp")
@@ -295,6 +302,151 @@ fn main() {
             })
             .build();
     }
+}
+
+/// Compiles the `.ts` files in `crates/app/i18n/` to `.qm` with Qt's `lrelease` and embeds them
+/// (and Qt's own `qtbase_<lang>.qm` when the Qt installation has it) under `:/i18n/`. A tree
+/// with no `.ts` files (upstream) needs no Linguist tools and builds in English.
+fn translations(app_dir: &Path) -> Option<PathBuf> {
+    let dir = app_dir.join("i18n");
+    if !dir.is_dir() {
+        return None;
+    }
+    println!("cargo:rerun-if-changed={}", dir.display());
+    let mut sources: Vec<PathBuf> = std::fs::read_dir(&dir)
+        .unwrap_or_else(|e| panic!("{}: {e}", dir.display()))
+        .map(|entry| entry.expect("readable directory entry").path())
+        .filter(|path| path.extension().is_some_and(|ext| ext == "ts"))
+        .collect();
+    sources.sort();
+    if sources.is_empty() {
+        return None;
+    }
+    for source in &sources {
+        println!("cargo:rerun-if-changed={}", source.display());
+    }
+    let lrelease = find_qt_tool("lrelease").unwrap_or_else(|| {
+        panic!(
+            "lrelease not found: Qt's Linguist tools are required to build the translations in \
+             {}. Install the qttools package (qt6-tools on Arch, qttools in Nix, Qt Linguist in \
+             the Qt installer) or point QMAKE at a Qt that includes it.",
+            dir.display()
+        )
+    });
+    let out = PathBuf::from(std::env::var_os("OUT_DIR").expect("cargo sets OUT_DIR"));
+    let res = out.join("i18n");
+    std::fs::create_dir_all(&res).expect("make the i18n output folder");
+    let qt_translations = qmake_query("QT_INSTALL_TRANSLATIONS");
+    let mut entries: Vec<(String, PathBuf)> = Vec::new();
+    for source in &sources {
+        let stem = source
+            .file_stem()
+            .expect("a .ts file name")
+            .to_string_lossy()
+            .into_owned();
+        let qm_name = format!("{stem}.qm");
+        let qm = res.join(&qm_name);
+        let fresh = res.join(format!("{stem}.qm.new"));
+        let status = Command::new(&lrelease)
+            .arg("-silent")
+            .arg(source)
+            .arg("-qm")
+            .arg(&fresh)
+            .status()
+            .unwrap_or_else(|e| panic!("cannot run {}: {e}", lrelease.display()));
+        assert!(
+            status.success(),
+            "lrelease failed for {}: check the .ts file (Qt Linguist tools are installed)",
+            source.display()
+        );
+        if std::fs::read(&qm).ok() == std::fs::read(&fresh).ok() {
+            let _ = std::fs::remove_file(&fresh);
+        } else {
+            std::fs::rename(&fresh, &qm).expect("replace the .qm output");
+        }
+        entries.push((qm_name, qm));
+        // `hyperbox_de.ts` uses Qt's `qtbase_de.qm` for standard dialogs and shortcuts.
+        let lang = stem.strip_prefix("hyperbox_").unwrap_or(&stem);
+        if let Some(qt_dir) = &qt_translations {
+            let qt_qm = PathBuf::from(qt_dir).join(format!("qtbase_{lang}.qm"));
+            if qt_qm.is_file() {
+                println!("cargo:rerun-if-changed={}", qt_qm.display());
+                let dst = res.join(format!("qtbase_{lang}.qm"));
+                let bytes = std::fs::read(&qt_qm).expect("read Qt's translation");
+                write_if_changed(&dst, &bytes);
+                entries.push((format!("qtbase_{lang}.qm"), dst));
+            }
+        }
+    }
+    let mut qrc = String::from("<RCC>\n  <qresource prefix=\"/i18n\">\n");
+    for (alias, path) in &entries {
+        let path = std::fs::canonicalize(path).expect("the .qm output path");
+        qrc.push_str(&format!(
+            "    <file alias=\"{}\">{}</file>\n",
+            xml_escape(alias),
+            xml_escape(&path.to_string_lossy())
+        ));
+    }
+    qrc.push_str("  </qresource>\n</RCC>\n");
+    let qrc_path = out.join("translations.qrc");
+    write_if_changed(&qrc_path, qrc.as_bytes());
+    Some(qrc_path)
+}
+
+fn qmake_candidates() -> Vec<String> {
+    std::env::var("QMAKE")
+        .ok()
+        .map_or_else(|| vec!["qmake6".into(), "qmake".into()], |q| vec![q])
+}
+
+fn qmake_query(key: &str) -> Option<String> {
+    qmake_candidates().into_iter().find_map(|qmake| {
+        Command::new(qmake)
+            .args(["-query", key])
+            .output()
+            .ok()
+            .filter(|out| out.status.success())
+            .map(|out| String::from_utf8_lossy(&out.stdout).trim().to_owned())
+            .filter(|value| !value.is_empty())
+    })
+}
+
+fn find_qt_tool(name: &str) -> Option<PathBuf> {
+    let exe = format!("{name}{}", std::env::consts::EXE_SUFFIX);
+    for key in ["QT_HOST_BINS", "QT_HOST_LIBEXECS"] {
+        for qmake in qmake_candidates() {
+            let out = Command::new(&qmake)
+                .args(["-query", key])
+                .output()
+                .ok()
+                .filter(|out| out.status.success());
+            if let Some(out) = out {
+                let path = Path::new(String::from_utf8_lossy(&out.stdout).trim()).join(&exe);
+                if path.is_file() {
+                    return Some(path);
+                }
+            }
+        }
+    }
+    std::env::var_os("PATH").and_then(|paths| {
+        std::env::split_paths(&paths)
+            .map(|dir| dir.join(&exe))
+            .find(|path| path.is_file())
+    })
+}
+
+fn write_if_changed(path: &Path, bytes: &[u8]) {
+    if std::fs::read(path).ok().as_deref() == Some(bytes) {
+        return;
+    }
+    std::fs::write(path, bytes).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+}
+
+fn xml_escape(text: &str) -> String {
+    text.replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+        .replace('"', "&quot;")
 }
 
 /// Where the Qt of this build keeps its headers (QMAKE, else qmake6, else qmake).

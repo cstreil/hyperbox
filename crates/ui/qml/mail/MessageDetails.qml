@@ -198,7 +198,7 @@ T.Control {
                             size: "sm"
                             onCard: true
                             icon.name: "copy"
-                            text: qsTr("Copy %1").arg(String(value.modelData.label).toLowerCase())
+                            text: qsTr("Copy %1").arg(Format.resolvedLanguage === "en" ? String(value.modelData.label).toLowerCase() : String(value.modelData.label))
                             opacity: value.showHover || copy.visualFocus ? 1 : 0
                             Behavior on opacity {
                                 NumberAnimation { duration: Theme.duration.fast * Theme.motionScale; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easing.standard }

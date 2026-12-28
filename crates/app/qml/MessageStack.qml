@@ -1058,7 +1058,7 @@ ColumnLayout {
                         if (msg.bcc?.length) output.push(people(qsTr("Bcc"), msg.bcc))
                         if (msg.date) {
                             const date = new Date(msg.date * 1000)
-                            output.push({ label: qsTr("Date"), value: qsTr("%1 at %2").arg(date.toLocaleDateString(Format.locale, Locale.LongFormat)).arg(date.toLocaleTimeString(Format.locale, Locale.ShortFormat)) })
+                            output.push({ label: qsTr("Date"), value: qsTr("%1 at %2").arg(Format.longDate(date)).arg(Format.shortTime(date)) })
                         }
                         if (msg.account_name) output.push({ label: qsTr("In"), value: [msg.account_name, (msg.folders ?? []).join(", ")].filter(Boolean).join(" · ") })
                         return output
@@ -1264,8 +1264,8 @@ ColumnLayout {
                     else foldOut.start()
                     if (focused) block.focusFirst(keyboard ? Qt.TabFocusReason : Qt.MouseFocusReason)
                 }
-                fold.button.Accessible.announce(last ? qsTr("All %1 messages shown.").arg(count)
-                    : qsTr("%1 messages shown. %2 are still folded.").arg(count).arg(fold.countText.replace("\u00a0", " ")))
+                fold.button.Accessible.announce(last ? qsTr("All %n messages shown.", "", count)
+                    : qsTr("%n messages shown. %2 are still folded.", "", count).arg(fold.countText.replace("\u00a0", " ")))
             }
 
             ThreadFold {

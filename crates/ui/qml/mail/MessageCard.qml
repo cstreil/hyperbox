@@ -1112,7 +1112,7 @@ T.Control {
                 offline: ["wifi-off", qsTr("This message is not on this computer yet. Connect to the internet to read it."), ""],
                 failed: ["alert", qsTr("This message did not download."), qsTr("Try again")],
                 busy: ["clock", qsTr("%1 asked Hyperbox to wait. The message downloads at %2.").arg(root.bodyProvider)
-                    .arg(new Date(root.bodyRetryAt).toLocaleTimeString(Format.locale, Locale.ShortFormat)), ""],
+                    .arg(Format.shortTime(new Date(root.bodyRetryAt))), ""],
                 deleted: ["trash", qsTr("This message was deleted on the server."), ""]
             })[root.bodyState] ?? null
 

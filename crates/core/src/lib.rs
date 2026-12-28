@@ -7,6 +7,7 @@ pub mod demo;
 pub mod folder_names;
 pub mod gmail_search;
 pub mod ipc;
+pub mod language;
 pub mod mail;
 pub mod private_fs;
 pub mod profile;

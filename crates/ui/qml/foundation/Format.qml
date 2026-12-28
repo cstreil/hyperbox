@@ -3,10 +3,14 @@ import QtQuick
 import Hyperbox.Ui
 
 // Dates and sizes as people read them in mail: Format.mailTime(seconds), Format.size(bytes).
-// Local time zone, and `locale` (the system locale unless set).
+// `locale` is the system region: dates, times, numbers and the first day of week follow it.
+// `language` is the app's language ("en", "de", "pseudo"); empty follows `locale`'s language
+// (standalone QML tests). Month and weekday names follow `language`, never the region.
 QtObject {
     // Captures and tests set en_GB: a 24-hour clock and day-month dates, as the approved screens.
     property var locale: Qt.locale()
+    // The language installed for this run; Main binds it to Language.name.
+    property string language: ""
     // A fixed "now" (ms) for the demo and captures; null uses the clock.
     property var now: null
 
@@ -19,17 +23,112 @@ QtObject {
         onTriggered: Format.clockMs = Date.now()
     }
 
+    readonly property var localeParts: String(locale.name).split(/[_.-]/)
+    readonly property string regionLanguage: localeParts[0]
+    readonly property string regionCode: localeParts[1] ?? localeParts[0]
+    readonly property string resolvedLanguage: language !== "" ? language : regionLanguage
+    readonly property string baseLanguage: resolvedLanguage === "pseudo" ? "en" : resolvedLanguage
+    // Names in the app's language, region patterns from the system region.
+    readonly property var namesLocale: baseLanguage === regionLanguage ? locale : Qt.locale(baseLanguage)
+
+    // The one table of named date patterns: English keeps its order in every region; other
+    // languages use their own order. The region still sets the clock, numbers and first day.
+    readonly property var patterns: {
+        const deLongDay = "d. MMMM"
+        return ({
+            en: {
+                monthDay: "MMM d",
+                monthDayYear: "MMM d, yyyy",
+                monthLongDay: "MMMM d",
+                dayMonth: "d MMMM",
+                dayMonthYear: "d MMMM yyyy",
+                fullDate: "dddd, MMMM d, yyyy",
+                fullDateNoYear: "dddd, MMMM d",
+                weekdayMonthDayShort: "dddd, MMM d",
+                shortDate: "ddd, MMM d, yyyy",
+                shortWeekdayMonthDay: "ddd, MMM d",
+                dayMonthShortYear: "d MMM yyyy",
+                monthYear: "MMMM yyyy",
+                monthLong: "MMMM",
+                monthShort: "MMM",
+                weekdayLong: "dddd",
+                weekdayShort: "ddd",
+                day: "d"
+            },
+            de: {
+                monthDay: "d. MMM",
+                monthDayYear: "d. MMM yyyy",
+                monthLongDay: deLongDay,
+                dayMonth: deLongDay,
+                dayMonthYear: "d. MMMM yyyy",
+                fullDate: "dddd, d. MMMM yyyy",
+                fullDateNoYear: "dddd, d. MMMM",
+                weekdayMonthDayShort: "dddd, d. MMM",
+                shortDate: "ddd, d. MMM yyyy",
+                shortWeekdayMonthDay: "ddd, d. MMM",
+                dayMonthShortYear: "d. MMM yyyy",
+                monthYear: "MMMM yyyy",
+                monthLong: "MMMM",
+                monthShort: "MMM",
+                weekdayLong: "dddd",
+                weekdayShort: "ddd",
+                day: "d"
+            }
+        })
+    }
+
+    function patternFor(name) {
+        const table = patterns[baseLanguage]
+        return (table && table[name]) || patterns.en[name]
+    }
+
+    // The one helper for every fixed date pattern above, plus the region's long date and short
+    // time: Format.named("monthDay", date), Format.named("shortTime", date).
+    function named(name, value) {
+        const date = value instanceof Date ? value : new Date(value)
+        if (name === "longDate") return longDate(date)
+        if (name === "shortTime") return shortTime(date)
+        return namesLocale.toString(date, patternFor(name))
+    }
+
+    // A date in the system region's long order with the app language's names (the old
+    // Locale.LongFormat places). Uses Qt's own mixed locale when Qt knows it (en_DE), else the
+    // region's pattern with the language's names.
+    function longDate(value) {
+        const date = value instanceof Date ? value : new Date(value)
+        if (baseLanguage !== regionLanguage) {
+            const mixed = Qt.locale(baseLanguage + "_" + regionCode)
+            const parts = String(mixed.name).split(/[_.-]/)
+            if (parts[0] === baseLanguage && String(parts[1] ?? "").toLowerCase() === regionCode.toLowerCase())
+                return mixed.toString(date, mixed.dateFormat(Locale.LongFormat))
+        }
+        return namesLocale.toString(date, locale.dateFormat(Locale.LongFormat))
+    }
+
+    // A time in the system region's clock: 24 hours or AM/PM as the region writes it.
+    function shortTime(value) {
+        const date = value instanceof Date ? value : new Date(value)
+        return locale.toString(date, locale.timeFormat(Locale.ShortFormat))
+    }
+
+    function weekdayName(day, format) {
+        return namesLocale.dayName(day, format)
+    }
+    function monthName(month, format) {
+        return namesLocale.standaloneMonthName(month, format)
+    }
+
     function displayTime(seconds) {
         const reference = now ?? clockMs
         return relativeTimestamps
-            ? RelativeTime.format(seconds, Math.floor(reference / 1000), locale.name)
+            ? RelativeTime.format(seconds, Math.floor(reference / 1000), namesLocale.name)
             : mailTime(seconds, reference)
     }
 
     function exactTime(seconds) {
         const date = new Date(seconds * 1000)
         const time = locale.timeFormat(Locale.LongFormat).replace(/t+/g, "").trim()
-        return locale.toString(date, locale.dateFormat(Locale.LongFormat) + " " + time + " ttt")
+        return longDate(date) + " " + locale.toString(date, time + " ttt")
     }
 
     // A Unix time (seconds) as a list row shows it (reading.md "Row dates"): today the time
@@ -41,19 +140,15 @@ QtObject {
         const today = new Date(now ?? this.now ?? Date.now())
         const days = Math.round((startOfDay(today) - startOfDay(date)) / 86400000)
         if (days <= 0)
-            return date.toLocaleTimeString(locale, Locale.ShortFormat)
+            return shortTime(date)
         if (days <= 6)
-            return locale.dayName(date.getDay(), Locale.ShortFormat)
+            return weekdayName(date.getDay(), Locale.ShortFormat)
         return monthDay(date, date.getFullYear() !== today.getFullYear())
     }
 
-    // "Nov 5" or "Nov 2, 2025", with the locale's month names. English reads month first in
-    // every region (the approved screens, en_GB); other languages follow their long date's order.
+    // "Nov 5" or "Nov 2, 2025" in English; "5. Nov." / "2. Nov. 2025" in German.
     function monthDay(date, withYear) {
-        const long = locale.dateFormat(Locale.LongFormat).replace(/d{3,}/g, "")
-        const dayFirst = !locale.name.startsWith("en") && long.indexOf("d") >= 0 && long.indexOf("d") < long.indexOf("M")
-        const format = dayFirst ? (withYear ? "d MMM yyyy" : "d MMM") : (withYear ? "MMM d, yyyy" : "MMM d")
-        return locale.toString(date, format)
+        return named(withYear ? "monthDayYear" : "monthDay", date)
     }
 
     // A link as a tooltip shows it: in full up to 90 characters; longer ones (tracking links)
@@ -123,7 +218,7 @@ QtObject {
     // none (artboards SetupProton, FixBridgeCert).
     function certificateDate(text) {
         const parts = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text ?? "")
-        return parts ? locale.toString(new Date(+parts[1], +parts[2] - 1, +parts[3]), "d MMM yyyy") : ""
+        return parts ? named("dayMonthShortYear", new Date(+parts[1], +parts[2] - 1, +parts[3])) : ""
     }
 
     // A SHA-256 fingerprint (64 hex digits) as four lines of eight pairs: "B4:2E:91:…".
@@ -142,13 +237,13 @@ QtObject {
         const date = new Date(seconds * 1000)
         const today = new Date(now ?? Date.now())
         const days = Math.round((startOfDay(date) - startOfDay(today)) / 86400000)
-        const time = date.toLocaleTimeString(locale, Locale.ShortFormat)
+        const time = shortTime(date)
         if (short)
-            return days <= 0 ? time : days <= 6 ? locale.dayName(date.getDay(), Locale.ShortFormat) + " " + time
+            return days <= 0 ? time : days <= 6 ? weekdayName(date.getDay(), Locale.ShortFormat) + " " + time
                 : monthDay(date, date.getFullYear() !== today.getFullYear())
         return days <= 0 ? qsTr("today at %1").arg(time)
             : days === 1 ? qsTr("tomorrow at %1").arg(time)
-            : days <= 6 ? qsTr("on %1 at %2").arg(locale.dayName(date.getDay(), Locale.LongFormat)).arg(time)
+            : days <= 6 ? qsTr("on %1 at %2").arg(weekdayName(date.getDay(), Locale.LongFormat)).arg(time)
             : qsTr("on %1 at %2").arg(monthDay(date, date.getFullYear() !== today.getFullYear())).arg(time)
     }
 

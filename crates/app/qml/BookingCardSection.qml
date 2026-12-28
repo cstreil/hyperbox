@@ -32,8 +32,8 @@ ColumnLayout {
         const ms = BookingKit.today.getTime() - Date.parse(iso)
         if (!(ms >= 0)) return ""
         const minutes = Math.floor(ms / 60000), hours = Math.floor(minutes / 60), days = Math.floor(hours / 24)
-        return days > 0 ? BookingKit.count(days, qsTr("1 day ago"), qsTr("%1 days ago")) : hours > 0 ? BookingKit.count(hours, qsTr("1 hour ago"), qsTr("%1 hours ago"))
-            : minutes > 2 ? qsTr("%1 minutes ago").arg(minutes) : qsTr("just now")
+        return days > 0 ? (days === 1 ? qsTr("1 day ago") : qsTr("%n days ago", "", days)) : hours > 0 ? (hours === 1 ? qsTr("1 hour ago") : qsTr("%n hours ago", "", hours))
+            : minutes > 2 ? qsTr("%n minutes ago", "", minutes) : qsTr("just now")
     }
     // "2:00 PM in London": the time where the invitee is.
     function theirTime() {

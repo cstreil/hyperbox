@@ -179,7 +179,7 @@ AttachmentPreview {
             delete targetFile.writes[String(file)]
             root.note(qsTr("Saved %1").arg(name), qsTr("Show in folder"), () => desktop.showInFolder(file))
         }
-        onSavedAll: (message, count, missing, folder) => root.note(qsTr("Saved %1 files").arg(count), qsTr("Show in folder"), () => Qt.openUrlExternally(folder))
+        onSavedAll: (message, count, missing, folder) => root.note(qsTr("Saved %n files", "", count), qsTr("Show in folder"), () => Qt.openUrlExternally(folder))
         onFailed: (message, part, reason, error) => root.warn(error)
         onLaunchFailed: (file, folder) => Qt.openUrlExternally(folder ? String(file).replace(/\/[^/]*$/, "") : file)
     }

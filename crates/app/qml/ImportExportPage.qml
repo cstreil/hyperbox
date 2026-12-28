@@ -91,7 +91,7 @@ SettingsPage {
             const at = new Date(e.at)
             const today = Format.startOfDay(at) === Format.startOfDay(new Date())
             const day = today ? qsTr("today") : qsTr("on %1").arg(Format.monthDay(at, false))
-            const time = at.toLocaleTimeString(Format.locale, Locale.ShortFormat)
+            const time = Format.shortTime(at)
             return { tone: "ok", text: qsTr("Exported %1 at %2 to %3").arg(day).arg(time).arg(e.folder) }
         }
         case "full": return { tone: "danger", text: qsTr("The disk is full. Free some space, then export again.") }

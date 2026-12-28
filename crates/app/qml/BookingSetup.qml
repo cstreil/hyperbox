@@ -55,6 +55,14 @@ FocusScope {
         if (step === 1) { save(); return root.finishLater() }
         go(step - 1)
     }
+    function copyAccessText() {
+        const calendars = root.chosen.filter(c => c.checkBusy).length
+        const accounts = root.chosenAccounts.length
+        if (calendars === 1 && accounts === 1) return qsTr("Copy the access to 1 calendar in 1 account")
+        if (calendars === 1) return qsTr("Copy the access to 1 calendar in %1 accounts").arg(accounts)
+        if (accounts === 1) return qsTr("Copy the access to %1 calendars in 1 account").arg(calendars)
+        return qsTr("Copy the access to %1 calendars in %2 accounts").arg(calendars).arg(accounts)
+    }
     BookingCall {
         id: turnCall
         onDone: root.turnedOn()
@@ -334,10 +342,9 @@ FocusScope {
                 }
                 steps: [
                     { state: state(1), label: qsTr("Reserve %1").arg(BookingKit.base + (root.draft.slug ?? "")) },
-                    { state: state(2), label: BookingKit.count(root.chosen.filter(c => c.checkBusy).length, qsTr("Copy the access to 1 calendar"), qsTr("Copy the access to %1 calendars"))
-                        + BookingKit.count(root.chosenAccounts.length, qsTr(" in 1 account"), qsTr(" in %1 accounts")),
+                    { state: state(2), label: root.copyAccessText(),
                       detail: root.stopped && at === 2 ? BookingKit.turning.error : "" },
-                    { state: state(3), label: BookingKit.snapshot.kept > 0 ? BookingKit.count(BookingKit.snapshot.kept, qsTr("Bring back your event type with your hours"), qsTr("Bring back your %1 event types with your hours"))
+                    { state: state(3), label: BookingKit.snapshot.kept > 0 ? (BookingKit.snapshot.kept === 1 ? qsTr("Bring back your event type with your hours") : qsTr("Bring back your %n event types with your hours", "", BookingKit.snapshot.kept))
                         : qsTr("Make “30 min meeting” with your hours"),
                       detail: root.stopped && at === 3 ? BookingKit.turning.error : "" }
                 ].map((s, i) => i === 0 && root.stopped && at === 1 ? Object.assign(s, { detail: BookingKit.turning.error }) : s)

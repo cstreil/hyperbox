@@ -29,7 +29,7 @@ T.Popup {
     property int last: 23 * 60 + 45
     property int lengthFrom: -1
     // A minute's label, as the form shows times.
-    property var clock: minute => Format.locale.toString(new Date(2000, 0, 1, 0, minute), Format.locale.timeFormat(Locale.ShortFormat))
+    property var clock: minute => Format.shortTime(new Date(2000, 0, 1, 0, minute))
     // The accessible name ("Start time").
     property string label
 

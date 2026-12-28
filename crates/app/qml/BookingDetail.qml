@@ -33,7 +33,7 @@ ColumnLayout {
         return time ? qsTr("%1 in %2").arg(time).arg(zone.split("/").pop().replace(/_/g, " ")) : ""
     }
     function when(iso) {
-        return Format.locale.toString(new Date(iso), "ddd, MMM d") + qsTr(" at ") + BookingKit.time(iso)
+        return qsTr("%1 at %2").arg(Format.named("shortWeekdayMonthDay", new Date(iso))).arg(BookingKit.time(iso))
     }
 
     RowLayout {
@@ -162,7 +162,7 @@ ColumnLayout {
         Repeater {
             model: root.booking ? [
                 (root.pending ? qsTr("Asked on %1") : qsTr("Booked on %1")).arg(root.when(root.booking.createdAt)),
-                root.booking.rescheduledFrom ? qsTr("Moved by %1 from %2").arg(root.first).arg(Format.locale.toString(new Date(root.booking.rescheduledFrom), "ddd, MMM d")) : "",
+                root.booking.rescheduledFrom ? qsTr("Moved by %1 from %2").arg(root.first).arg(Format.named("shortWeekdayMonthDay", new Date(root.booking.rescheduledFrom))) : "",
                 root.booking.status === "canceled" ? (root.booking.canceledBy === "host" ? qsTr("Canceled by you") : qsTr("Canceled by %1").arg(root.first))
                     + (root.booking.cancelReason ? ": " + root.booking.cancelReason : "") : "",
                 root.booking.noShow ? qsTr("Marked as no-show") : ""

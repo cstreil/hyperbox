@@ -27,9 +27,9 @@ T.Control {
     // in the app (artboard MoveIn: "Add them") sets `headIcon: ""`.
     property string headAction
     property string headIcon: "external"
-    // Each step is a string, or a list of parts: a string, { path } (a place in the provider's
-    // app, muted) or { strong } (the exact name of a choice). At most four (the own Google app's
-    // guide).
+    // Each step is a string (a string with `<b>` tags is used as rich text), or a list of parts:
+    // a string, { path } (a place in the provider's app, muted) or { strong } (the exact name of
+    // a choice). At most four (the own Google app's guide).
     property var steps: []
     // [{ label, value, mono?, old? }]: `mono` for a fingerprint, `old` (struck, muted) for the
     // value it replaces. A value with line breaks takes one line each.
@@ -72,6 +72,7 @@ T.Control {
         return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
     }
     function rich(step) {
+        if (typeof step === "string" && step.includes("<b>")) return step
         const parts = Array.isArray(step) ? step : [step]
         return parts.map(p => typeof p === "string" ? escaped(p)
             : p.path !== undefined ? '<span style="color:' + Theme.fgMuted + '">' + escaped(p.path) + "</span>"
