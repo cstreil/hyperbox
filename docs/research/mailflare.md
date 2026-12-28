@@ -9,7 +9,9 @@ Date: 2026-12-28. For the task in `docs/agents/task-mailflare.md`.
 ## Short answer
 
 - JMAP gives the **names** of labels, but never says **which mail has which label**, also in 0.6.5.
-- The **MCP server** can read and set labels. It needs its own key: the app password of JMAP does not work there. [live]
+- **One API key with the scopes `jmap` and `read` can read them**: JMAP for the mail, `GET /api/v1/messages?q=label:"Name"` for the messages of a label. [code]
+- **Only the MCP server can set labels** for a program. It needs its own key: the app password of JMAP does not work there. [live]
+- Mailflare's own Mac app does not solve this either (see "Mailflare's own client").
 - **No interface reports label changes** since a point in time. A client must ask for the full list again. [code]
 
 ## What a label is
@@ -21,7 +23,7 @@ Date: 2026-12-28. For the task in `docs/agents/task-mailflare.md`.
 
 ## What each interface offers
 
-| | JMAP | MCP (`/mcp`) | REST (`/api/…`) |
+| | JMAP | MCP (`/mcp`) | REST of the web UI (`/api/…`, without `/api/v1`) |
 | --- | --- | --- | --- |
 | Sign-in | App password or API key with `jmap` | Key made with "Allow MCP access"; scopes `mcp:read`, `mcp:organize` | Browser session only: 401 for an app password [live] |
 | List labels | Yes, as mailboxes `<mailbox>~f~<label>`, no color [live] | `list_labels`, with color [live] | `GET /api/folders?mailboxId=` |
@@ -33,6 +35,8 @@ Date: 2026-12-28. For the task in `docs/agents/task-mailflare.md`.
 | Changes since | Names: `Mailbox/changes`. Assignments: **no**, the state stays the same [live] | No | No |
 
 Message ids are the same in all three (`app:jmap/email-objects.ts:113`). [live for JMAP and MCP]
+
+**`GET /api/v1/messages`** is the one label route for a normal API key (`Bearer`, scope `read`). It has the same search as the web UI, so `q=label:"Name"` works, with `mailboxId` and at most 100 messages, newest first. It has no cursor (the next page needs `before:`), it does not name the labels of a message, and it sends the full rows. The person can give one key `jmap` and `read` together (`core:src/lib/api/scopes.ts:6`, `core:src/app/api/api-keys/route.ts`); an app password has no `read`. `core:src/app/api/v1/messages/route.ts` [code]
 
 REST with a session is not a way for Hyperbox: it needs the account password, and possibly a second factor or a bot check, every 30 days (`core:src/app/api/auth/login/route.ts`, `core:src/lib/auth/session.ts:8`). A session also opens the whole account. [code]
 
@@ -49,6 +53,14 @@ REST with a session is not a way for Hyperbox: it needs the account password, an
 ### No other way
 
 Webhooks (`core:src/lib/email/webhooks.ts:9-14`) and the realtime socket (`core:src/lib/realtime/types.d.ts`) have no label event. JMAP push follows the JMAP state, which a label does not change. A JMAP text search for `label:"Name"` finds nothing [live]. There is no IMAP server (`core:src/lib/auth/app-passwords.ts`). [code]
+
+## Mailflare's own client
+
+The Mac app (`hieunc229/mailflare-macos` at `6859fbe`) uses the Rust core `hieunc229/mailflare-core` at `38e57e8`. [code]
+
+- Mail goes over **JMAP only**, with `Email/changes`, a local SQLite store and a queue for offline changes: the same design as Hyperbox.
+- Sign-in: `POST /api/auth/device` with the account password, and a code for two-step sign-in, gives a device key with the scope `jmap` (`src/device.rs`). It has access to all mailboxes and the person can revoke it. Hyperbox could offer the same.
+- **It has no Mailflare labels.** It shows the label mailboxes as folders, and "label" in its code means Gmail. A move sets `mailboxIds` to the one target (`src/actions.rs`), so it has trap 1 below. Deleting a "folder" sends `Mailbox/set` destroy with the text "Messages in it move to Trash" (`src/folders.rs`), so it has trap 2 too.
 
 ## How to know that a server is Mailflare
 
@@ -70,9 +82,9 @@ Webhooks (`core:src/lib/email/webhooks.ts:9-14`) and the realtime socket (`core:
 
 **Provider.** `ProfileId::Mailflare` and `crates/providers/src/mailflare.rs`, JMAP only, the person types the server. The setup check reads the 401 header above. A saved `Generic` JMAP account gets one such request; on a match only its `profile` changes. Account id, password, mail and sync cursor stay, so there is no sign-in and no new download. Mailflare differences reach `crates/jmap` as values from `crates/backends`, not as a provider name.
 
-**Labels need a second key.** An optional field "MCP key" in the account's settings, kept in the keyring as a new `SecretKind`. Without it the account works as today, and labels are not offered.
+**Labels in two steps.** *Read:* the person signs in with an API key with `jmap` and `read` in place of the app password; one key, no new secret. With only an app password, mail works and labels do not show. *Set:* an optional "MCP key" in the account's settings, kept in the keyring as a new `SecretKind`. Without it labels are read-only. In both cases a move into a label's mailbox is not offered, which ends trap 1.
 
-**Model: a label is a Folder, as in Gmail.** The store already keeps a message in several folders, and `Action::Move { add, remove }` already carries "add a label" (`add: [label], remove: []`). So no new table and no new action. `crates/jmap` splits a move: `~f~` ids go to MCP, all others to `Email/set`. This also ends trap 1. `MailSemantics` needs `labels: true` with `archive: MoveToArchive`, a pair that no provider has today; its reads in `crates/sync` and `crates/app` need a check and tests first.
+**Model: a label is a Folder, as in Gmail.** The store already keeps a message in several folders, and `Action::Move { add, remove }` already carries "add a label" (`add: [label], remove: []`). So no new table and no new action. `crates/jmap` splits a move: `~f~` ids go to MCP, all others to `Email/set`. `MailSemantics` needs `labels: true` with `archive: MoveToArchive`, a pair that no provider has today; its reads in `crates/sync` and `crates/app` need a check and tests first.
 
 **Server to Hyperbox.** Every few minutes, and on a manual refresh: list the labels, then search each one, page by page. The sync cursor keeps the last known assignment, so only differences become `Change::Folders`; each JMAP folder change gets its labels added, or the sync would wipe them. A list that is not complete adds labels but never removes one.
 
@@ -80,10 +92,10 @@ Webhooks (`core:src/lib/email/webhooks.ts:9-14`) and the realtime socket (`core:
 
 **What the UI shows.** Labels in the sidebar under their address; a drop on one adds the label and leaves the mail in place; "Labels" in the thread menu, with check marks; label names in the thread row and the reader. Create, rename and delete stay in Mailflare at first.
 
-**Risks.** (1) The poll costs one request per label and page. (2) The assignments make the cursor larger; measure this before the merge. (3) The search format is made for assistants and can change; a change must switch labels off, not mail.
+**Risks.** (1) The poll costs one request per label and page. (2) The assignments make the cursor larger; measure this before the merge. (3) The MCP tools are made for assistants and can change; a change must switch labels off, not mail. (4) `/api/v1/messages` sends full mail bodies, so the first read of a large label is slow.
 
 **Decisions for the owner**
 
-1. Is a second key acceptable, although it can read and move mail? The other way is to ask Mailflare for labels in JMAP, and to wait.
+1. Labels read-only with one key first, or also setting them with the second (MCP) key? In both cases, a request to Mailflare for labels in JMAP is worth it: it would make the detours unnecessary, for its own app too.
 2. A Hyperbox without the new `ProfileId` cannot read the account list and **does not start** (`crates/store/src/accounts.rs`, from reading the code). Is "no way back to an older version" acceptable? If not, the account stays `Generic` in the store with a mark in `mail.discovered`.
 3. Are labels as Folders right, with create, rename and delete left out at first?
