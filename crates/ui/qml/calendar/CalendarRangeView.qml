@@ -112,11 +112,12 @@ Item {
     function reserve(frame) { reservedLanes = Math.max(reservedLanes, lanesOf(frame)) }
     // M15: the lane takes its new height once; the grid moves from where the old lane ended.
     function settleLanes() {
-        const lanes = front?.lanes ?? 1
+        if (strip.moving || !front) return
+        const lanes = front.lanes ?? 1
         const before = laneHeight
         reservedLanes = lanes
         const dy = laneHeight - before
-        if (!dy || strip.moving) return
+        if (!dy) return
         front.shiftGrid(dy)
         shiftGutter(dy)
     }
@@ -138,6 +139,9 @@ Item {
         gutterShift.from = -dy
         gutterShift.start()
     }
+    // In an asynchronous Loader the front pane's body is made after the frame arrived: its lanes
+    // are already set when `front` appears, so no lanesChanged comes. Settle then too.
+    onFrontChanged: if (!strip.moving) settleLanes()
     Connections {
         target: rangeView.front
         function onLanesChanged() { if (!strip.moving) rangeView.settleLanes() }

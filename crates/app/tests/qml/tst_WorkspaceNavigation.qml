@@ -179,15 +179,15 @@ Item {
             { what: "write a draft and switch to Mail", until: () => {
                 const field = named("calendarDraftTitle")
                 if (!field) return false
-                return named("railMail") !== null
+                return button("Mail") !== null && !named("railMail")
             }, then: () => {
                 named("calendarDraftTitle").text = "Unsaved workspace sample"
-                click(named("railMail"))
+                click(button("Mail"))
             }},
             { what: "visit the kept draft", until: () => {
                 if (main.calendarOpen || !calendar.hasRetainedDraft) return false
-                return named("railCalendar") !== null
-            }, then: () => click(named("railCalendar")) },
+                return button("Calendar") !== null && !named("railCalendar")
+            }, then: () => click(button("Calendar")) },
             { what: "resume the draft", until: () => main.calendarOpen && button("Resume") !== null,
               then: () => click(button("Resume")) },
             { what: "the draft is kept", until: () => named("calendarDraftTitle") !== null,

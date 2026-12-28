@@ -123,9 +123,11 @@ Item {
                   fake.outlookCalendar = true
                   calendar.reload()
               } },
-            { what: "Microsoft's calendar: the week, the count and Booking", until: () => !named("calendarSetupTitle") && !!named("bookingPanel"),
-              // One account with a calendar: the line under the header is its address (single).
-              then: () => check(named("calendarCount")?.text === "me@outlook.example", "the line is back: " + named("calendarCount")?.text) }
+            { what: "Microsoft's calendar: the week, the calendar list and Booking", until: () => !named("calendarSetupTitle") && !!named("bookingPanel"),
+              then: () => {
+                  check(calendar.week.startDate !== undefined, "the week is back")
+                  check(named("calendarListLabel")?.text === "Calendars", "the calendar list is back")
+              } }
         ]
     }
 }

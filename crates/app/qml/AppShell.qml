@@ -69,6 +69,9 @@ AppFrame {
     // Settings › Advanced: collapsed messages whose page loads before a click.
     property int preparedPages: 2
     property alias dimReadThreads: list.dimReadThreads
+    // Settings › Appearance › After archive, delete or move: "next" opens the thread that takes
+    // the removed one's place; "none" leaves no row current. Main.qml keeps it.
+    property string afterRemoval: "next"
     // Remote images wait until the user allows them (Settings › Accounts).
     property bool blockRemoteImages: false
     property bool gravatar: false
@@ -82,6 +85,8 @@ AppFrame {
     property bool readingVisible: true
     property bool workspaceActive: true
     property bool calendarPending: false
+    // The workspace switch state: the calendar is on screen or pending, as Main's rail.
+    property bool calendarActive: false
     readonly property bool mailContentActive: workspaceActive && !calendarPending
     property Item previousWorkspaceFocus
     // Settings was opened from the standalone sidebar's foot: Esc goes back to its button.
@@ -162,7 +167,42 @@ AppFrame {
     // The thread of the current row. From the row itself, not from currentIndex: when the
     // current row leaves the list (archive, trash, a change from another device), the list makes
     // the next row current at the same index, and only the current item tells.
-    readonly property real currentThread: draftsView ? draftReaderThread : !restoringMailbox && list.listView.currentItem ? (list.listView.currentItem.model.threadId ?? -1) : -1
+    readonly property real currentThread: draftsView ? draftReaderThread : !restoringMailbox && !suppressCurrentThread && !keepNoThread && list.listView.currentItem ? (list.listView.currentItem.model.threadId ?? -1) : -1
+    // Settings › Appearance › After archive, delete or move: "none" leaves no row current after
+    // the open thread left the list. `cursorGap` is the row it had, for J and K. The ListView
+    // makes the next row current for a moment; `suppressCurrentThread` keeps the reader from
+    // opening, loading or reading it while that row is cleared.
+    property bool keepNoThread: false
+    property int cursorGap: -1
+    property bool suppressCurrentThread: false
+    onAfterRemovalChanged: if (afterRemoval !== "none") clearNoThreadAfterRemoval()
+    function beginNoThreadAfterRemoval(row) {
+        if (root.afterRemoval !== "none" || root.draftsView || root.outboxView || root.restoringMailbox) return
+        cursorGap = row >= 0 ? row : Math.max(0, list.currentIndex)
+        keepNoThread = true
+        suppressCurrentThread = true
+        Qt.callLater(root.finishNoThreadAfterRemoval)
+    }
+    function finishNoThreadAfterRemoval() {
+        if (keepNoThread && list.currentIndex >= 0) list.currentIndex = -1
+        suppressCurrentThread = false
+    }
+    function clearNoThreadAfterRemoval() {
+        keepNoThread = false
+        cursorGap = -1
+        suppressCurrentThread = false
+    }
+    function stepFromGap(step) {
+        const v = list.listView
+        const count = v.count
+        if (!keepNoThread || count === 0) return false
+        if (step > 0 && cursorGap >= count) return false
+        const target = step > 0 ? Math.max(0, cursorGap) : cursorGap - 1
+        if (target < 0 || target >= count) return false
+        clearNoThreadAfterRemoval()
+        v.currentIndex = target
+        return true
+    }
     // The thread the reader shows. While the current thread loads, the reader shows nothing,
     // never a thread that is no longer current (triage.md T1).
     readonly property real threadShown: reader.shown
@@ -205,6 +245,7 @@ AppFrame {
         openedThread = -1
         heldThread = -1
         if (row >= 0) {
+            root.clearNoThreadAfterRemoval()
             list.currentIndex = row
             list.listView.positionViewAtIndex(row, ListView.Contain)
         }
@@ -291,7 +332,28 @@ AppFrame {
     ThreadListModel {
         id: inbox
         // The first rows arrive after the first sync: open the newest Thread.
-        onThreadCountChanged: if (!root.draftsView && !root.restoringMailbox && root.pendingThread < 0 && !searching && !root.searchReturn && list.currentIndex < 0 && threadCount > 0 && root.addedAccount === "" && root.viewing === null) list.currentIndex = 0
+        onThreadCountChanged: if (!root.draftsView && !root.restoringMailbox && !root.keepNoThread && root.pendingThread < 0 && !searching && !root.searchReturn && list.currentIndex < 0 && threadCount > 0 && root.addedAccount === "" && root.viewing === null) list.currentIndex = 0
+    }
+    // With "Open nothing", a removal that takes the open thread out leaves no row current.
+    Connections {
+        target: inbox
+        function onRowsAboutToBeRemoved(parent, first, last) {
+            if (root.afterRemoval !== "none" || root.draftsView || root.outboxView || root.restoringMailbox) return
+            const open = root.currentThread
+            if (open < 0) return
+            for (let i = first; i <= last; i++)
+                if (inbox.threadId(i) === open) {
+                    root.beginNoThreadAfterRemoval(i)
+                    return
+                }
+        }
+        // The gap keeps its place between the rows around it, so J and K open those.
+        function onRowsRemoved(parent, first, last) {
+            if (root.keepNoThread) root.cursorGap -= Math.max(0, Math.min(last + 1, root.cursorGap) - first)
+        }
+        function onRowsInserted(parent, first, last) {
+            if (root.keepNoThread && first <= root.cursorGap && last + 1 < inbox.rowCount()) root.cursorGap += last - first + 1
+        }
     }
 
     ThreadReader {
@@ -435,12 +497,17 @@ AppFrame {
         }
         const ids = rows.map(r => r.id)
         const at = ids.map(id => inbox.rowOf(id)).filter(i => i >= 0)
-        let next = !paged && paneOpen && inbox.rowOf(heldThread) >= 0 && !ids.includes(heldThread) ? heldThread : -1
-        for (let i = Math.max(...at) + 1; i < list.listView.count && next < 0; i++)
-            if (!ids.includes(inbox.threadId(i))) next = inbox.threadId(i)
-        for (let i = Math.min(...at) - 1; i >= 0 && next < 0; i--)
-            if (!ids.includes(inbox.threadId(i))) next = inbox.threadId(i)
-        removal = { rows, kind, destination, name, next }
+        const open = root.heldThread >= 0 ? root.heldThread : root.currentThread
+        const leavesOpen = root.afterRemoval === "none" && open >= 0 && ids.includes(open)
+        let next = -1
+        if (!leavesOpen && (root.afterRemoval !== "none" || !root.keepNoThread)) {
+            next = !paged && paneOpen && inbox.rowOf(heldThread) >= 0 && !ids.includes(heldThread) ? heldThread : -1
+            for (let i = Math.max(...at) + 1; i < list.listView.count && next < 0; i++)
+                if (!ids.includes(inbox.threadId(i))) next = inbox.threadId(i)
+            for (let i = Math.min(...at) - 1; i >= 0 && next < 0; i--)
+                if (!ids.includes(inbox.threadId(i))) next = inbox.threadId(i)
+        }
+        removal = { rows, kind, destination, name, next, open: leavesOpen ? open : -1 }
         list.leavingThreads = ids
         fadeRows.restart()
     }
@@ -458,6 +525,7 @@ AppFrame {
     function finishRemoval() {
         const r = removal
         removal = null
+        if (r.open >= 0) root.beginNoThreadAfterRemoval(inbox.rowOf(r.open))
         for (const row of r.rows) {
             if (r.kind === "archive") inbox.archive(row.id)
             else if (r.kind === "delete") inbox.trash(row.id)
@@ -758,6 +826,7 @@ AppFrame {
         const row = inbox.rowOf(unarchived)
         if (row < 0) return
         unarchived = -1
+        root.clearNoThreadAfterRemoval()
         list.currentIndex = row
         list.listView.positionViewAtIndex(row, ListView.Contain)
     }
@@ -1016,6 +1085,7 @@ AppFrame {
         draftReaderThread = -1
         if (singleAccount && account < 0) account = nav.accounts[0].id
         const same = scope === account && mailbox === key && folder === folderName
+        if (!same) root.clearNoThreadAfterRemoval()
         if (revealAccount && account >= 0 && openAccounts[account] !== true) setOpen(account, true)
         if (revealAccount) sidebarState.openFolders(sidebar.keysAbove(account, folderName))
         if (rememberMailbox) {
@@ -1027,7 +1097,7 @@ AppFrame {
         list.search.chips = []
         if (same) {
             inbox.setView(account, key, folderName)
-            if (!draftsView && restoringMailbox && inbox.threadCount > 0 && list.currentIndex < 0 && addedAccount === "") list.currentIndex = 0
+            if (!draftsView && restoringMailbox && !root.keepNoThread && inbox.threadCount > 0 && list.currentIndex < 0 && addedAccount === "") list.currentIndex = 0
             mailboxChosen = true
             return
         }
@@ -1056,6 +1126,7 @@ AppFrame {
         if (pendingThread < 0) return false
         const row = inbox.rowOf(pendingThread)
         if (row >= 0) {
+            root.clearNoThreadAfterRemoval()
             list.currentIndex = row
             list.listView.positionViewAtIndex(row, ListView.Contain)
             pendingThread = -1
@@ -1090,7 +1161,7 @@ AppFrame {
                 list.currentIndex = inbox.rowOf(saved.thread)
                 list.listView.contentY = list.listView.originY + saved.offset
             }
-            if (!root.draftsView && !inbox.searching && root.pickFirst && list.currentIndex < 0 && inbox.threadCount > 0) list.currentIndex = 0
+            if (!root.draftsView && !inbox.searching && !root.keepNoThread && root.pickFirst && list.currentIndex < 0 && inbox.threadCount > 0) list.currentIndex = 0
             root.pickFirst = false
             Qt.callLater(list.nearEnd)
         }
@@ -1365,6 +1436,7 @@ AppFrame {
         if (draftsView) return draftReaderThread === id
         const row = inbox.rowOf(id)
         if (row < 0) return false
+        root.clearNoThreadAfterRemoval()
         list.currentIndex = row
         list.listView.positionViewAtIndex(row, ListView.Contain)
         if (selecting) openedThread = id
@@ -1716,8 +1788,10 @@ AppFrame {
                 unified: root.sidebarTotal
                 countUnread: root.countUnread
                 outbox: root.sidebarOutbox
+                calendar: root.calendarActive
                 dropAllowed: (account, key, folderName) => actions.dropAction(account, key, folderName) !== null
                 onThreadsDropped: (account, key, folderName) => actions.dropOn(account, key, folderName)
+                onMailRequested: reason => root.mailRequested(reason)
                 // The header gives up its space as the account name flies to the list.
                 headerReveal: root.docked && root.scopeFlightNeeded ? dockMotion.progress : 1
                 titleHidden: scopeFlight.visible
@@ -2099,6 +2173,7 @@ AppFrame {
     function applySearch() { mailSearch.applySearch() }
     onQueryChanged: {
         pendingThread = -1
+        root.clearNoThreadAfterRemoval()
         if (paged) navigation.next = []
     }
     readonly property alias searchState: mailSearch.searchState
@@ -2166,6 +2241,7 @@ AppFrame {
         cornerRoom: root.listAtCorner ? WindowFrame.buttonsRoom : 0
         onBackClicked: navigation.back()
         onThreadOpened: (index, previousIndex) => {
+            root.clearNoThreadAfterRemoval()
             // A click or Enter on a row (docs/adr/0026); the arrows move the cursor only.
             if (!root.draftsView && !root.outboxView) Analytics.count(inbox.searching ? "search_result_open" : "thread_open", "list")
             if (root.selecting) root.openedThread = inbox.threadId(index)
@@ -2173,6 +2249,9 @@ AppFrame {
             root.choose(inbox.threadId(index))
         }
         onCursorMoved: root.cursorMoved()
+        gapCursor: root.keepNoThread
+        onGapCursorRequested: step => root.stepFromGap(step)
+        onBeforeThreadOpened: root.clearNoThreadAfterRemoval()
         // "Search Legal" in a folder, "Search Work" in one account's mailbox (sidebar.md S3).
         search.placeholderText: root.folder ? qsTr("Search %1").arg(root.folder)
             : root.scopeAccount && !root.singleAccount ? qsTr("Search %1").arg(root.scopeAccount.name)
@@ -2343,6 +2422,14 @@ AppFrame {
             }
         ]
     }
+    // With "Open nothing" after a removal, a new row or a sync can make the ListView select row
+    // 0 by itself: no row stays current until the person picks one.
+    Connections {
+        target: list.listView
+        function onCurrentIndexChanged() {
+            if (root.keepNoThread && list.currentIndex >= 0) list.currentIndex = -1
+        }
+    }
     // The header of a thread from its list row: { subject, tone, account, address }, or null.
     function rowHeader(thread) {
         const row = inbox.rowOf(thread)
@@ -2361,7 +2448,9 @@ AppFrame {
     readonly property bool moreThreads: !draftsView && !inbox.searching && ["", "loading"].includes(listEnd.state ?? "")
     function next() {
         const v = list.listView
-        if (v.currentIndex < v.count - 1 || v.count === 0) {
+        if (v.currentIndex < 0 && keepNoThread) {
+            if (stepFromGap(1)) cursorMoved()
+        } else if (v.currentIndex < v.count - 1 || v.count === 0) {
             v.incrementCurrentIndex()
             cursorMoved()
         } else if (!root.draftsView && !inbox.searching) {
@@ -2371,6 +2460,10 @@ AppFrame {
     }
     function previous() {
         const v = list.listView
+        if (v.currentIndex < 0 && keepNoThread) {
+            if (stepFromGap(-1)) cursorMoved()
+            return
+        }
         if (v.currentIndex <= 0) return
         v.decrementCurrentIndex()
         cursorMoved()
@@ -2378,7 +2471,7 @@ AppFrame {
     Connections {
         target: inbox
         function onRowsInserted(parent, first, last) {
-            if (root.nextWaits && first > list.currentIndex) {
+            if (!root.keepNoThread && root.nextWaits && first > list.currentIndex) {
                 root.nextWaits = false
                 list.currentIndex = first
                 root.cursorMoved()

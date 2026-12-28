@@ -152,6 +152,7 @@ async fn settings_change_in_their_stored_form_and_undo() {
             args(json!({"changes": {
                 "density": "comfortable",
                 "default_reply": "reply_all",
+                "after_removal": "none",
                 "load_remote_images": true,
                 "sender_faces": "open_peeps",
                 "my_domains": "Example.com, @example.org",
@@ -163,6 +164,7 @@ async fn settings_change_in_their_stored_form_and_undo() {
         .unwrap();
     assert_eq!(hub.host.setting("appearance/density"), "comfortable");
     assert_eq!(hub.host.setting("compose/defaultReply"), "replyAll");
+    assert_eq!(hub.host.setting("appearance/afterRemoval"), "none");
     assert_eq!(hub.host.setting("privacy/blockRemoteImages"), false);
     assert_eq!(hub.host.setting("privacy/senderFaces"), "open-peeps");
     assert_eq!(
@@ -181,6 +183,7 @@ async fn settings_change_in_their_stored_form_and_undo() {
 
     let read = hub.call(agent, "get_settings", Map::new()).await.unwrap();
     assert_eq!(read["settings"]["default_reply"]["value"], "reply_all");
+    assert_eq!(read["settings"]["after_removal"]["value"], "none");
     assert_eq!(read["settings"]["load_remote_images"]["value"], true);
     assert_eq!(
         read["settings"]["notify_about_by_account"]["value"],
@@ -189,7 +192,7 @@ async fn settings_change_in_their_stored_form_and_undo() {
 
     let lines = hub.agents.activity(agent, 10).unwrap();
     assert!(
-        lines[0].text.starts_with("Changed 7 settings"),
+        lines[0].text.starts_with("Changed 8 settings"),
         "{}",
         lines[0].text
     );

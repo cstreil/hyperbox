@@ -1056,6 +1056,21 @@ Item {
                         onToggled: root.appearance.dimReadThreads = checked
                     }
                 }
+                SettingRow {
+                    title: qsTr("After archive, delete or move")
+                    description: qsTr("What opens when the open thread leaves the list.")
+                    Segmented {
+                        objectName: "afterRemovalControl"
+                        Layout.preferredWidth: Theme.px(240)
+                        label: qsTr("After archive, delete or move")
+                        options: [
+                            { value: "next", label: qsTr("Open the next thread") },
+                            { value: "none", label: qsTr("Open nothing") }
+                        ]
+                        value: root.appearance.afterRemoval ?? "next"
+                        onActivated: v => root.appearance.afterRemoval = v
+                    }
+                }
             }
         }
         SettingGroup {

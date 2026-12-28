@@ -1,6 +1,7 @@
 import QtCore
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Shapes
 import Hyperbox
 import Hyperbox.Ui
 
@@ -21,7 +22,23 @@ FocusScope {
     // The app rail in Main.qml, and the window's width beside it.
     property Item appRail: null
     property real frameWidth: width
-    readonly property bool railShown: !compact || navigationOpen
+    // The main window's room for the macOS window buttons (Main's chrome.buttonsInset).
+    property real buttonsRoom: 0
+    // The sidebar width chosen in either workspace (kept by AppShell) and the width on show.
+    property real sidebarWidth: Theme.sidebarWidth
+    property real sidebarChosenWidth: Theme.sidebarWidth
+    signal sidebarWidthRequested(real value)
+    // The workspace the switch shows: Calendar on screen or pending, as the rail (Main binds it).
+    property bool workspaceCalendar: true
+    // The mail accounts of the shared account switcher (Main binds them), with their counts and
+    // health; the calendar page still lists every calendar account.
+    property var mailAccounts: []
+    property bool countUnread: false
+    property string moreNote: ""
+    property string profile: AppInfo.profile
+    // Wide with the sidebar open: the calendar sidebar stands alone and the app rail is hidden.
+    readonly property bool standaloneSidebar: docked && sidebarExpanded
+    readonly property bool railShown: (!compact || navigationOpen) && !standaloneSidebar
     readonly property bool panelShown: docked ? sidebarExpanded : navigationOpen
     property bool embedded: false
     property bool workspaceActive: true
@@ -36,6 +53,11 @@ FocusScope {
     // Islands: the sidebar on the chrome, the calendar as one island beside it.
     readonly property bool islands: Theme.islands && !compact
     readonly property int islandGap: islands ? 6 : 0
+    // Classic, not compact: the calendar sits on a sheet like the mail list and reader: 8 px from
+    // the top, right and bottom, radius 12.
+    readonly property bool classicSheet: !Theme.islands && !compact
+    readonly property int sheetInset: islands ? islandGap : compact ? 0 : 8
+    readonly property int sheetRadius: Theme.radiusLg
     readonly property bool navCover: navigationOpen && !docked
     property Item returnFromNavigation
     property int leaveReason: Qt.TabFocusReason
@@ -70,11 +92,13 @@ FocusScope {
     }
     WorkspaceDockMotion {
         id: dockMotion
+        width: root.sidebarWidth
         expanded: root.docked && root.sidebarExpanded
         animate: root.activePage && root.docked
     }
     function focusNavigationToggle(reason = Qt.TabFocusReason) {
         if (compact) toolbar.backButton.forceActiveFocus(reason)
+        else if (docked && sidebarExpanded) expandedNav.item?.focusToggle(reason)
         else appRail?.focusToggle(reason)
     }
     function focusDestination(reason = Qt.TabFocusReason) {
@@ -82,13 +106,40 @@ FocusScope {
         else if (navigationOpen || docked && sidebarExpanded) expandedNav.item?.focusDestination(reason)
         else appRail?.focusCurrent(reason)
     }
+    function inside(item, ancestor) {
+        for (let child = item; child; child = child.parent)
+            if (child === ancestor) return true
+        return false
+    }
+    // F6's second region: the calendar itself, starting at its first toolbar control (Today).
+    function focusCalendarContent(reason = Qt.TabFocusReason) {
+        const today = toolbar.children.find(c => c.visible && c.enabled && c.clicked !== undefined && c.text === qsTr("Today"))
+        if (today) today.forceActiveFocus(reason)
+        else toolbar.forceActiveFocus(reason)
+    }
+    function focusRegion(step) {
+        const nav = root.docked && root.sidebarExpanded ? expandedNav.item
+            : root.appRail && root.appRail.visible ? root.appRail : null
+        const regions = []
+        if (nav) regions.push(nav)
+        regions.push(content)
+        const active = root.Window.window?.activeFocusItem
+        const here = regions.findIndex(region => root.inside(active, region))
+        const next = regions[(here + step + regions.length) % regions.length]
+        if (next === content) root.focusCalendarContent(Qt.TabFocusReason)
+        else if (next === expandedNav.item) next.focusDestination(Qt.TabFocusReason)
+        else next.focusCurrent(Qt.TabFocusReason)
+    }
     function toggleNavigation(reason = Qt.TabFocusReason) {
         if (!activePage) return
         if (docked) {
             const next = !sidebarExpanded
             if (!embedded) sidebarExpanded = next
             sidebarExpansionRequested(next)
-            Qt.callLater(() => focusNavigationToggle(reason))
+            Qt.callLater(() => {
+                if (next && docked && expandedNav.item) expandedNav.item.focusToggle(reason)
+                else focusNavigationToggle(reason)
+            })
         } else if (navigationOpen) closeNavigation(reason)
         else {
             returnFromNavigation = root.Window.window?.activeFocusItem
@@ -121,13 +172,16 @@ FocusScope {
         if (ready) drafts.read()
     }
     onEmbeddedChanged: readRetainedDraft()
+    // Settings was opened from the calendar foot: Esc or Back goes back to its Settings button.
+    property bool settingsFromFoot: false
     function restoreAfterSettings(reason = Qt.TabFocusReason) {
         if (settingsFromNavigation && !docked) navigationOpen = true
         settingsFromNavigation = false
         Qt.callLater(() => {
             if (!activePage) return
             if (settingsFooterOpener) {
-                if (appRail) appRail.focusSettings(reason)
+                if (root.docked && root.sidebarExpanded) expandedNav.item?.focusSettings(reason)
+                else if (appRail) appRail.focusSettings(reason)
                 else focusDestination(reason)
                 workspaceFocus = null
             } else restoreWorkspaceFocus(reason)
@@ -163,10 +217,13 @@ FocusScope {
     function cancelWorkspaceLeave() { drafts.cancelLeave() }
     function prepareWorkspaceLeave(destination = "mail", reason = Qt.TabFocusReason) {
         if (!drafts.leaveApproved) {
+            const fromFoot = root.settingsFromFoot
+            root.settingsFromFoot = false
             leaveReason = reason
             workspaceFocus = root.Window.window?.activeFocusItem
             settingsFromNavigation = destination === "settings" && navigationOpen
-            settingsFooterOpener = destination === "settings" && workspaceFocus?.objectName === "workspaceSettings"
+            settingsFooterOpener = destination === "settings"
+                && (workspaceFocus?.objectName === "workspaceSettings" || fromFoot)
         }
         return drafts.prepareLeave(destination)
     }
@@ -415,6 +472,22 @@ FocusScope {
     readonly property var offAccounts: accounts.filter(a => !a.connected && !a.calendars.length && (a.google || a.caldav) || a.key === connectingKey)
     readonly property var calendarAccounts: accounts.filter(a => (a.connected || a.calendars.length > 0) && a.key !== connectingKey)
     readonly property var sidebarAccounts: calendarAccounts.concat(offAccounts)
+    function accountId(key) {
+        const value = String(key ?? "")
+        return value.startsWith("a:") && Number.isFinite(Number(value.slice(2))) ? Number(value.slice(2)) : -1
+    }
+    // The shared account switcher's accounts: every calendar account with the mail account's
+    // counts and health when Main gives them.
+    readonly property var switcherAccounts: root.accounts.map(a => {
+        const id = root.accountId(a.key)
+        const mail = root.mailAccounts.find(m => m.id === id) ?? {}
+        return {
+            key: a.key, id: id, name: a.name || mail.name || "", tone: a.tone ?? mail.tone ?? 1,
+            address: a.address || mail.address || "", new: mail.new ?? 0, unread: mail.unread ?? 0,
+            health: mail.health ?? "", healthText: mail.healthText ?? "",
+            iconPath: mail.iconPath ?? "", letter: mail.letter ?? "", avatar: mail.avatar ?? ""
+        }
+    })
     // The first calendar connected from the setup page: when its done has played, the accounts
     // still off pulse twice.
     property bool firstConnect: false
@@ -915,6 +988,9 @@ FocusScope {
     KeyAction { action: "workspace.shortcuts"; enabled: root.calendarKeys; onActivated: root.openShortcuts() }
     KeyAction { action: "workspace.toggleSidebar"; enabled: root.activePage && !root.workspaceMenuOpen && (root.calendarKeys || root.navigationOpen); onActivated: root.toggleNavigation() }
     Shortcut { sequence: "Escape"; enabled: root.navigationOpen && root.activePage && !root.workspaceMenuOpen; onActivated: root.closeNavigation() }
+    // F6 and Shift F6 (sidebar.md "Keys"): the focus moves between the navigation and the calendar.
+    KeyAction { action: "app.focusNext"; enabled: root.calendarKeys && !root.compact && !actionToast.takesF6 && !conflictToast.takesF6; onActivated: root.focusRegion(1) }
+    KeyAction { action: "app.focusPrevious"; enabled: root.calendarKeys && !root.compact; onActivated: root.focusRegion(-1) }
     KeyAction { action: "calendar.newEvent"; enabled: root.calendarKeys && !!root.defaultCalendar; onActivated: root.createOnDate(root.viewDate) }
     KeyAction { action: "calendar.dayView"; enabled: root.calendarKeys; onActivated: root.changeView("day", root.repeated(action), "shortcut") }
     KeyAction { action: "calendar.weekView"; enabled: root.calendarKeys; onActivated: root.changeView("week", root.repeated(action), "shortcut") }
@@ -983,7 +1059,21 @@ FocusScope {
         Keys.onEnterPressed: root.showDetails(entry, occurrence)
     }
 
-    Rectangle { anchors.fill: parent; color: root.islands ? Theme.navGround : Theme.canvas }
+    Rectangle { anchors.fill: parent; color: root.islands || root.classicSheet ? Theme.navGround : Theme.canvas }
+    // Classic: the calendar sits on a rounded sheet 8 px from the top, right and bottom, the
+    // sidebar's ground showing around it (no line between the two).
+    Rectangle {
+        visible: root.classicSheet
+        anchors {
+            fill: parent
+            leftMargin: root.contentLeft
+            topMargin: root.sheetInset
+            rightMargin: root.sheetInset
+            bottomMargin: root.sheetInset
+        }
+        radius: root.sheetRadius
+        color: Theme.pageGround
+    }
     function activationReason() {
         return root.Window.window?.activeFocusItem?.visualFocus ? Qt.TabFocusReason : Qt.MouseFocusReason
     }
@@ -996,6 +1086,14 @@ FocusScope {
         connectingKey: root.connectingKey
         noticeFor: key => root.noticeFor(key)
         offPulses: root.offPulses
+        standalone: root.docked && root.sidebarExpanded
+        buttonsRoom: root.buttonsRoom
+        calendarActive: root.workspaceCalendar
+        choiceAccounts: root.switcherAccounts
+        countUnread: root.countUnread
+        contextEnabled: root.activePage && !root.workspaceMenuOpen
+        moreNote: root.moreNote
+        profile: root.profile
         onConnectRequested: key => root.startConsent(root.accounts.find(a => a.key === key))
         sharedSelection: true
         openAccount: root.expandedAccount
@@ -1017,11 +1115,19 @@ FocusScope {
         onCalendarColorChosen: (key, choice) => root.weekModel.setCalendarColor(key, choice)
         bookingView: root.bookingView
         onBookingRequested: view => root.openBooking(view)
+        onMailRequested: reason => root.mailRequested(reason)
+        onCalendarRequested: reason => root.chooseCalendar(reason)
+        onSettingsRequested: reason => {
+            root.settingsFromFoot = true
+            root.settingsRequested(reason)
+        }
+        onMoreRequested: anchor => root.moreRequested(anchor)
+        onToggleRequested: reason => root.toggleNavigation(reason)
     }
     Item {
         id: content
         objectName: "calendarWorkspaceContent"
-        anchors { fill: parent; leftMargin: root.contentLeft; topMargin: root.islandGap; rightMargin: root.islandGap; bottomMargin: root.islandGap }
+        anchors { fill: parent; leftMargin: root.contentLeft; topMargin: root.sheetInset; rightMargin: root.sheetInset; bottomMargin: root.sheetInset }
         enabled: root.activePage && !root.navCover
         clip: true
         Rectangle { visible: root.islands; anchors.fill: parent; color: Theme.island }
@@ -1362,6 +1468,60 @@ FocusScope {
             }
         }
     }
+    // Classic: the four corners of the sheet, covered in the ground color so the panes' square
+    // backgrounds round without a layer or a shader mask on the content.
+    component SheetCorner: Shape {
+        id: cover
+        property real radius: Theme.radiusLg
+        width: radius
+        height: radius
+        preferredRendererType: Shape.CurveRenderer
+        ShapePath {
+            fillColor: Theme.navGround
+            strokeColor: "transparent"
+            strokeWidth: 0
+            startX: 0
+            startY: 0
+            PathLine { x: cover.radius; y: 0 }
+            PathArc {
+                x: 0; y: cover.radius
+                radiusX: cover.radius; radiusY: cover.radius
+                direction: PathArc.Counterclockwise
+            }
+            PathLine { x: 0; y: 0 }
+        }
+    }
+    SheetCorner {
+        parent: root
+        z: 4
+        visible: root.classicSheet
+        radius: root.sheetRadius
+        anchors { left: parent.left; top: parent.top; leftMargin: root.contentLeft; topMargin: root.sheetInset }
+    }
+    SheetCorner {
+        parent: root
+        z: 4
+        visible: root.classicSheet
+        radius: root.sheetRadius
+        rotation: 90
+        anchors { right: parent.right; top: parent.top; rightMargin: root.sheetInset; topMargin: root.sheetInset }
+    }
+    SheetCorner {
+        parent: root
+        z: 4
+        visible: root.classicSheet
+        radius: root.sheetRadius
+        rotation: 180
+        anchors { right: parent.right; bottom: parent.bottom; rightMargin: root.sheetInset; bottomMargin: root.sheetInset }
+    }
+    SheetCorner {
+        parent: root
+        z: 4
+        visible: root.classicSheet
+        radius: root.sheetRadius
+        rotation: 270
+        anchors { left: parent.left; bottom: parent.bottom; leftMargin: root.contentLeft; bottomMargin: root.sheetInset }
+    }
     // Islands: the grid paints to its edges, so the chrome covers the island's corners: a frame
     // with a rounded inner edge, one rectangle instead of a layer mask.
     Item {
@@ -1385,6 +1545,15 @@ FocusScope {
         onPressed: {
             const card = root.creating ? quickCreate.item : eventEditor.item
             if (card && !card.blockDismissal) card.close()
+        }
+    }
+    // Esc moves the focus out of the calendar sidebar to the calendar, as Mail does to its list.
+    Keys.onEscapePressed: event => {
+        if (!root.activePage) { event.accepted = false; return }
+        const active = root.Window.window?.activeFocusItem
+        if (active && root.docked && root.sidebarExpanded && root.inside(active, expandedNav.item)) {
+            root.focusCalendarContent(Qt.TabFocusReason)
+            event.accepted = true
         }
     }
     // Medium windows: a click outside the floating panel closes it; nothing dims (S4).
@@ -1415,12 +1584,27 @@ FocusScope {
         Loader {
             id: expandedNav
             anchors { top: parent.top; bottom: parent.bottom }
-            width: root.compact ? root.width : Theme.sidebarWidth
+            width: root.compact ? root.width : root.docked ? root.sidebarWidth : Theme.sidebarWidth
             active: root.docked && root.sidebarExpanded || root.navigationOpen || navHost.visible
             enabled: root.navigationOpen || root.docked && root.sidebarExpanded
             opacity: root.docked ? 1 : root.panelProgress
             x: root.docked ? dockMotion.panelShift : (root.panelProgress - 1) * (root.compact ? 24 : 12)
             sourceComponent: NavigationSidebar { phoneRoot: root.compact }
+        }
+        // Docked, wide: the handle on the sidebar's right border changes the width kept by
+        // AppShell, the same as the mail sidebar's.
+        PaneResizer {
+            objectName: "calendarSidebarResizer"
+            anchors { top: parent.top; bottom: parent.bottom; right: parent.right; rightMargin: root.islandGap - 5 }
+            visible: root.docked && root.sidebarExpanded && !dockMotion.moving
+            value: root.sidebarChosenWidth
+            shownValue: root.sidebarWidth
+            from: Theme.sidebarWidthMin
+            to: Theme.sidebarWidthMax
+            defaultValue: Theme.sidebarWidth
+            label: qsTr("Resize sidebar")
+            widthText: qsTr("Sidebar width %1 pixels")
+            onMoved: v => root.sidebarWidthRequested(v)
         }
         Keys.onPressed: event => {
             if (!root.navCover || event.key !== Qt.Key_Tab && event.key !== Qt.Key_Backtab) return

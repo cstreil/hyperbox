@@ -65,6 +65,7 @@ pub const KEYS: &[(&str, Kind)] = &[
     ("appearance/accountStyle", Choice(&["bar", "dot", "icon"])),
     ("appearance/previews", Bool),
     ("appearance/dimReadThreads", Bool),
+    ("appearance/afterRemoval", Choice(&["next", "none"])),
     ("appearance/sidebarCounts", Choice(&["new", "unread"])),
     ("appearance/relativeTimestamps", Bool),
     ("appearance/matchHtmlMail", Bool),
@@ -405,6 +406,7 @@ mod tests {
         let all = [
             ("appearance/mode", json!("dark")),
             ("appearance/density", json!("huge")),
+            ("appearance/afterRemoval", json!("none")),
             ("compose/undoSend", json!("20")),
             ("advanced/editorCommand", json!("rm -rf ~")),
             ("advanced/textEditor", json!(true)),
@@ -418,6 +420,7 @@ mod tests {
             taken(all.iter().map(|(n, v)| (*n, v))),
             [
                 ("appearance/mode".to_owned(), json!("dark")),
+                ("appearance/afterRemoval".into(), json!("none")),
                 ("compose/undoSend".into(), json!(20)),
                 ("privacy/imagesFrom".into(), json!(["ana@example.com"])),
             ]

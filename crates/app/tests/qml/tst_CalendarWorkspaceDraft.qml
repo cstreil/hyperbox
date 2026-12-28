@@ -119,7 +119,7 @@ Item {
                   return !!ctrl("calendarSidebarCreate")
               },
               then: () => click(ctrl("calendarSidebarCreate")) },
-            { what: "the quick create card opens", until: () => card()?.opened && ctrl("railMail"),
+            { what: "the quick create card opens", until: () => card()?.opened && ctrl("workspaceMail"),
               then: () => {
                   card().title = "Quarterly draft"
                   const fields = card().draftFields()
@@ -129,7 +129,7 @@ Item {
                   card().turnStart(9 * 60 + 45)
                   request = card().requestId
                   fake.shouldFail = true
-                  click(ctrl("railMail"))
+                  click(ctrl("workspaceMail"))
               } },
             { what: "the failed write warns", until: () => draftWarning()?.opened,
               then: () => {
@@ -235,12 +235,12 @@ Item {
               } },
             { what: "Retry reads the draft", until: () => !page.draftReadFailed && ctrl("calendarSidebarCreate"),
               then: () => click(ctrl("calendarSidebarCreate")) },
-            { what: "the card opens again", until: () => card()?.opened && ctrl("railMail") && ctrl("railCalendar"),
+            { what: "the card opens again", until: () => card()?.opened && ctrl("workspaceMail") && ctrl("workspaceCalendar"),
               then: () => {
                   card().title = "Keep in Calendar"
-                  click(ctrl("railMail"))
+                  click(ctrl("workspaceMail"))
                   check(page.writingDraft, "first input starts draft write")
-                  click(ctrl("railCalendar"))
+                  click(ctrl("workspaceCalendar"))
               } },
             { what: "the draft write ends", until: () => !page.writingDraft,
               then: () => {

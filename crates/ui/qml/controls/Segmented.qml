@@ -6,12 +6,19 @@ import Hyperbox.Ui
 // A choice of two to four options that applies at once, sized to its content:
 //     Segmented { label: qsTr("Theme"); options: ["System", "Dark", "Light"]; value: "System"
 //                 onActivated: v => settings.theme = v }
-// An option is a string or { value, label, disabled, reason }. Tab lands on the selected option;
-// the arrow keys move the selection and apply it (focus follows the selection), past a disabled
-// option. A disabled option says its `reason` in a tooltip.
+// An option is a string or { value, label, disabled, reason, icon, padding, accessibleName }. An
+// `icon` is drawn before the label; `padding` is the option's side padding (14 by default).
+// Tab lands on the selected option; the arrow keys move the selection and apply it (focus follows
+// the selection), past a disabled option. A disabled option says its `reason` in a tooltip.
 // `manual` (the invitation answer): the arrows move the focus only, and Enter or Space
 // picks the focused option. `value` may match no option: then no thumb shows, and Tab lands on
 // the first option. A pick does not set `value`: the owner binds it to its data.
+// `controlled` (a workspace switch): a pick emits `activated` at once and keeps `value` bound to
+// the owner's data, so a refused change leaves the thumb where it was. The focus follows the
+// pick, as in the normal mode.
+// `reselect`: a click on the selected option also emits `activated` (to cancel a pending leave).
+// `activationReason` is the reason of the last pick (a click, or a key), for a signal that needs
+// it.
 T.Control {
     id: root
 
@@ -19,10 +26,14 @@ T.Control {
     property var options: []
     property var value
     property bool manual: false
+    property bool controlled: false
+    property bool reselect: false
     // Draws a state without input, for the gallery and the state matrix: focus (on the selected
     // option), or hover | active on the option whose value is `forceValue`.
     property string forceState: ""
     property var forceValue
+    // MouseFocusReason or TabFocusReason: what caused the last pick.
+    property int activationReason: Qt.MouseFocusReason
 
     // The user picked an option (click, Space, or an arrow key). `value` is already set.
     signal activated(var value)
@@ -54,6 +65,7 @@ T.Control {
         for (let i = 0; i < items.length && items[next].disabled; i++)
             next = (next + step + items.length) % items.length
         if (items[next].disabled) return
+        activationReason = reason
         if (reason === Qt.TabFocusReason) buttons.itemAt(next).forceActiveFocus(reason)
         // A thumb that was not shown appears in place; it does not slide in.
         thumb.slides = thumb.width > 0
@@ -62,8 +74,9 @@ T.Control {
             activated(items[next].value)
             return
         }
-        value = items[next].value
-        activated(value)
+        // Controlled: the owner binds `value` too; do not break the binding here.
+        if (!controlled) value = items[next].value
+        activated(items[next].value)
     }
 
     onValueChanged: if (thumb.width > 0) thumb.slides = true
@@ -95,8 +108,9 @@ T.Control {
             // Off until the thumb has a place: the first layout must place it, not slide it in from 0.
             // A value set from outside (a shortcut) glides too.
             property bool slides: false
-            // Reads `count`, so the binding runs again when the Repeater makes its items.
-            readonly property Item current: root.currentIndex >= 0 && root.currentIndex < buttons.count ? buttons.itemAt(root.currentIndex) : null
+            // Reads `made`, so the binding runs again for each item: in an asynchronous Loader
+            // they come after `count`.
+            readonly property Item current: buttons.made > 0 && root.currentIndex >= 0 && root.currentIndex < buttons.count ? buttons.itemAt(root.currentIndex) : null
             visible: current !== null
             anchors.top: parent.top
             anchors.bottom: parent.bottom
@@ -123,11 +137,15 @@ T.Control {
 
             Repeater {
                 id: buttons
+                // Items made so far; only its change counts (see the thumb).
+                property int made: 0
+                onItemAdded: made++
                 model: root.items
                 delegate: T.AbstractButton {
                     id: option
                     required property var modelData
                     required property int index
+                    objectName: modelData.objectName ?? ""
                     readonly property bool selected: index === root.currentIndex
                     readonly property bool forced: root.forceValue === modelData.value
                     // Only an option that is not selected shows hover and pressed.
@@ -138,9 +156,10 @@ T.Control {
                     Layout.minimumWidth: implicitWidth
                     implicitWidth: Math.round(Math.max(implicitBackgroundWidth + leftInset + rightInset, implicitContentWidth + leftPadding + rightPadding))
                     implicitHeight: Math.round(Math.max(implicitBackgroundHeight + topInset + bottomInset, implicitContentHeight + topPadding + bottomPadding))
-                    // .hb-seg__opt: height 28px, padding 0 14px.
-                    leftPadding: 14
-                    rightPadding: 14
+                    // .hb-seg__opt: height 28px, padding 0 14px (an option can ask for another padding).
+                    readonly property real sidePadding: modelData.padding ?? 14
+                    leftPadding: sidePadding
+                    rightPadding: sidePadding
                     topPadding: 0
                     bottomPadding: 0
                     hoverEnabled: true
@@ -153,17 +172,29 @@ T.Control {
                     readonly property bool tabStop: selected || root.currentIndex < 0 && index === 0
                     focusPolicy: tabStop || activeFocus ? Qt.StrongFocus : Qt.ClickFocus
                     Accessible.role: Accessible.RadioButton
-                    Accessible.name: text
+                    Accessible.name: modelData.accessibleName ?? text
                     Accessible.checkable: true
                     Accessible.checked: selected
 
-                    onClicked: if (!selected) root.select(index, Qt.MouseFocusReason)
+                    onClicked: {
+                        if (selected) {
+                            if (root.reselect) {
+                                root.activationReason = Qt.MouseFocusReason
+                                root.activated(modelData.value)
+                            }
+                            return
+                        }
+                        root.select(index, Qt.MouseFocusReason)
+                    }
                     Keys.onPressed: event => {
                         const back = event.key === Qt.Key_Left || event.key === Qt.Key_Up
                         const ahead = event.key === Qt.Key_Right || event.key === Qt.Key_Down
                         if (root.manual) {
                             if (back || ahead) root.focusNext(index, back ? -1 : 1)
-                            else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) option.clicked()
+                            else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+                                root.activationReason = Qt.TabFocusReason
+                                option.clicked()
+                            }
                             else return
                             event.accepted = true
                             return
@@ -174,14 +205,36 @@ T.Control {
                         event.accepted = true
                     }
 
-                    contentItem: Label {
-                        horizontalAlignment: Text.AlignHCenter
-                        verticalAlignment: Text.AlignVCenter
-                        style: Theme.text.label
-                        color: !option.enabled ? Theme.fgDisabled
-                            : option.selected || option.showHover || option.showActive ? Theme.fg : Theme.fgMuted
-                        text: option.text
-                        StateFade on color { instant: () => option.showHover || option.showActive }
+                    // The label's own color is `contentItem.color`, and the row's width is its
+                    // `contentWidth` (a label alone, or the icon and the label together).
+                    contentItem: Item {
+                        id: optionContent
+                        readonly property alias label: caption
+                        readonly property color color: caption.color
+                        readonly property real contentWidth: optionRow.implicitWidth
+                        implicitWidth: optionRow.implicitWidth
+                        implicitHeight: optionRow.implicitHeight
+                        Row {
+                            id: optionRow
+                            anchors.centerIn: parent
+                            spacing: 6
+                            Icon {
+                                visible: (option.modelData.icon ?? "") !== ""
+                                anchors.verticalCenter: parent.verticalCenter
+                                name: option.modelData.icon ?? ""
+                                size: 16
+                                color: optionContent.color
+                            }
+                            Label {
+                                id: caption
+                                anchors.verticalCenter: parent.verticalCenter
+                                style: Theme.text.label
+                                color: !option.enabled ? Theme.fgDisabled
+                                    : option.selected || option.showHover || option.showActive ? Theme.fg : Theme.fgMuted
+                                text: option.text
+                                StateFade on color { instant: () => option.showHover || option.showActive }
+                            }
+                        }
                     }
 
                     // .hb-seg__opt: radius-md minus the 2 px padding; pressed: surface-pressed

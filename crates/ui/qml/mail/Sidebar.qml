@@ -11,7 +11,7 @@ import Hyperbox.Ui
 //
 // Standalone, the panel is the only navigation column (the app rail is hidden in a wide mail
 // window while the panel is open): a 48 px band holds Compose, the account switcher replaces the
-// header, the Calendar row sits after the mailboxes, the folders have no heading or icons, and the
+// header, the Mail | Calendar switch sits under it, the folders have no heading or icons, and the
 // foot holds Settings, More and the collapse button.
 //     Sidebar {
 //         accounts: [{ id: 1, name: "Gmail", tone: 1, address: "you@example.com", new: 2, open: true,
@@ -46,6 +46,8 @@ T.Pane {
     property bool contextEnabled: true
     // The sidebar is the only navigation column (the app rail is hidden beside it).
     property bool standalone: false
+    // Standalone: the workspace the switch shows (Calendar when on screen or pending, as the rail).
+    property bool calendar: false
     // Standalone: Settings is the current page, More has a note, and a dev build its badge.
     property bool settingsCurrent: false
     property string moreNote: ""
@@ -64,8 +66,9 @@ T.Pane {
     signal composeClicked()
     signal mailboxActivated(real account, string key, string folder)
     signal accountToggled(int index, bool open)
-    // Standalone only: the Calendar row, the account switcher, the foot's Settings and More, and
-    // the collapse button.
+    // Standalone only: the workspace switch, the account switcher, the foot's Settings and More,
+    // and the collapse button.
+    signal mailRequested(int reason)
     signal calendarRequested(int reason)
     signal accountRequested(int index)
     signal settingsRequested(int reason)
@@ -98,14 +101,15 @@ T.Pane {
     function focusCurrent(reason = Qt.TabFocusReason) {
         const stop = entries(scroll.contentItem).find(item => item.tabStop)
         if (stop) stop.forceActiveFocus(reason)
-        else (root.standalone ? bandCompose : compose).forceActiveFocus(reason)
+        else if (root.standalone) topBand.focusAction(reason)
+        else compose.forceActiveFocus(reason)
     }
     function focusDestination(reason = Qt.TabFocusReason) { focusCurrent(reason) }
     function focusToggle(reason = Qt.TabFocusReason) {
-        if (root.standalone) toggleButton.forceActiveFocus(reason)
+        if (root.standalone) foot.focusToggle(reason)
     }
     function focusSettings(reason = Qt.TabFocusReason) {
-        if (root.standalone) footSettings.forceActiveFocus(reason)
+        if (root.standalone) foot.focusSettings(reason)
     }
 
     implicitWidth: Theme.sidebarWidth
@@ -165,22 +169,6 @@ T.Pane {
         }
         collect(item)
         return items
-    }
-    // The first account with a problem, and its words; the closed switcher shows its icon.
-    readonly property var problemAccount: accounts.find(a => (a.health ?? "") !== "") ?? null
-    // Every problem with its account's name: another account than the chosen one may have it.
-    readonly property string problemText: accounts.filter(a => (a.health ?? "") !== "")
-        .map(a => a.name + " · " + (a.healthText ?? "")).join(", ")
-    function accountCount(account) { return (countUnread ? account.unread : account.new) ?? 0 }
-    function accountCountText(account) {
-        const n = accountCount(account)
-        if (n <= 0) return ""
-        return countUnread ? qsTr("%1 unread").arg(Format.exactCount(n)) : qsTr("%1 new").arg(Format.exactCount(n))
-    }
-    function openAccountMenu() {
-        if (root.single || root.accounts.length === 0) return
-        if (switcher.visualFocus) accountMenu.popupFromKeyboard(switcher)
-        else accountMenu.popup(switcher, 0, switcher.height + Theme.space1)
     }
 
     // Up and Down move the focus between the rows; Home and End go to the first and last.
@@ -303,63 +291,12 @@ T.Pane {
         }
     }
 
-    // A 30 x 30 icon button on the standalone panel (the mockup's .tool): Compose in the top
-    // band, More and the collapse button in the foot. Its name and keys show in a tooltip.
-    component IconTool: T.Button {
-        id: tool
-        property string accessibleText
-        property string kbd
-        // A 6 px fg dot at the top right (More's update note).
-        property bool dot: false
-        // The icon in fg beyond hover and focus (Compose, the band's main action).
-        property bool strong: false
-        implicitWidth: 30
-        implicitHeight: 30
-        padding: 0
-        hoverEnabled: true
-        focusPolicy: Qt.TabFocus
-        display: T.AbstractButton.IconOnly
-        Accessible.role: Accessible.Button
-        Accessible.name: accessibleText !== "" ? accessibleText : text
-        Accessible.description: KeyLabel.text(kbd)
-        contentItem: Item {
-            Icon {
-                anchors.centerIn: parent
-                name: tool.icon.name
-                size: 16
-                stroke: 1.5
-                color: tool.down ? Theme.fg : tool.strong || tool.hovered || tool.visualFocus ? Theme.fg : Theme.fgMuted
-            }
-        }
-        background: Rectangle {
-            radius: Theme.radiusMd
-            color: tool.down ? Theme.navPressed : tool.hovered ? Theme.navHover : "transparent"
-            StateFade on color { instant: () => tool.hovered || tool.down }
-            FocusRing { visible: tool.visualFocus; radius: Theme.radiusMd }
-        }
-        Rectangle {
-            visible: tool.dot
-            anchors { top: parent.top; right: parent.right; topMargin: 6; rightMargin: 6 }
-            width: 6
-            height: 6
-            radius: 3
-            color: Theme.fg
-        }
-        Tooltip {
-            x: tool.width + Theme.space2
-            y: Math.round((tool.height - height) / 2)
-            visible: tool.hovered || tool.visualFocus
-            text: tool.text
-            kbd: tool.kbd
-        }
-    }
-
     // The account name's flight to the list (AppShell): how much of the header keeps its space,
     // 0 to 1, and the title hidden while its copy flies. Its parts, for the flight's places.
     property real headerReveal: 1
     property bool titleHidden: false
-    readonly property Item titleMark: root.standalone ? whoMark : panelMark
-    readonly property Item titleLabel: root.standalone ? whoTitle : panelTitle
+    readonly property Item titleMark: root.standalone ? accountSwitcher.mark : panelMark
+    readonly property Item titleLabel: root.standalone ? accountSwitcher.label : panelTitle
 
     contentItem: ColumnLayout {
         opacity: root.island ? 1 : Theme.navOpacity
@@ -432,183 +369,38 @@ T.Pane {
 
         // Standalone: the 48 px band. On macOS the window buttons sit at its left; the empty band
         // drags the window (WindowChrome), and Compose sits at the right.
-        Item {
+        SidebarBand {
             id: topBand
             visible: root.standalone
-            Layout.fillWidth: true
-            Layout.leftMargin: 10
-            Layout.rightMargin: 10 + root.islandGap
-            // 48 px; the window buttons' safe area lies within it.
-            Layout.preferredHeight: Math.max(48, root.buttonsRoom)
-            IconTool {
-                id: bandCompose
-                objectName: "sidebarCompose"
-                anchors { right: parent.right; verticalCenter: parent.verticalCenter }
-                icon.name: "pencil"
-                text: qsTr("Compose")
-                kbd: Keymap.hint("mail.compose")
-                strong: true
-                onClicked: root.composeClicked()
-            }
+            buttonsRoom: root.buttonsRoom
+            islandGap: root.islandGap
+            actionObjectName: "sidebarCompose"
+            actionIcon: "pencil"
+            actionText: qsTr("Compose")
+            actionKbd: Keymap.hint("mail.compose")
+            onActionClicked: root.composeClicked()
         }
 
-        // Standalone: the account switcher (the mockup's 36 px .who row). Up to three overlapping
-        // account dots for All accounts, else the account's mark; its name and a chevron. With one
-        // account the row names it and opens no menu.
-        Item {
-            id: switcherBox
+        // Standalone: the account switcher, then the Mail | Calendar switch.
+        AccountSwitcher {
+            id: accountSwitcher
             visible: root.standalone
-            Layout.fillWidth: true
-            Layout.leftMargin: 10
-            Layout.rightMargin: 10 + root.islandGap
-            Layout.preferredHeight: Math.round(36 * root.headerReveal)
-            Layout.bottomMargin: 6 * root.headerReveal
-            clip: root.headerReveal < 1
-            opacity: root.titleHidden ? 0 : 1
-
-            T.AbstractButton {
-                id: switcher
-                objectName: "accountSwitcher"
-                anchors { left: parent.left; right: parent.right; top: parent.top }
-                height: 36
-                enabled: root.contextEnabled
-                hoverEnabled: true
-                focusPolicy: root.single ? Qt.NoFocus : Qt.TabFocus
-                leftPadding: 8
-                rightPadding: 8
-                spacing: 10
-                Accessible.role: root.single ? Accessible.StaticText : Accessible.Button
-                Accessible.checkable: !root.single
-                Accessible.checked: accountMenu.opened
-                Accessible.name: (root.account ? root.account.name : qsTr("All accounts"))
-                    + (root.problemText !== "" ? ", " + root.problemText : "")
-                onClicked: root.openAccountMenu()
-
-                contentItem: RowLayout {
-                    spacing: switcher.spacing
-                    // The 15 px lead column of every row; the swatch or dots are centered in it.
-                    Item {
-                        id: whoMark
-                        implicitWidth: 15
-                        implicitHeight: 15
-                        // All accounts: up to three overlapping dots in their account colors.
-                        // Each dot's 5 px box overlaps its neighbour visually through the 11 px
-                        // ring and 8 px dot centered in it; the boxes themselves do not overlap.
-                        Row {
-                            visible: root.account === null
-                            anchors.centerIn: parent
-                            Repeater {
-                                model: root.account === null ? root.accounts.slice(0, 3) : []
-                                delegate: Item {
-                                    required property var modelData
-                                    width: 5
-                                    height: 8
-                                    Rectangle {
-                                        anchors.centerIn: parent
-                                        width: 11
-                                        height: 11
-                                        radius: 5.5
-                                        color: root.island ? Theme.island : Theme.navGround
-                                    }
-                                    Rectangle {
-                                        anchors.centerIn: parent
-                                        width: 8
-                                        height: 8
-                                        radius: 4
-                                        color: Theme.accountColor(modelData.tone ?? 1)
-                                    }
-                                }
-                            }
-                        }
-                        AccountMark {
-                            visible: root.account !== null
-                            anchors.centerIn: parent
-                            tone: root.account?.tone ?? 1
-                            glyph: root.account !== null
-                            iconPath: root.account?.iconPath ?? ""
-                            letter: root.account?.letter ?? ""
-                            avatar: root.account?.avatar ?? ""
-                        }
-                    }
-                    Label {
-                        id: whoTitle
-                        Layout.fillWidth: true
-                        Layout.minimumWidth: 0
-                        style: Theme.text.control
-                        font.weight: 500
-                        color: Theme.fg
-                        elide: Text.ElideRight
-                        text: root.account ? root.account.name : qsTr("All accounts")
-                    }
-                    // Any account's problem shows on the closed switcher; the rail's health icons
-                    // are not beside it while the sidebar stands alone.
-                    Icon {
-                        visible: root.problemAccount !== null
-                        name: root.problemAccount?.health === "offline" ? "wifi-off"
-                            : root.problemAccount?.health === "cert" ? "shield-off"
-                            : root.problemAccount?.health === "syncing" ? "refresh" : "alert"
-                        size: 14
-                        color: root.problemAccount?.health === "offline" ? Theme.warning
-                            : root.problemAccount?.health === "signIn" || root.problemAccount?.health === "cert"
-                                ? Theme.danger : Theme.fgMuted
-                    }
-                    Icon {
-                        visible: !root.single && root.accounts.length > 0
-                        name: "chevron-down"
-                        size: 13
-                        color: Theme.fgSubtle
-                    }
-                }
-                background: Rectangle {
-                    radius: Theme.radiusMd
-                    color: switcher.down ? Theme.navPressed
-                        : !root.single && switcher.hovered ? Theme.navHover : "transparent"
-                    StateFade on color { instant: () => switcher.hovered || switcher.down }
-                    FocusRing { visible: switcher.visualFocus; radius: Theme.radiusMd }
-                }
-                Tooltip {
-                    x: switcher.width + Theme.space2
-                    y: Math.round((switcher.height - height) / 2)
-                    visible: (switcher.hovered || switcher.visualFocus) && root.problemText !== ""
-                    text: root.problemText
-                }
-            }
+            accounts: root.accounts
+            selectedAccount: root.selectedAccount
+            countUnread: root.countUnread
+            contextEnabled: root.contextEnabled
+            island: root.island
+            islandGap: root.islandGap
+            headerReveal: root.headerReveal
+            titleHidden: root.titleHidden
+            onAccountRequested: index => root.accountRequested(index)
         }
-
-        // The account menu: All accounts, then each account with its mark, its new or unread
-        // count (or its problem) and its key.
-        Menu {
-            id: accountMenu
-            objectName: "accountSwitcherMenu"
-            cardWidth: 252
-            onClosed: if (root.standalone && switcher.visible) switcher.forceActiveFocus(Qt.PopupFocusReason)
-            MenuItem {
-                objectName: "allAccountsItem"
-                text: qsTr("All accounts")
-                icon.name: "layers"
-                active: root.selectedAccount < 0
-                onTriggered: {
-                    accountMenu.close()
-                    root.accountRequested(-1)
-                }
-            }
-            MenuSeparator {}
-            Repeater {
-                model: root.accounts
-                delegate: MenuItem {
-                    required property var modelData
-                    required property int index
-                    text: modelData.name
-                    account: modelData.tone ?? 0
-                    active: root.selectedAccount === modelData.id
-                    meta: (modelData.health ?? "") !== "" ? (modelData.healthText ?? "") : root.accountCountText(modelData)
-                    kbd: index < 9 ? Keymap.hint("workspace.account" + (index + 1)) : ""
-                    onTriggered: {
-                        accountMenu.close()
-                        root.accountRequested(index)
-                    }
-                }
-            }
+        WorkspaceSwitch {
+            visible: root.standalone
+            calendar: root.calendar
+            islandGap: root.islandGap
+            onMailRequested: reason => root.mailRequested(reason)
+            onCalendarRequested: reason => root.calendarRequested(reason)
         }
 
         // .hb-sidebar__scroll: padding 0 8px 8px, gap 1px, with a 24 px fade at its bottom edge.
@@ -777,17 +569,7 @@ T.Pane {
                     current: root.selectedKey === "scheduled"
                     onClicked: root.mailboxActivated(root.selectedAccount, "scheduled", "")
                 }
-                // Standalone: Calendar opens the calendar, after Drafts/Outbox/Scheduled.
-                Entry {
-                    visible: root.standalone
-                    standalone: true
-                    icon.name: "calendar"
-                    text: qsTr("Calendar")
-                    place: null
-                    onClicked: root.calendarRequested(visualFocus ? Qt.TabFocusReason : Qt.MouseFocusReason)
-                }
-
-                // The folder tree; standalone it sits 18 px below the mailboxes and the Calendar row.
+                // The folder tree; standalone it sits 18 px below the mailboxes.
                 ColumnLayout {
                     id: tree
                     readonly property bool shown: root.account ? root.standalone
@@ -838,7 +620,7 @@ T.Pane {
                             }
                         }
                     }
-                    // Standalone, one account: its folders after the Calendar entry.
+                    // Standalone, one account: its folders after the mailboxes.
                     FolderRows {
                         visible: root.standalone && root.account !== null
                         accountData: root.standalone ? root.account : null
@@ -850,64 +632,18 @@ T.Pane {
 
         // Standalone foot: Settings on the left, then the rail's More menu (with its note), the
         // dev badge and the collapse button.
-        RowLayout {
+        SidebarFoot {
             id: foot
             visible: root.standalone
-            Layout.fillWidth: true
-            Layout.leftMargin: 10
-            Layout.rightMargin: 10 + root.islandGap
-            Layout.topMargin: 4
-            Layout.bottomMargin: 8
-            spacing: 2
-            SidebarItem {
-                id: footSettings
-                objectName: "workspaceSettings"
-                standalone: true
-                onIsland: root.island
-                icon.name: "settings"
-                text: qsTr("Settings")
-                tip: qsTr("Settings")
-                tipKbd: Keymap.hint("app.settings")
-                current: root.settingsCurrent
-                Layout.fillWidth: true
-                Layout.minimumWidth: 0
-                onClicked: root.settingsRequested(visualFocus ? Qt.TabFocusReason : Qt.MouseFocusReason)
-            }
-            IconTool {
-                id: moreButton
-                objectName: "workspaceMore"
-                icon.name: "more"
-                text: root.moreNote !== "" ? qsTr("More · %1").arg(root.moreNote) : qsTr("More")
-                accessibleText: root.moreNote !== "" ? qsTr("More, %1").arg(root.moreNote) : qsTr("More")
-                dot: root.moreNote !== ""
-                enabled: root.contextEnabled
-                onClicked: root.moreRequested(this)
-            }
-            Badge {
-                id: profileBadge
-                objectName: "sideProfile"
-                visible: root.profile !== ""
-                Layout.alignment: Qt.AlignVCenter
-                tone: "warning"
-                text: qsTr("DEV")
-                Accessible.name: qsTr("%1 profile").arg(root.profile)
-                HoverHandler { id: profileHover }
-                Tooltip {
-                    x: -width - Theme.space2
-                    y: Math.round((profileBadge.height - height) / 2)
-                    visible: profileHover.hovered
-                    text: qsTr("%1 profile: a debug build, with its own data").arg(root.profile)
-                }
-            }
-            IconTool {
-                id: toggleButton
-                objectName: "workspaceToggle"
-                icon.name: "sidebar"
-                text: qsTr("Collapse sidebar")
-                kbd: Keymap.hint("workspace.toggleSidebar")
-                enabled: root.contextEnabled
-                onClicked: root.toggleRequested(visualFocus ? Qt.TabFocusReason : Qt.MouseFocusReason)
-            }
+            settingsCurrent: root.settingsCurrent
+            contextEnabled: root.contextEnabled
+            moreNote: root.moreNote
+            profile: root.profile
+            island: root.island
+            islandGap: root.islandGap
+            onSettingsRequested: reason => root.settingsRequested(reason)
+            onMoreRequested: button => root.moreRequested(button)
+            onToggleRequested: reason => root.toggleRequested(reason)
         }
     }
 }

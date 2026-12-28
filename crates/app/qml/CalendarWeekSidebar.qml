@@ -26,6 +26,20 @@ Rectangle {
     required property var paletteData
     required property int firstDay
     property bool phoneRoot: false
+    // Wide window with the panel open: the calendar's sidebar stands alone (no app rail), in the
+    // same column layout as the mail sidebar (band, account switcher, workspace switch, foot).
+    property bool standalone: false
+    // The room the macOS window buttons keep at the top (Main's chrome.buttonsInset).
+    property real buttonsRoom: 0
+    // The workspace the switch shows (Calendar on screen or pending, as the rail).
+    property bool calendarActive: true
+    // The accounts of the account switcher (all accounts, with the mail counts and health), and
+    // whether the counts are unread threads.
+    property var choiceAccounts: []
+    property bool countUnread: false
+    property bool contextEnabled: true
+    property string moreNote: ""
+    property string profile: ""
     // One account only (sidebar.md S8, CalendarList `single`): its calendars are the list, with no
     // Unified Calendar, no "Accounts" label and no account row.
     readonly property bool single: accounts.length === 1 && offAccounts.length === 0
@@ -42,7 +56,39 @@ Rectangle {
     signal moreRequested(Item anchor)
     signal toggleRequested(int reason)
     signal calendarRequested(int reason)
-    function focusDestination(reason = Qt.TabFocusReason) { create.forceActiveFocus(reason) }
+    function focusDestination(reason = Qt.TabFocusReason) {
+        if (side.standalone) band.focusAction(reason)
+        else create.forceActiveFocus(reason)
+    }
+    function focusToggle(reason = Qt.TabFocusReason) {
+        if (side.standalone) foot.focusToggle(reason)
+    }
+    function focusSettings(reason = Qt.TabFocusReason) {
+        if (side.standalone) foot.focusSettings(reason)
+    }
+    function keyId(key) {
+        const value = String(key ?? "")
+        return value.startsWith("a:") && Number.isFinite(Number(value.slice(2))) ? Number(value.slice(2)) : -1
+    }
+    // The account switcher's accounts: the page's accounts with the mail counts and health when
+    // given, else the panel's own accounts.
+    readonly property var switcherList: choiceAccounts.length ? choiceAccounts
+        : accounts.concat(offAccounts).map(a => Object.assign({}, a, {
+            id: keyId(a.key), new: 0, unread: 0, health: "", healthText: "",
+            address: a.address ?? "", iconPath: "", letter: "", avatar: ""
+        }))
+    // The account on show: the chosen calendar's account, else the account of `scope`.
+    readonly property int selectedAccountId: {
+        if (scope === "") return -1
+        if (scope.startsWith("a:")) return keyId(scope)
+        const owner = accounts.find(a => (a.calendars ?? []).some(c => c.key === scope))
+        return owner ? keyId(owner.key) : -1
+    }
+    function chooseAccount(index) {
+        if (index < 0) { scopeRequested(""); return }
+        const account = switcherList[index]
+        if (account && account.key) scopeRequested(account.key)
+    }
     signal accountExpanded(string key)
     signal monthRequested(date value)
     property bool sharedSelection: false
@@ -114,7 +160,8 @@ Rectangle {
         radius: Theme.radiusMd
         color: Theme.island
     }
-    Rectangle { visible: !side.island && !side.phoneRoot; anchors { right: parent.right; top: parent.top; bottom: parent.bottom } width: 1; color: Theme.line }
+    // No line between the standalone sidebar and the sheet.
+    Rectangle { visible: !side.island && !side.phoneRoot && !side.standalone; anchors { right: parent.right; top: parent.top; bottom: parent.bottom } width: 1; color: Theme.line }
     function moveMonth(step) {
         selectMonth(new Date(monthShown.getFullYear(), monthShown.getMonth() + step, 1, 12))
         keyboardDate = monthShown
@@ -250,10 +297,51 @@ Rectangle {
     }
 
     ColumnLayout {
-        anchors { fill: parent; topMargin: side.islandGap; bottomMargin: side.islandGap; rightMargin: side.islandGap }
+        anchors {
+            fill: parent
+            topMargin: side.standalone ? 0 : side.islandGap
+            bottomMargin: side.standalone ? 0 : side.islandGap
+            rightMargin: side.standalone ? 0 : side.islandGap
+        }
         spacing: 0
+        // Standalone: the 48 px band, the account switcher and the Mail | Calendar switch, in the
+        // same places as the mail sidebar's.
+        SidebarBand {
+            id: band
+            visible: side.standalone
+            buttonsRoom: side.buttonsRoom
+            islandGap: side.islandGap
+            actionObjectName: side.standalone ? "calendarSidebarCreate" : ""
+            actionIcon: "plus"
+            actionText: qsTr("New event")
+            actionTooltip: side.canCreate || side.accounts.length ? qsTr("New event")
+                : side.offAccounts.length ? qsTr("Connect a calendar first")
+                : qsTr("Add an account that has a calendar first")
+            actionKbd: Keymap.hint("calendar.newEvent")
+            actionEnabled: side.canCreate
+            onActionClicked: side.newEventRequested()
+        }
+        AccountSwitcher {
+            id: switcher
+            visible: side.standalone
+            accounts: side.switcherList
+            selectedAccount: side.selectedAccountId
+            countUnread: side.countUnread
+            contextEnabled: side.contextEnabled
+            island: side.island
+            islandGap: side.islandGap
+            onAccountRequested: index => side.chooseAccount(index)
+        }
+        WorkspaceSwitch {
+            visible: side.standalone
+            calendar: side.calendarActive
+            islandGap: side.islandGap
+            onMailRequested: reason => side.mailRequested(reason)
+            onCalendarRequested: reason => side.calendarRequested(reason)
+        }
         // "All accounts" and how many calendars, or the account and its address.
         ColumnLayout {
+            visible: !side.standalone
             Layout.fillWidth: true
             Layout.leftMargin: 18; Layout.rightMargin: 18
             Layout.topMargin: 14
@@ -282,7 +370,8 @@ Rectangle {
         }
         Button {
             id: create
-            objectName: "calendarSidebarCreate"
+            visible: !side.standalone
+            objectName: side.standalone ? "" : "calendarSidebarCreate"
             Layout.fillWidth: true
             Layout.preferredHeight: 32
             Layout.leftMargin: 8; Layout.rightMargin: 8
@@ -300,12 +389,12 @@ Rectangle {
         }
         ColumnLayout {
             Layout.fillWidth: true; Layout.fillHeight: true
-            Layout.leftMargin: 8
-            Layout.rightMargin: 8
+            Layout.leftMargin: side.standalone ? 10 : 8
+            Layout.rightMargin: side.standalone ? 10 + side.islandGap : 8
             spacing: 2
             RowLayout {
                 Layout.fillWidth: true
-                Layout.topMargin: 12
+                Layout.topMargin: side.standalone ? 8 : 12
                 Layout.leftMargin: 9
                 CrossFadeLabel {
                     Layout.fillWidth: true; style: Theme.text.label
@@ -439,12 +528,25 @@ Rectangle {
                 opacity: visible ? 1 : 0
                 Behavior on opacity { OpacityAnimator { duration: Theme.fade(Theme.duration.fast) } }
                 Layout.fillWidth: true
-                Layout.bottomMargin: 8
+                Layout.bottomMargin: side.standalone ? 4 : 8
                 current: side.bookingView === "bookings"
                 onIsland: side.island
                 onSetupRequested: side.bookingRequested("setup")
                 onBookingsRequested: side.bookingRequested("bookings")
             }
+        }
+        // Standalone foot: Settings, More, the dev badge and the collapse button.
+        SidebarFoot {
+            id: foot
+            visible: side.standalone
+            contextEnabled: side.contextEnabled
+            moreNote: side.moreNote
+            profile: side.profile
+            island: side.island
+            islandGap: side.islandGap
+            onSettingsRequested: reason => side.settingsRequested(reason)
+            onMoreRequested: anchor => side.moreRequested(anchor)
+            onToggleRequested: reason => side.toggleRequested(reason)
         }
     }
 

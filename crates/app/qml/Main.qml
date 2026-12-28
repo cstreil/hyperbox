@@ -160,6 +160,8 @@ Window {
         // The snippet line in the list (View options, Previews).
         property bool previews: true
         property bool dimReadThreads: true
+        // next | none: what opens when the open thread leaves the list (After archive, delete or move).
+        property string afterRemoval: "next"
         // What the sidebar counts: new (new mail since you last looked) | unread (every unread thread).
         property string sidebarCounts: "new"
         property bool relativeTimestamps: true
@@ -930,7 +932,8 @@ Window {
         // the sidebar open is the exception: the sidebar stands alone and its 48 px band holds
         // the window buttons.
         readonly property bool railShown: window.mailReady && !!shell.item && (window.settingsOpen
-            || (window.displayingCalendar ? ((calendar.item?.railShown ?? true) || chrome.buttonsInset > 0)
+            || (window.displayingCalendar ? ((calendar.item?.railShown ?? true)
+                    || (chrome.buttonsInset > 0 && !(calendar.item?.standaloneSidebar ?? false)))
                 : (shell.item.railShown || (chrome.buttonsInset > 0 && !shell.item.standaloneSidebar))))
         property real pageLeft: railShown ? Theme.railWidth : 0
         // The docking motion also moves the shell out from under the rail (and back): animated
@@ -1001,6 +1004,7 @@ Window {
                 frameWidth: stage.width - themeEditor.dockWidth
                 workspaceActive: !window.displayingCalendar && !window.settingsOpen && !window.adding
                 calendarPending: window.calendarPending
+                calendarActive: window.calendarOpen && !window.settingsOpen
                 onCalendarRequested: reason => window.requestWorkspace(true, reason)
                 onBookingRequested: view => window.openBookingAt(view)
                 onBookingSetupFromReply: reply => window.openBookingAt("setup", "", reply)
@@ -1014,6 +1018,7 @@ Window {
                 onDensityRequested: v => appearanceSettings.density = v
                 onPreviewsRequested: on => appearanceSettings.previews = on
                 dimReadThreads: appearanceSettings.dimReadThreads
+                afterRemoval: appearanceSettings.afterRemoval
                 countUnread: appearanceSettings.sidebarCounts === "unread"
                 matchHtmlMail: appearanceSettings.matchHtmlMail
                 defaultReplyAll: composeSettings.defaultReply === "replyAll"
@@ -1073,6 +1078,15 @@ Window {
             Binding { target: calendar.item; property: "senderFaces"; value: privacySettings.senderFaces; when: !!calendar.item }
             Binding { target: calendar.item; property: "appRail"; value: windowRail; when: !!calendar.item }
             Binding { target: calendar.item; property: "frameWidth"; value: stage.width - themeEditor.dockWidth; when: !!calendar.item }
+            // The standalone calendar sidebar matches the mail sidebar: the window buttons' room,
+            // the width the person chose and the workspace switch's state (on screen or pending).
+            Binding { target: calendar.item; property: "buttonsRoom"; value: chrome.buttonsInset; when: !!calendar.item }
+            Binding { target: calendar.item; property: "sidebarWidth"; value: shell.item?.sidebarShownWidth ?? Theme.sidebarWidth; when: !!calendar.item }
+            Binding { target: calendar.item; property: "sidebarChosenWidth"; value: shell.item?.sidebarChosenWidth ?? Theme.sidebarWidth; when: !!calendar.item }
+            Binding { target: calendar.item; property: "workspaceCalendar"; value: window.calendarOpen && !window.settingsOpen; when: !!calendar.item }
+            Binding { target: calendar.item; property: "mailAccounts"; value: shell.item?.sidebarAccounts ?? []; when: !!calendar.item }
+            Binding { target: calendar.item; property: "countUnread"; value: shell.item?.countUnread ?? false; when: !!calendar.item }
+            Binding { target: calendar.item; property: "moreNote"; value: !updateFlow.dot ? "" : updateFlow.menuAction === "update" ? qsTr("update available") : qsTr("update ready"); when: !!calendar.item }
             // One account choice for both apps: the calendar shows the account chosen in the rail.
             Binding { target: calendar.item; property: "accountScope"; value: shell.item?.scope ?? -1; when: !!calendar.item && !!shell.item }
             Connections {
@@ -1083,6 +1097,7 @@ Window {
                 function onAddAccountRequested() { window.adding = true }
                 function onMoreRequested(anchor) { shell.item?.openGlobalMore(anchor, calendar.item) }
                 function onSidebarExpansionRequested(expanded) { if (shell.item) shell.item.sidebarExpanded = expanded }
+                function onSidebarWidthRequested(value) { if (shell.item) shell.item.sidebarWidth = value }
                 function onAccountScopeRequested(account) {
                     const index = shell.item?.nav.accounts.findIndex(a => a.id === account) ?? -1
                     shell.item?.chooseAccount(account < 0 ? -1 : index)

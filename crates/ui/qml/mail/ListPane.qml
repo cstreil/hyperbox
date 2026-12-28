@@ -50,8 +50,15 @@ T.Control {
     signal rowRested(int index)
     // A plain click or Enter on a thread row: a compact window pushes the reader page.
     signal threadOpened(int index, int previousIndex)
+    // A click on a row, before the list makes it current: the owner can end a state where no
+    // row is current after a removal.
+    signal beforeThreadOpened()
     // An arrow key moved the cursor to another row.
     signal cursorMoved()
+    // After a removal leaves no row current (AppShell: After archive, delete or move › Open
+    // nothing), Up and Down start from the gap instead of the first row.
+    property bool gapCursor: false
+    signal gapCursorRequested(int step)
     // Two-finger swipes on the thread rows show their actions (RowSwipe): the owner runs the
     // action ("archive", "delete" or "read") on the thread.
     property bool swipeActions: false
@@ -658,6 +665,7 @@ T.Control {
         ListView {
             id: rows
             function keyboardMenu(event) {
+                if (root.gapCursor) return
                 if (root.plainRows && currentIndex >= 0 && (event.key === Qt.Key_Return || event.key === Qt.Key_Enter)) {
                     event.accepted = true
                     root.rowActivated(currentIndex)
@@ -686,6 +694,14 @@ T.Control {
             // As ListView's own arrow keys, which do not say that a person moved the cursor.
             function moveCursor(event) {
                 const from = currentIndex
+                if (from < 0 && root.gapCursor) {
+                    if (event.key === Qt.Key_Up || event.key === Qt.Key_Down) {
+                        event.accepted = true
+                        root.gapCursorRequested(event.key === Qt.Key_Up ? -1 : 1)
+                        if (currentIndex !== from) root.cursorMoved()
+                    }
+                    return
+                }
                 if (event.key === Qt.Key_Up) decrementCurrentIndex()
                 else if (event.key === Qt.Key_Down) incrementCurrentIndex()
                 if (currentIndex === from) return
@@ -1202,6 +1218,7 @@ T.Control {
                     }
                     if (root.secondClick(threadRow)) return
                     const previousIndex = ListView.view.currentIndex
+                    root.beforeThreadOpened()
                     ListView.view.currentIndex = index
                     ListView.view.forceActiveFocus()
                     root.threadOpened(index, previousIndex)

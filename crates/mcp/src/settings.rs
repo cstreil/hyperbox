@@ -164,6 +164,16 @@ pub const KEYS: &[Key] = &[
         about: "Read threads get lighter in the mail list.",
     },
     Key {
+        name: "after_removal",
+        needs: Action::Compose,
+        category: "appearance",
+        stored: "afterRemoval",
+        kind: Kind::Choice(&[("next", "next"), ("none", "none")]),
+        default: r#""next""#,
+        about: "What opens when the open thread leaves the list after archive, delete or move: \
+                next opens the thread that took its place; none leaves no thread open.",
+    },
+    Key {
         name: "previews",
         needs: Action::Compose,
         category: "appearance",
@@ -536,6 +546,10 @@ mod tests {
         let plain = key("plain_text").unwrap();
         assert_eq!(plain.shown(&json!("true")), json!(true));
         assert!(plain.parse(&json!("yes")).is_err());
+        let after = key("after_removal").unwrap();
+        assert_eq!(after.parse(&json!("none")).unwrap(), json!("none"));
+        assert_eq!(after.shown(&Value::Null), json!("next"));
+        assert!(after.parse(&json!("first")).is_err());
     }
 
     #[test]

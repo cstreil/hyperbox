@@ -8,8 +8,8 @@ import "../../../ui/tests/support"
 // Run by crates/app/tests/qml.rs. The standalone sidebar in the wide mail window (the single
 // navigation column while the rail is hidden): the account switcher menu with counts and a
 // problem on the menu and on the closed row, choosing an account and going back to All accounts,
-// the Calendar row and back, collapsing to the rail and opening again, the F6 focus order, a
-// thread dropped on a folder, and one account with no menu.
+// the Mail | Calendar switch and back, collapsing to the rail and opening again, the F6 focus
+// order, a thread dropped on a folder, and one account with no menu.
 Item {
     id: test
     width: 1280
@@ -77,6 +77,9 @@ Item {
     }
     function sidebarOf() {
         return find(shell, c => c.standalone === true && c.mailboxActivated !== undefined)
+    }
+    function calendarSidebar() {
+        return findShown(main.contentItem, c => c.objectName === "calendarWeekSidebar")
     }
     function railMail() { return find(main.contentItem, c => c.objectName === "railMail") }
     function sidebarSwitcher() { return switcherOf(sidebarOf()) }
@@ -264,20 +267,28 @@ Item {
               then: () => test.press(test.menuItem("All accounts")) },
             { what: "All accounts again",
               until: () => shell.scope === -1 && shell.mailbox === "inbox" && shell.folder === ""
-                  && test.shown(test.control(shell, "Unified Inbox")),
+                  && test.shown(test.control(shell, "Unified Inbox")) && test.menuItem("All accounts") === null,
               then: () => {
                   check(test.findShown(test.sidebarSwitcher(), c => c.text === "All accounts") !== null, "the switcher names All accounts again")
                   test.press(test.control(shell, "Calendar"))
               } },
-            { what: "the sidebar's Calendar row opens the calendar",
+            { what: "the switch opens the calendar",
               until: () => main.calendarOpen && main.displayingCalendar && test.calendarLoader?.item?.week?.startDate
-                  && test.shown(test.railMail()),
-              then: () => test.press(test.railMail()) },
-            { what: "the rail's Mail comes back to the sidebar",
+                  && test.calendarSidebar() !== null && test.shown(test.calendarSidebar())
+                  && !test.shown(test.railMail()),
+              then: () => {
+                  check(!test.shown(test.railMail()), "the rail is hidden while the calendar sidebar stands alone")
+                  const option = test.findShown(test.calendarSidebar(), c => c.objectName === "workspaceCalendar")
+                  check(option !== null && option.Accessible.checked, "the switch shows Calendar chosen")
+                  test.press(test.findShown(test.calendarSidebar(), c => c.objectName === "workspaceMail"))
+              } },
+            { what: "the switch returns to the mail sidebar",
               until: () => !main.calendarOpen && !main.displayingCalendar && shell.visible
                   && test.shown(test.sidebarSwitcher()) && !test.shown(test.railMail()),
               then: () => {
                   check(shell.standaloneSidebar, "the sidebar stands alone after Calendar")
+                  const option = test.findShown(shell, c => c.objectName === "workspaceMail")
+                  check(option !== null && option.Accessible.checked, "the switch shows Mail chosen")
                   test.press(test.control(shell, "Collapse sidebar"))
               } },
             { what: "collapsing the sidebar shows the rail",

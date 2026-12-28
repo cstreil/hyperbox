@@ -236,6 +236,16 @@ Item {
               until: () => test.settings.compose.defaultReply === "replyAll" && test.shell.compose.defaultReplyAll,
               then: () => test.click(test.find(test.named("defaultReplyControl"), "Reply")) },
             { what: "Default reply is Reply again", until: () => !test.shell.compose.defaultReplyAll,
+              then: () => {
+                  const after = test.named("afterRemovalControl")
+                  check(after && after.value === "next" && test.shell.afterRemoval === "next", "Open the next thread is the default")
+                  test.click(test.find(after, "Open nothing"))
+              } },
+            { what: "Open nothing reaches the mail at once",
+              until: () => test.settings.appearance.afterRemoval === "none" && test.shell.afterRemoval === "none",
+              then: () => test.click(test.find(test.named("afterRemovalControl"), "Open the next thread")) },
+            { what: "Open the next thread again",
+              until: () => test.settings.appearance.afterRemoval === "next" && test.shell.afterRemoval === "next",
               then: () => test.nav("Privacy") },
             { what: "Privacy shows", until: () => test.settings.section === "Privacy" && test.pages.remoteImages.visible && !test.pages.stack.busy,
               then: () => {
@@ -356,6 +366,7 @@ Item {
                   test.settings.appearance.density = "comfortable"
                   test.settings.appearance.layout = "classic"
                   test.settings.appearance.readingPane = "right"
+                  test.settings.appearance.afterRemoval = "next"
                   main.requestActivate()
                   test.kept = test.settings
                   events.keyClick(Qt.Key_Escape, Qt.NoModifier, -1)
