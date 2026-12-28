@@ -1242,7 +1242,7 @@ Window {
             onItemChanged: window.holdSetup()
             sourceComponent: AddAccount {
                 firstRun: window.setupNeeded
-                offersGoogleMicrosoft: false
+                offersMicrosoft: false
                 everySetting: () => movedSettings.all()
                 // Google answered while the browser had the focus.
                 raiseWindow: () => window.bringToFront()

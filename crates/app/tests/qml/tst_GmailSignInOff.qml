@@ -4,15 +4,16 @@ import Hyperbox
 import Hyperbox.Ui
 import "../../../ui/tests/support"
 
-// Run by crates/app/tests/qml.rs. Gmail while Hyperbox's own Google sign-in is off (until Google's
-// security review ends): the chooser's Gmail button, a typed gmail.com address and the own app's
-// Back all lead to the app password page, with its notice and the own app as the only link, and
-// no page offers the Google sign-in. The save ends on "Gmail is connected" with no calendar
-// sign-in. In an import, a Google account opens the app password page as its first page: no Back,
-// Esc does nothing, Skip goes on.
+// Run by crates/app/tests/qml.rs. Gmail in this fork, where the Google sign-in is off: the
+// chooser's Gmail button, a typed gmail.com address and the own app's Back all lead to the app
+// password page, with its notice and the own app as the only link, and no page offers the Google
+// sign-in. The save ends on "Gmail is connected": the calendar is optional, and one click on
+// "Go to your mail" adds the account without it. In an import, a Google account opens the app
+// password page as its first page: no Back, Esc does nothing, Skip goes on.
 Item {
     id: test
     readonly property bool busy: driver.busy
+    property string addedName: ""
 
     function check(ok, what) {
         if (!ok) console.error("FAIL: " + what)
@@ -51,6 +52,7 @@ Item {
         visible: !importLoader.active
         firstRun: false
         openUrl: url => {}
+        onAdded: name => test.addedName = name
     }
     // A second setup for the import, made after the first one is done.
     Loader {
@@ -68,13 +70,13 @@ Item {
               then: () => {
                   check(!flow.googleSignIn && flow.refusedBy === "limit", "the sign-in is off by default")
                   check(flow.googleButton.text === "Continue with Gmail" && flow.googleButton.icon.name === "google", "the Gmail button, got " + flow.googleButton.text)
-                  check(flow.googleButton.tooltip.includes("app password"), "the tooltip, got " + flow.googleButton.tooltip)
+                  check(flow.googleButton.tooltip.includes("not part of this fork") && flow.googleButton.tooltip.includes("app password"), "the tooltip, got " + flow.googleButton.tooltip)
                   click(flow.googleButton)
               } },
             { what: "Gmail opens the app password page, not the Google sign-in", until: () => flow.settled && flow.step === "gmailPassword" && flow.addressField.input.activeFocus,
               then: () => {
                   check(flow.sceneTitle.text === "Sign in with an app password", "the title, got " + flow.sceneTitle.text)
-                  check(flow.signInOffBanner.visible && flow.signInOffBanner.text.includes("review of Hyperbox"), "the notice")
+                  check(flow.signInOffBanner.visible && flow.signInOffBanner.text === "Google sign-in in the browser is not part of this fork. Use an app password.", "the notice, got " + flow.signInOffBanner.text)
                   check(flow.quietLinks.visible && test.linkKeys() === "ownapp", "only the own app link, got " + test.linkKeys())
                   check(flow.backButton.text === "Back", "Back")
                   click(flow.quietLinks.link("ownapp"))
@@ -105,14 +107,19 @@ Item {
                   flow.checkStep = "gmailPassword"
                   AccountSetup.saved(JSON.stringify({ ok: true, id: 7, name: "you@gmail.com", tone: 1 }))
               } },
-            { what: "Gmail is connected, with no calendar sign-in", until: () => flow.settled && flow.step === "gmailCalendar",
+            { what: "Gmail is connected, the calendar optional", until: () => flow.settled && flow.step === "gmailCalendar",
               then: () => {
-                  check(flow.sceneTitle.text === "Gmail is connected" && flow.primaryButton.text === "Go to your mail", "the words, got " + flow.sceneTitle.text)
+                  check(flow.sceneTitle.text === "Gmail is connected" && flow.sceneBody.text === "Mail and sending work. The calendar is optional.", "the words, got " + flow.sceneTitle.text + " / " + flow.sceneBody.text)
+                  check(flow.primaryButton.text === "Go to your mail", "Go to your mail, got " + flow.primaryButton.text)
                   check(!flow.secondaryButton.visible, "no Not now")
-                  check(flow.calendarSteps.steps[2].detail.startsWith("The calendar needs the Google sign-in."), "the calendar waits for the review")
-                  importLoader.active = true
+                  check(flow.calendarSteps.steps[2].detail.startsWith("Optional.") && flow.calendarSteps.steps[2].detail.includes("own Google app"), "the calendar is optional, got " + flow.calendarSteps.steps[2].detail)
+                  check(test.linkKeys() === "ownapp", "the own app for the calendar, got " + test.linkKeys())
+                  click(flow.primaryButton)
               } },
-            { what: "the import's chooser", until: () => importFlow && importFlow.settled && importFlow.step === "welcome",
+            { what: "skipping the calendar is one click: the account is added", until: () => test.addedName === "you@gmail.com",
+              then: () => importLoader.active = true },
+            // The scan answers first: it replaces what the chooser found.
+            { what: "the import's chooser", until: () => importFlow && importFlow.settled && importFlow.step === "welcome" && importFlow.mailApps !== null,
               then: () => {
                   importFlow.mailApps = [{ app: "thunderbird", name: "Thunderbird", profile_name: "", accounts: [test.google("w@example.net"), test.google("x@example.net")] }]
               } },
@@ -125,7 +132,7 @@ Item {
               then: () => {
                   check(importFlow.address === "w@example.net" && importFlow.settings().imap.host === "imap.gmail.com", "the account's address and servers")
                   check(!importFlow.backButton.visible && importFlow.importSkipButton.visible, "no Back, Skip")
-                  check(importFlow.signInOffBanner.visible, "the notice")
+                  check(importFlow.signInOffBanner.visible && importFlow.signInOffBanner.text.includes("not part of this fork"), "the notice")
                   events.keyClick(Qt.Key_Escape, Qt.NoModifier, -1)
                   check(importFlow.step === "gmailPassword" && importFlow.importIndex === 0, "Esc does nothing")
                   click(importFlow.importSkipButton)

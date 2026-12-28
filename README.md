@@ -3,24 +3,24 @@
 <img src="docs/images/banner-light.png#gh-light-mode-only" alt="hyperbox. Hyper fast email client for the modern human, written in Rust. Free and open source. For Linux, macOS and Windows. Under it, the Hyperbox window: the sidebar with three accounts, the Unified Inbox and an open thread." width="880">
 </p>
 
+> **This is an opinionated personal fork of Hyperbox by Hossam Saraya**, with changes mostly in UI and design. For the official app, its downloads, community and donations, go to the [original project](https://github.com/daedlock/hyperbox) or [hyperbox.email](https://hyperbox.email).
+
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0--or--later-5a49f0?style=flat-square" alt="License: GPL-3.0-or-later"></a>
-  <img src="https://img.shields.io/badge/platform-Linux%20%C2%B7%20macOS%20%C2%B7%20Windows-5a49f0?style=flat-square" alt="Platform: Linux, macOS and Windows">
+  <img src="https://img.shields.io/badge/platform-Linux%20%C2%B7%20macOS-5a49f0?style=flat-square" alt="Platform: Linux and macOS">
   <img src="https://img.shields.io/badge/Rust-2024-5a49f0?style=flat-square&logo=rust&logoColor=white" alt="Rust 2024 edition">
   <img src="https://img.shields.io/badge/Qt-6%20%C2%B7%20QML-5a49f0?style=flat-square&logo=qt&logoColor=white" alt="Qt 6 and QML">
-  <a href="https://discord.gg/SWndJDP7tn"><img src="https://img.shields.io/badge/Discord-community-5a49f0?style=flat-square&logo=discord&logoColor=white" alt="Discord: the Hyperbox community"></a>
-  <a href="https://paypal.me/hossamsaraya"><img src="https://img.shields.io/badge/Donate-PayPal-5a49f0?style=flat-square&logo=paypal&logoColor=white" alt="Donate to Hyperbox with PayPal"></a>
 </p>
 
 <p align="center">
-  <a href="https://hyperbox.email/">Website</a> ·
   <a href="#install">Install</a> ·
+  <a href="#what-this-fork-changes">Fork changes</a> ·
   <a href="#features">Features</a> ·
   <a href="#screenshots">Screenshots</a> ·
   <a href="#how-hyperbox-compares">Compare</a> ·
   <a href="#documentation">Docs</a> ·
-  <a href="#support-hyperbox">Donate</a> ·
-  <a href="https://discord.gg/SWndJDP7tn">Discord</a>
+  <a href="#support-the-original-hyperbox">Support the original</a> ·
+  <a href="https://github.com/daedlock/hyperbox">Original project</a>
 </p>
 
 <br>
@@ -38,102 +38,28 @@
   </tr>
 </table>
 
+## What this fork changes
+
+- **A calmer mail and calendar view.** In wide windows with the sidebar open, one navigation column holds a Mail | Calendar switch. Thread rows have two lines, the reader has no cards, and secondary text stays at 4.5:1 contrast or more.
+- **Choice after archive, delete or move.** You choose whether the next thread opens or nothing opens.
+- **Folders show as a tree.** A folder without a role shows its full path (`Work/Clients`), on IMAP and JMAP too, and each level opens and closes in the sidebar. Drag a thread to a folder in the sidebar to move it there.
+- **Mailflare works over JMAP.** Mailflare IDs with `~` work, and each address maps to a mailbox over its folders. Sender and subject come from the parsed message, since Mailflare sends no headers, and mail to Bcc recipients is delivered too. Since Mailflare 0.5.8 its web UI has labels, not folders: mail moved to a folder over JMAP shows nowhere in the web UI, and a label set there does not show over JMAP.
+- **Usage data is off by default.** Nothing is recorded or sent until you turn it on.
+- **Google accounts use an app password; no new Microsoft accounts for now.** Google sign-in in the browser is not part of this fork, so every Google entry (the chooser, a typed Gmail address, a Google account from another mail app) opens the app password page: IMAP and SMTP with a 16-letter app password. An app password needs 2-Step Verification on the Google account; accounts in Advanced Protection or with an admin that blocks app passwords cannot make one. Google Calendar needs your own Google app and is optional; mail works without it. Microsoft accounts are not offered for new accounts, and accounts that already exist in Hyperbox keep working. Other accounts use IMAP, SMTP or JMAP with a password, including a JMAP server typed by hand in account setup.
+
 ## Install
 
-```sh
-curl -fsSL https://hyperbox.email/install.sh | sh
-```
+This fork provides release builds for Linux x86_64, Linux aarch64 and macOS on Apple silicon (M1 and later). Download them from the [releases page of this fork](https://github.com/cstreil/hyperbox/releases). Those releases update themselves from this fork's GitHub releases.
 
-<sub>Linux x86_64 and aarch64 (beta) · macOS on Apple silicon and Intel · the app updates itself · `sh -s -- --uninstall` removes it · Windows: below</sub>
-
-<details>
-<summary><b>Arch Linux</b></summary>
-<br>
+On Linux and macOS, the recommended way is the fork's install script:
 
 ```sh
-yay -S hyperbox-bin
+curl -fsSL https://github.com/cstreil/hyperbox/releases/latest/download/install.sh | sh
 ```
 
-pacman updates it.
+On Linux it installs the AppImage for your architecture (`x86_64`, or `aarch64` on ARM) as `~/Applications/Hyperbox.AppImage`, also on Arch and Omarchy. The x86_64 AppImage needs glibc 2.35 (Ubuntu 22.04, Debian 12, Fedora 36 and later); the aarch64 AppImage needs glibc 2.39 (Ubuntu 24.04, Debian 13, Fedora 40 and later). On macOS it installs the arm64 DMG's app. The [install guide](docs/install.md) has the details and the macOS first-open note.
 
-</details>
-
-<details>
-<summary><b>Nix</b> · NixOS and Nix on Linux</summary>
-<br>
-
-```sh
-nix profile install github:daedlock/hyperbox
-```
-
-The flake builds Hyperbox from source with the Qt of nixpkgs. `nix profile upgrade hyperbox` updates it. In a NixOS configuration, add the flake as an input and `inputs.hyperbox.packages.${pkgs.system}.default` to `environment.systemPackages`.
-
-</details>
-
-<details>
-<summary><b>AppImage</b> · Ubuntu, Debian, Fedora and others</summary>
-<br>
-
-1. Download the AppImage from the [releases page](https://github.com/daedlock/hyperbox/releases) (`linux-aarch64` on an ARM machine: beta, Ubuntu 24.04 or later).
-2. Make it executable and start it once:
-
-   ```sh
-   mkdir -p ~/Applications && mv ~/Downloads/Hyperbox-*-linux-x86_64.AppImage ~/Applications/Hyperbox.AppImage
-   chmod +x ~/Applications/Hyperbox.AppImage && ~/Applications/Hyperbox.AppImage
-   ```
-
-3. Hyperbox is now in your launcher.
-
-No start? Install `fuse3`. On a tiling window manager, start a [keyring](docs/install.md#keyring-linux) first.
-
-</details>
-
-<details>
-<summary><b>macOS</b> · Homebrew or DMG</summary>
-<br>
-
-With [Homebrew](https://brew.sh):
-
-```sh
-brew install --cask daedlock/tap/hyperbox
-```
-
-Or by hand:
-
-1. Download the DMG for your Mac from the [releases page](https://github.com/daedlock/hyperbox/releases): `macos-arm64` for Apple silicon (M1 and later), `macos-x86_64` for an Intel Mac.
-2. Drag Hyperbox to Applications.
-3. At the first open, macOS cannot verify Hyperbox (it is signed, not notarized). Click **Done**, then **System Settings › Privacy & Security › Open Anyway**. This happens once.
-
-</details>
-
-<details>
-<summary><b>Windows</b> · installer or Scoop</summary>
-<br>
-
-In PowerShell:
-
-```powershell
-irm https://hyperbox.email/install.ps1 | iex
-```
-
-It takes the installer for your PC (x64, or ARM64: beta), checks it against `SHA256SUMS` and installs Hyperbox for your user. With [Scoop](https://scoop.sh):
-
-```powershell
-scoop bucket add hyperbox https://github.com/daedlock/scoop-bucket
-scoop install hyperbox/hyperbox
-```
-
-Or by hand:
-
-1. Download `Hyperbox-<version>-windows-x86_64-Setup.exe` from the [releases page](https://github.com/daedlock/hyperbox/releases) (`windows-arm64` for an ARM PC, such as a Snapdragon laptop: beta, not yet tested on an ARM device).
-2. Open it. It installs Hyperbox for your user only (no administrator) and adds it to the Start menu and the desktop.
-3. Windows can say "Windows protected your PC": Hyperbox does not have a code signing certificate from a known publisher yet. Click **More info**, then **Run anyway**. This happens once.
-
-No install: download `Hyperbox-<version>-windows-x86_64-Portable.zip` (or `windows-arm64`), unzip it and start `Hyperbox.exe`.
-
-Windows 10 (version 1903) or later, x64; Windows 11 on ARM64 (beta).
-
-</details>
+The original project's downloads (the AUR package, the Nix flake, the Windows installer and `hyperbox.email`) install the original Hyperbox, not this fork. The fork's own source is in this repository.
 
 <details>
 <summary><b>Build from source</b></summary>
@@ -145,15 +71,13 @@ Rust 1.89 or later, Qt 6 (Quick, Multimedia), clang and [sccache](https://github
 sudo pacman -S --needed base-devel git clang rustup sqlite \
     qt6-base qt6-declarative qt6-shadertools qt6-svg qt6-multimedia
 rustup default stable && cargo install sccache --locked
-git clone https://github.com/daedlock/hyperbox.git && cd hyperbox
+git clone https://github.com/cstreil/hyperbox.git && cd hyperbox
 cargo run --release -- --demo     # demo accounts first
 ```
 
-More: [launcher install](docs/install.md#install-a-source-build-for-your-user) · [dev setup](CONTRIBUTING.md)
+More: [install guide](docs/install.md) · [dev setup](CONTRIBUTING.md)
 
 </details>
-
-<sub>Every step and every system: [install guide](docs/install.md).</sub>
 
 ## Features
 
@@ -177,6 +101,8 @@ More: [launcher install](docs/install.md#install-a-source-build-for-your-user) �
 </table>
 
 ## Screenshots
+
+The banner, the film and the screenshots below show the original Hyperbox design. This fork changes the look of the mail and calendar view.
 
 <table>
   <tr>
@@ -207,26 +133,7 @@ More: [launcher install](docs/install.md#install-a-source-build-for-your-user) �
 
 ## How Hyperbox compares
 
-Most others show mail in a browser engine. Hyperbox lays it out with [litehtml](https://github.com/litehtml/litehtml) and draws it on the GPU itself; Flectar Mail also skips the browser, with Blitz. The name of an app in the table opens a longer comparison; [all of them are here](https://hyperbox.email/alternatives).
-
-| | No browser inside<br><sub>HTML mail without Chromium, WebKit or Gecko</sub> | Native app<br><sub>not Electron or a web page</sub> | Mail | Calendar | Booking links | Your mail stays on your computer<br><sub>works offline</sub> | Linux | macOS | Windows | Free and open source |
-| --- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Hyperbox** | ✅ | ✅ Qt Quick | ✅ | ✅ | ✅ ¹ | ✅ | ✅ | ✅ | ✅ | ✅ GPL |
-| [Thunderbird](https://hyperbox.email/thunderbird-alternative) | ❌ Gecko | ❌ | ✅ | ✅ | paid web service | ✅ | ✅ | ✅ | ✅ | ✅ |
-| [Evolution](https://hyperbox.email/evolution-alternative) | ❌ WebKitGTK | ✅ GTK | ✅ | ✅ | ❌ | ✅ | ✅ | ❌ | ❌ | ✅ |
-| [KMail](https://hyperbox.email/kmail-alternative) | ❌ Qt WebEngine | ✅ Qt Widgets | ✅ | in Kontact | ❌ | ✅ | ✅ | ❌ | ❌ | ✅ |
-| [Geary](https://hyperbox.email/geary-alternative) | ❌ WebKitGTK | ✅ GTK | ✅ | ❌ | ❌ | ✅ | ✅ | ❌ | ❌ | ✅ |
-| [Mailspring](https://hyperbox.email/mailspring-alternative) | ❌ Chromium | ❌ Electron | ✅ | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| Godwit | ❌ system web view | ✅ ² | ✅ | ❌ | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| Nimbra | ❌ system web view | ✅ GPUI | ✅ | ❌ | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| Penguin Mail | ❌ WebKitGTK, WebView2 | ✅ GTK | ✅ | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| Flectar Mail | ✅ Blitz | ✅ Slint | ✅ | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| [Superhuman](https://hyperbox.email/superhuman-alternative) | ❌ Chromium | ❌ Electron | ✅ | ✅ | paid | partly ³ | ❌ | ✅ | ✅ | ❌ |
-| [Spark Desktop](https://hyperbox.email/spark-alternative) | ❌ Chromium | ❌ Electron | ✅ | ✅ | | ❌ ⁴ | ❌ | ✅ | ✅ | ❌ |
-| Notion Calendar | | ❌ Electron | ❌ | ✅ | ✅ | ❌ | ❌ | ✅ | ✅ | ❌ |
-| Morgen | | ❌ Electron | ❌ | ✅ | paid | ❌ | ✅ | ✅ | ✅ | ❌ |
-
-<sub>Checked on 2026-12-07 against each app's own site, docs or package; the Windows column and the Nimbra, Penguin Mail and Flectar Mail rows on 2026-12-17. ¹ The public booking page runs on a hosted service (book.hyperbox.email) that reads the calendars you connect; your mail never goes there. ² Godwit's main window is drawn by its own toolkit; its reader and compose window are web pages. ³ Superhuman keeps the inbox on your computer, but needs its paid account and keeps some data on its servers. ⁴ Spark keeps your sign-in on its servers. A cell is wrong? [Open an issue](https://github.com/daedlock/hyperbox/issues).</sub>
+Hyperbox lays HTML mail out with [litehtml](https://github.com/litehtml/litehtml) and draws it on the GPU itself, without a browser. For the comparison table with other mail apps, see the [original project's README](https://github.com/daedlock/hyperbox#how-hyperbox-compares).
 
 ## More
 
@@ -236,7 +143,7 @@ Most others show mail in a browser engine. Hyperbox lays it out with [litehtml](
 
 | Provider | Sign-in | Mail | Calendar |
 | --- | --- | --- | --- |
-| Gmail and Google Workspace | Google sign-in or app password | IMAP, SMTP | Google Calendar |
+| Gmail and Google Workspace | App password for this fork | IMAP, SMTP | Google Calendar with your own Google app |
 | Outlook.com and Microsoft 365 | Microsoft sign-in | IMAP, SMTP or Microsoft Graph | Microsoft Graph |
 | Fastmail | Fastmail sign-in or app password | IMAP, SMTP | CalDAV |
 | iCloud | App password | IMAP, SMTP | CalDAV |
@@ -244,6 +151,8 @@ Most others show mail in a browser engine. Hyperbox lays it out with [litehtml](
 | Proton Mail | [Proton Mail Bridge](https://proton.me/mail/bridge) password | IMAP, SMTP through Bridge | — |
 | A JMAP server, such as Stalwart | Password | JMAP, found from your address or typed, with push | CalDAV, with push when it is on the same server |
 | Any other server | Password | IMAP, SMTP, found from your address | CalDAV, when the server publishes it |
+
+This fork offers no new Microsoft accounts for now: a Microsoft address typed in account setup is refused. Google accounts connect with an app password over IMAP and SMTP; Google sign-in in the browser is not part of this fork. An app password needs 2-Step Verification on the Google account; accounts in Advanced Protection or with an admin that blocks app passwords cannot make one. Accounts that already exist in Hyperbox keep working. Other accounts use IMAP, SMTP or JMAP with a password.
 
 Type your address, and Hyperbox finds the servers. For a custom domain, it reads the domain's mail records. When a server offers JMAP (`/.well-known/jmap` or a `_jmap._tcp` record), Hyperbox uses it in place of IMAP and SMTP: one connection reads, sends and pushes new mail and calendar changes, so nothing polls.
 
@@ -295,11 +204,11 @@ Every event is a typed value in the code, and the server drops any field it does
 
 | Document | Content |
 | --- | --- |
-| [Questions and answers](https://hyperbox.email/faq) | Providers, privacy, platforms and price. |
+| [Questions and answers](https://hyperbox.email/faq) | Providers, privacy, platforms and price (the original project's site). |
 | [User guide](docs/guide.md) | Google Calendar, AI agents (MCP), sender photos, notifications, the system theme. |
-| [Install](docs/install.md) | The installer, the AUR package, the AppImage, the macOS and Windows apps, the keyring, and a source install. |
-| [Release](docs/release.md) | How a release (Linux, macOS and Windows) is built and published: the secrets, the tag, the AUR. |
-| [Report a bug](docs/bug-report.md) | What to put in a bug report, where the log and crash files are, and what to remove first. |
+| [Install](docs/install.md) | The release downloads of this fork, the keyring, and a source install. |
+| [Release](docs/release.md) | How a release of this fork is built and published. |
+| [Report a bug](docs/bug-report.md) | What to put in a bug report for this fork, where the log and crash files are, and what to remove first. |
 | [Security](SECURITY.md) | How to report a vulnerability in private, and what is in scope. |
 | [Contributing](CONTRIBUTING.md) | The crates, the dev tools, and the rules for a good change. |
 | [Decisions](docs/adr/) | Architecture decision records. |
@@ -308,20 +217,20 @@ Every event is a typed value in the code, and the server drops any field it does
 
 ## Google security audit (CASA)
 
-To let you sign in to Gmail with Google, an app that reads your mail must pass Google's verification, and that includes an independent security audit: [CASA](https://appdefensealliance.dev/casa) (Cloud Application Security Assessment). Until it passes, Google limits the app to 100 people.
+To let people sign in to Gmail with Google, an app that reads mail must pass Google's verification, and that includes an independent security audit: [CASA](https://appdefensealliance.dev/casa) (Cloud Application Security Assessment). Until it passes, Google limits the app to 100 people.
 
-I paid for the audit with my own money. An authorized lab tests Hyperbox's source code against the CASA requirements, and Google then reviews its report. The audit is in progress now. Until then, new Gmail and Google Workspace accounts connect with an [app password](https://myaccount.google.com/apppasswords); after it passes, Google sign-in comes back for everyone.
+The original author, Hossam Saraya, paid for the audit with his own money. An authorized lab tests the source code of the original Hyperbox against the CASA requirements, and Google then reviews its report. The audit is in progress now. This fork does not use the Hyperbox Google client: Google accounts connect with an app password over IMAP and SMTP. An app password needs 2-Step Verification on the Google account; accounts in Advanced Protection or with an admin that blocks app passwords cannot make one. Microsoft accounts are not offered for new accounts. Accounts that already exist in Hyperbox keep working.
 
-## Support Hyperbox
+## Support the original Hyperbox
 
-Hyperbox is free and open source, and it always will be. I build it alone, with no investors and no ads. If Hyperbox makes your mail a little better, a donation gives me more time to work on it: new features, faster fixes, and the costs of keeping it running. Every donation helps, big or small. Thank you!
+Hyperbox is free and open source, and it always will be. Hossam Saraya builds the original Hyperbox alone, with no investors and no ads. This fork takes no donations. If the original Hyperbox makes your mail a little better, a donation gives its author more time to work on it: new features, faster fixes, and the costs of keeping it running. Every donation helps, big or small. Thank you!
 
-<a href="https://paypal.me/hossamsaraya"><img src="https://img.shields.io/badge/Donate%20with%20PayPal-5a49f0?style=for-the-badge&logo=paypal&logoColor=white" alt="Donate with PayPal" height="40"></a>
+<a href="https://paypal.me/hossamsaraya"><img src="https://img.shields.io/badge/Donate%20with%20PayPal-5a49f0?style=for-the-badge&logo=paypal&logoColor=white" alt="Donate to the original author with PayPal" height="40"></a>
 
 ## Community and support
 
-- **Talk:** [Discord](https://discord.gg/SWndJDP7tn) · [Discussions](https://github.com/daedlock/hyperbox/discussions) (questions and ideas)
-- **Report a bug:** [what to send](docs/bug-report.md)
+- **Talk:** [Discord](https://discord.gg/SWndJDP7tn) · [Discussions](https://github.com/daedlock/hyperbox/discussions) (the original project's community, for the original Hyperbox)
+- **Report a bug:** [what to send](docs/bug-report.md); report problems of this fork in [this fork's issues](https://github.com/cstreil/hyperbox/issues)
 - **Contribute:** [CONTRIBUTING.md](CONTRIBUTING.md)
 - **How it is made:** by one developer with Claude Code agents, from written rules ([CLAUDE.md](CLAUDE.md)) and [decision records](docs/adr/)
 

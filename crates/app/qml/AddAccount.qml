@@ -132,18 +132,20 @@ Rectangle {
     }
     readonly property string limitText: qsTr("Until Google ends its review of Hyperbox, Google limits how many people can sign in to Hyperbox, and that limit is full. An app\u00a0password still connects mail and sending.")
 
-    // Offers Google and Microsoft accounts. Off (this fork's app, Main and Settings): the chooser
-    // has no button for them, a typed address of theirs is refused, and accounts of other mail apps
-    // that are theirs are not offered. Accounts already in Hyperbox stay as they are.
-    property bool offersGoogleMicrosoft: true
-    function refusesProvider(profile) { return !offersGoogleMicrosoft && (profile === "google" || profile === "microsoft") }
+    // Offers Microsoft accounts. Off (this fork's app, Main and Settings): the chooser has no
+    // Microsoft button, a typed Microsoft address is refused, and Microsoft accounts of other
+    // mail apps are not offered. Accounts already in Hyperbox stay as they are. Google stays
+    // offered through the app password page (googleSignIn is off).
+    property bool offersMicrosoft: true
+    function refusesProvider(profile) { return !offersMicrosoft && profile === "microsoft" }
 
     // ---- Gmail (artboard GmailConnect) ----
 
     // Hyperbox's own Google sign-in. Google lets an unverified app sign in only a fixed number of
     // people for the life of the project, and that number is almost used up. Until Google's
     // security assessment (CASA) of Hyperbox ends, every Gmail entry opens the app password page,
-    // as after a refusal for the limit; the person's own Google app stays a quiet link.
+    // as after a refusal for the limit; the person's own Google app stays a quiet link. This fork
+    // keeps it off: its builds have no Google client.
     property bool googleSignIn: false
     // Where the Gmail page came from: welcome (the chooser) | address (a typed Google address).
     property string gmailFrom: "welcome"
@@ -789,8 +791,9 @@ Rectangle {
 
     // ---- Actions ----
 
-    // A chooser button. Google and Microsoft sign in in the browser with no lookup; Other provider
-    // asks for the address. What was typed and found before stays.
+    // A chooser button. Google opens the Gmail flow (the app password page while googleSignIn is
+    // off), Microsoft signs in in the browser with no lookup; Other provider asks for the address.
+    // What was typed and found before stays.
     function pick(key) {
         if (firstRun) Analytics.step("provider_chosen", ({google: "gmail", microsoft: "microsoft"})[key] ?? "imap")
         profile = key === "other" ? "" : key
@@ -1670,7 +1673,7 @@ Rectangle {
         if (locked) return
         const reason = keyArrival ? Qt.TabFocusReason : Qt.OtherFocusReason
         switch (shownView) {
-        case "welcome": chooser.first.forceActiveFocus(); break
+        case "welcome": chooser.google.forceActiveFocus(); break
         case "waiting": sceneCancel.forceActiveFocus(reason); break
         case "gmail":
         case "gmailHelp":
@@ -1736,7 +1739,7 @@ Rectangle {
         target: Migrate
         function onScanned(json) {
             const apps = JSON.parse(json)
-            root.mailApps = root.offersGoogleMicrosoft ? apps
+            root.mailApps = root.offersMicrosoft ? apps
                 : apps.map(app => Object.assign(app, { accounts: app.accounts.filter(a => !root.refusesProvider(a.kind)) }))
                     .filter(app => app.accounts.length > 0)
         }
@@ -1904,8 +1907,8 @@ Rectangle {
         : view === "browserError" && googleRefusal ? googleState : "")
         + (importing ? "/" + importIndex : "")
 
-    readonly property string chooserBody: offersGoogleMicrosoft ? qsTr("Read Gmail, Outlook, iCloud and all your other mail in one fast inbox.")
-        : qsTr("Read iCloud and all your other mail in one fast inbox.")
+    readonly property string chooserBody: offersMicrosoft ? qsTr("Read Gmail, Outlook, iCloud and all your other mail in one fast inbox.")
+        : qsTr("Read Gmail, iCloud and all your other mail in one fast inbox.")
     // The day Google ends the own app's sign-in, from Google's answer: "9 December".
     readonly property string testingDate: testingEnds > 0
         ? Qt.formatDate(new Date(testingEnds), "d MMMM").replace(" ", "\u00a0") : ""
@@ -1929,9 +1932,10 @@ Rectangle {
         case "gmailPassword": return [qsTr("Sign in with an app password"), qsTr("App passwords need 2\u2011Step Verification.")]
         case "gmailHelp": return [qsTr("Google shows no App passwords page"), address.trim()]
         case "ownApp": return [qsTr("Use your own Google app"), qsTr("Google’s limit for apps in review does not matter for an app with one user. Google still shows its warning once.")]
-        case "gmailCalendar": return refusedBy === "none" && calendarSignIn !== "connected"
-            ? [qsTr("Add your calendar?"), qsTr("%1 is connected.").arg(address.trim())]
-            : [qsTr("Gmail is connected"), address.trim()]
+        case "gmailCalendar":
+            if (calendarSignIn === "connected") return [qsTr("Gmail is connected"), address.trim()]
+            if (refusedBy === "none") return [qsTr("Add your calendar?"), qsTr("%1 is connected.").arg(address.trim())]
+            return [qsTr("Gmail is connected"), googleSignIn ? address.trim() : qsTr("Mail and sending work. The calendar is optional.")]
         case "ownAppTesting": return [qsTr("Your Google app is in Testing"), qsTr("Google ends the sign-in of %1 on %2.").arg(addedName).arg(testingDate)]
         case "address": return [qsTr("Your email address"), qsTr("Hyperbox finds the settings of your provider.")]
         case "looking": return [qsTr("Looking for your provider"), address.trim()]
@@ -2202,7 +2206,7 @@ Rectangle {
                 Layout.preferredWidth: 300
                 working: root.working
                 googleSignIn: root.googleSignIn
-                offersGoogleMicrosoft: root.offersGoogleMicrosoft
+                offersMicrosoft: root.offersMicrosoft
                 onPicked: key => root.pick(key)
             }
             // MoveIn welcome-file: a quiet way in for a Hyperbox from another computer.
@@ -2537,7 +2541,8 @@ Rectangle {
                         : { state: "info", label: qsTr("Calendar"), detail: root.refusedBy === "none"
                             ? qsTr("An app\u00a0password gives no access to Google Calendar. The Google sign-in does. Google shows a warning first, because its review of Hyperbox is not finished.")
                             : root.googleSignIn ? qsTr("Google does not let Hyperbox sign in to the calendar now. Add the calendar later in the account settings.")
-                            : qsTr("The calendar needs the Google sign-in. It opens when Google ends its review of Hyperbox.") }
+                            : root.workspace ? qsTr("Optional. An app\u00a0password gives no access to Google Calendar. Your mail works without it.")
+                            : qsTr("Optional. An app\u00a0password gives no access to Google Calendar. Use your own Google app to connect it, or go to your mail.") }
                     ]
                 }
 
@@ -2729,7 +2734,7 @@ Rectangle {
                     visible: root.shownView === "gmailPassword" && !root.googleSignIn
                     Layout.fillWidth: true
                     icon: "info"
-                    text: qsTr("Until Google ends its review of Hyperbox, an app\u00a0password connects mail and sending. The\u00a0calendar comes later.")
+                    text: qsTr("Google sign-in in the browser is not part of this fork. Use an app password.")
                 }
 
                 // SetupAddress: the address. It stays editable: a change starts again (T5).
@@ -2744,7 +2749,7 @@ Rectangle {
                     placeholderText: root.shownView === "gmailPassword" ? qsTr("Email address") : "name@example.com"
                     readOnly: root.working || root.connected
                     error: root.problemKind === "invalid" ? qsTr("Type a full email address, for example name@example.com.")
-                        : root.problemKind === "provider" ? qsTr("This version of Hyperbox does not add Google and Microsoft accounts.") : ""
+                        : root.problemKind === "provider" ? qsTr("This version of Hyperbox does not add Microsoft accounts.") : ""
                     text: root.address
                     onTextChanged: root.address = text
                 }
@@ -3066,13 +3071,12 @@ Rectangle {
         onCard: true
     }
 
-    // The chooser's three choices (artboard MailOnboard welcome): Google first and filled, then
-    // Microsoft, then Other provider as a ghost. Without the first two, one button.
+    // The chooser's choices (artboard MailOnboard welcome): Google first and filled, then
+    // Microsoft when it is offered, then Other provider as a ghost.
     component ProviderButtons: ColumnLayout {
         property bool working: false
         property bool googleSignIn: true
-        property bool offersGoogleMicrosoft: true
-        readonly property Item first: offersGoogleMicrosoft ? google : other
+        property bool offersMicrosoft: true
         readonly property alias google: google
         readonly property alias microsoft: microsoft
         readonly property alias other: other
@@ -3080,13 +3084,12 @@ Rectangle {
         spacing: 8
         Button {
             id: google
-            visible: parent.offersGoogleMicrosoft
             Layout.fillWidth: true
             variant: "primary"
             size: "lg"
             icon.name: "google"
             text: parent.googleSignIn ? qsTr("Continue with Google") : qsTr("Continue with Gmail")
-            tooltip: parent.googleSignIn ? "" : qsTr("Uses an app password until Google ends its review of Hyperbox")
+            tooltip: parent.googleSignIn ? "" : qsTr("Uses an app password. Google sign-in in the browser is not part of this fork.")
             // Above: below, it would cover the next choice.
             tooltipAbove: true
             Accessible.description: tooltip
@@ -3095,7 +3098,7 @@ Rectangle {
         }
         Button {
             id: microsoft
-            visible: parent.offersGoogleMicrosoft
+            visible: parent.offersMicrosoft
             Layout.fillWidth: true
             size: "lg"
             icon.name: "microsoft"
@@ -3106,10 +3109,10 @@ Rectangle {
         Button {
             id: other
             Layout.fillWidth: true
-            variant: parent.offersGoogleMicrosoft ? "ghost" : "primary"
+            variant: "ghost"
             size: "lg"
             icon.name: "mail"
-            text: parent.offersGoogleMicrosoft ? qsTr("Other provider") : qsTr("Continue with email")
+            text: qsTr("Other provider")
             enabled: !parent.working
             onClicked: parent.picked("other")
         }

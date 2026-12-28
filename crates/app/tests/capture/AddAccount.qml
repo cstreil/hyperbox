@@ -37,6 +37,8 @@ Item {
         anchors.fill: parent
         firstRun: test.scenario !== "adding"
         googleSignIn: !test.signInOff
+        // The fork's app: Gmail is offered through the app password page, Microsoft is not.
+        offersMicrosoft: !test.signInOff
     }
 
     function server(host, port) { return { host: host, port: port, security: "tls" } }

@@ -4,8 +4,10 @@ import Hyperbox
 import Hyperbox.Ui
 import "../../../ui/tests/support"
 
-// Enter through Settings in a populated demo. Discovery stays offline. This fork's app offers no
-// Google and Microsoft accounts: no button, no typed address, none from another mail app.
+// Enter through Settings in a populated demo. Discovery stays offline. This fork's app offers
+// Google through the app password page and no Microsoft accounts: Gmail in the chooser, a typed
+// Gmail address accepted, Google accounts from other mail apps included, a Microsoft address
+// refused and Microsoft accounts of other mail apps hidden.
 Item {
     id: test
     readonly property bool busy: driver.busy
@@ -58,33 +60,53 @@ Item {
               then: () => click(button(pages, "Add account")) },
             { what: "adding another account offers the chooser", until: () => flow?.settled && flow.step === "welcome",
               then: () => {
-                  check(!flow.googleButton.visible && !flow.microsoftButton.visible, "no Google and Microsoft buttons")
-                  check(flow.otherButton.text === "Continue with email" && flow.otherButton.visible && flow.otherButton.activeFocus, "one button, with focus")
+                  check(flow.googleButton.visible && flow.googleButton.text === "Continue with Gmail", "the Gmail button, got " + flow.googleButton.text)
+                  check(flow.googleButton.tooltip.includes("not part of this fork"), "the tooltip, got " + flow.googleButton.tooltip)
+                  check(!flow.microsoftButton.visible, "no Microsoft button")
+                  check(flow.otherButton.text === "Other provider" && flow.otherButton.visible && flow.otherButton.variant === "ghost", "Other provider as a ghost")
+                  check(flow.googleButton.activeFocus, "the focus on Gmail")
                   const account = (kind, address) => ({ kind: kind, address: address, added: false, found: {} })
                   const before = flow.mailApps
                   Migrate.scanned(JSON.stringify([
                       { app: "geary", name: "Geary", accounts: [account("google", "a@gmail.com"), account("imap", "b@example.com")] },
                       { app: "evolution", name: "Evolution", accounts: [account("microsoft", "c@outlook.com")] }]))
-                  check(flow.mailApps.length === 1 && flow.mailApps[0].accounts.length === 1 && flow.mailApps[0].accounts[0].kind === "imap",
-                        "only the IMAP account of the other apps, got " + JSON.stringify(flow.mailApps))
+                  check(flow.mailApps.length === 1 && flow.mailApps[0].accounts.length === 2
+                        && flow.mailApps[0].accounts[0].kind === "google" && flow.mailApps[0].accounts[1].kind === "imap",
+                        "the Google and IMAP accounts of the other apps, with Microsoft hidden, got " + JSON.stringify(flow.mailApps))
                   flow.mailApps = before
-                  click(flow.otherButton)
+                  click(flow.googleButton)
               } },
+            { what: "Gmail opens the app password page", until: () => flow.settled && flow.step === "gmailPassword" && flow.addressField.input.activeFocus,
+              then: () => {
+                  check(flow.sceneTitle.text === "Sign in with an app password", "the title, got " + flow.sceneTitle.text)
+                  check(flow.signInOffBanner.visible && flow.signInOffBanner.text === "Google sign-in in the browser is not part of this fork. Use an app password.", "the notice, got " + flow.signInOffBanner.text)
+                  check(flow.quietLinks.visible && flow.quietLinks.links.length === 1 && flow.quietLinks.links[0].key === "ownapp", "only the own app link")
+                  click(flow.backButton)
+              } },
+            { what: "Back: the chooser", until: () => flow.settled && flow.step === "welcome",
+              then: () => click(flow.otherButton) },
             { what: "a Gmail address", until: () => flow.settled && flow.step === "address" && flow.addressField.input.activeFocus,
               then: () => {
                   for (const c of "sam@gmail.com") events.keyClickChar(c, Qt.NoModifier, -1)
                   click(flow.primaryButton)
               } },
-            { what: "it is refused at its field", until: () => flow.settled && flow.addressField.error.includes("Google"),
+            { what: "a Gmail address opens the app password page", until: () => flow.settled && flow.step === "gmailPassword",
               then: () => {
-                  check(flow.step === "address" && flow.found === null && flow.addressField.input.activeFocus, "the address stays to correct")
+                  check(flow.address === "sam@gmail.com" && flow.gmailFrom === "address", "the address and where it came from, got " + flow.address)
+                  check(flow.signInOffBanner.visible, "the notice")
+                  click(flow.backButton)
+              } },
+            { what: "Back: the address, kept", until: () => flow.settled && flow.step === "address" && flow.address === "sam@gmail.com",
+              then: () => {
                   flow.addressField.input.text = "sam@outlook.com"
-                  check(flow.addressField.error === "", "a new address clears the error")
+                  check(flow.addressField.error === "" && flow.found === null, "a new address clears the error and what was found")
                   click(flow.primaryButton)
               } },
-            { what: "an Outlook address too", until: () => flow.settled && flow.addressField.error.includes("Microsoft"),
+            { what: "a Microsoft address is refused at its field", until: () => flow.settled && flow.addressField.error === "This version of Hyperbox does not add Microsoft accounts.",
               then: () => {
+                  check(flow.step === "address" && flow.found === null && flow.addressField.input.activeFocus, "the address stays to correct")
                   flow.addressField.input.text = test.address
+                  check(flow.addressField.error === "", "a new address clears the error")
                   click(flow.primaryButton)
               } },
             { what: "Fastmail discovery completes", until: () => flow.result === "provider",
