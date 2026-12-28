@@ -27,6 +27,8 @@ RowLayout {
     signal scopeCleared()
     signal refreshRequested()
 
+    // The range step's word: Agenda steps by one week, as Week does.
+    readonly property string stepWord: viewMode === "agenda" ? "week" : viewMode
     function weekNumber(value) {
         const thursday = new Date(value.getFullYear(), value.getMonth(), value.getDate() + (4 - value.getDay() + 7) % 7, 12)
         return 1 + Math.floor((Date.UTC(thursday.getFullYear(), thursday.getMonth(), thursday.getDate()) - Date.UTC(thursday.getFullYear(), 0, 1)) / (7 * 86400000))
@@ -51,10 +53,11 @@ RowLayout {
     Button { size: "sm"; text: qsTr("Today"); onClicked: bar.todayRequested() }
     RowLayout {
         spacing: 0
-        IconButton { text: qsTr("Previous") + " " + bar.viewMode; kbd: Keymap.hint("workspace.previous"); size: "sm"; icon.name: "chevron-left"; onClicked: bar.stepRequested(-1) }
-        IconButton { text: qsTr("Next") + " " + bar.viewMode; kbd: Keymap.hint("workspace.next"); size: "sm"; icon.name: "chevron-right"; onClicked: bar.stepRequested(1) }
+        IconButton { text: qsTr("Previous") + " " + bar.stepWord; kbd: bar.viewMode === "agenda" ? "" : Keymap.hint("workspace.previous"); size: "sm"; icon.name: "chevron-left"; onClicked: bar.stepRequested(-1) }
+        IconButton { text: qsTr("Next") + " " + bar.stepWord; kbd: bar.viewMode === "agenda" ? "" : Keymap.hint("workspace.next"); size: "sm"; icon.name: "chevron-right"; onClicked: bar.stepRequested(1) }
     }
     CrossFadeLabel {
+        objectName: "calendarTitle"
         Layout.minimumWidth: 0
         Layout.fillWidth: false
         text: Format.locale.toString(bar.title, bar.titleMode === "day" ? "MMM d" : "MMMM")
@@ -121,11 +124,13 @@ RowLayout {
         objectName: "calendarViewMode"
         visible: !bar.compact || bar.pageWidth >= 600
         label: qsTr("Calendar view"); value: bar.viewMode
-        options: [{value: "day", label: qsTr("Day")}, {value: "week", label: qsTr("Week")}, {value: "month", label: qsTr("Month")}]
+        options: [{value: "day", label: qsTr("Day")}, {value: "week", label: qsTr("Week")}, {value: "month", label: qsTr("Month")},
+            {value: "agenda", label: qsTr("Agenda")}]
         onActivated: mode => bar.viewRequested(mode)
     }
     SearchField {
         id: search
+        objectName: "calendarSearch"
         kbd: Keymap.hint("workspace.search")
         Layout.preferredWidth: 160
         visible: bar.pageWidth >= 1160

@@ -290,11 +290,13 @@ CalendarQuickCard {
             }
             Label { visible: !!text; text: editor.failure || guestField.error; Layout.fillWidth: true; wrapMode: Text.WordWrap; color: Theme.danger }
             Rectangle { Layout.fillWidth: true; Layout.topMargin: Theme.space2; implicitHeight: 1; color: Theme.line }
-            RowLayout {
+            Item {
                 Layout.fillWidth: true; Layout.topMargin: Theme.space3
-                Item { Layout.fillWidth: true }
+                implicitHeight: saveEditedEvent.implicitHeight
                 Button {
+                    id: saveEditedEvent
                     objectName: "saveEditedEvent"; variant: "primary"
+                    anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
                     text: editor.uncertain ? qsTr("Retry save") : editor.guests.some(g => !g.organizer) || editor.occurrence?.guests?.some(g => g.status !== "organizer") || guestField.pending ? qsTr("Save & send updates") : qsTr("Save")
                     enabled: !!title.text.trim() && !editor.saving
                     loading: editor.saving; loadingLabel: qsTr("Saving…"); onClicked: editor.submit()

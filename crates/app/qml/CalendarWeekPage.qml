@@ -77,12 +77,19 @@ FocusScope {
     // left them (sidebar.md S11).
     property var openGroups: []
     Settings {
+        id: calendarSettings
         location: AppInfo.settingsFile
         category: "calendar"
         property string openGroups: "[]"
+        property string wideViewMode: "week"
+        property string compactViewMode: "day"
         Component.onCompleted: {
             try { root.openGroups = JSON.parse(openGroups) } catch (e) {}
             root.openGroupsChanged.connect(() => openGroups = JSON.stringify(root.openGroups))
+            root.wideViewMode = root.validViewMode(calendarSettings.wideViewMode, "week")
+            root.compactViewMode = root.validViewMode(calendarSettings.compactViewMode, "day")
+            root.wideViewModeChanged.connect(() => calendarSettings.wideViewMode = root.wideViewMode)
+            root.compactViewModeChanged.connect(() => calendarSettings.compactViewMode = root.compactViewMode)
         }
     }
     property date navigationMonth: new Date(viewDate.getFullYear(), viewDate.getMonth(), 1, 12)
@@ -166,6 +173,13 @@ FocusScope {
     }
     function restoreWorkspaceFocus(reason = Qt.TabFocusReason) {
         if (!activePage) return
+        // Agenda opens on its list; the other views keep their first action (New event in the
+        // standalone sidebar, the back button when compact or the rail's current destination).
+        if (root.agendaActive) {
+            workspaceFocus = null
+            agendaView.focusList()
+            return
+        }
         if (workspaceFocus?.visible && workspaceFocus.enabled)
             workspaceFocus.forceActiveFocus(reason)
         else focusDestination(reason)
@@ -307,6 +321,15 @@ FocusScope {
     property string wideViewMode: "week"
     property string compactViewMode: "day"
     readonly property string viewMode: compact ? compactViewMode : wideViewMode
+    readonly property bool agendaActive: viewMode === "agenda"
+    function validViewMode(value, fallback) {
+        return ["day", "week", "month", "agenda"].includes(value) ? value : fallback
+    }
+    // The agenda list's width on a wide page (.two: 452px) and whether the page has room for the
+    // list and the details pane beside it.
+    property real agendaListWidth: 452
+    readonly property real stageWidth: Math.max(0, root.width - root.contentLeft - root.sheetInset)
+    readonly property bool agendaWide: agendaActive && stageWidth >= Theme.listWidthMin + Theme.readerWidthTight
     property date viewDate: today
     onViewDateChanged: navigationMonth = new Date(viewDate.getFullYear(), viewDate.getMonth(), 1, 12)
     // The first day of the data for the view asked for: a week start, or any day after a swipe.
@@ -321,18 +344,36 @@ FocusScope {
     // `via`: the path a person took (docs/adr/0026); empty for a change the app makes.
     function changeView(mode, immediate = false, via = "") {
         if (mode === viewMode) return
+        tooltipAnchor = null
         if (via) Analytics.calendarView(mode, via)
         viewChangeAnimated = !immediate
+        // Leaving Agenda returns the other views to the day in view.
+        if (viewMode === "agenda" && mode !== "agenda" && agendaView.opened)
+            viewDate = agendaView.topDate
         if (compact) compactViewMode = mode
         else wideViewMode = mode
     }
     onViewModeChanged: {
         const animated = viewChangeAnimated
         viewChangeAnimated = false
-        if (ready) selectDate(viewDate, "view", !animated)
+        tooltipAnchor = null
+        if (!ready) return
+        if (viewMode === "agenda") {
+            if (details.item?.visible) details.item.close()
+            monthView.closeOverflow()
+            cancelPicking()
+            range.z = 0
+            monthView.z = 0
+            agendaView.openAt(today, true)
+            Qt.callLater(() => { if (root.agendaActive && root.activePage) agendaView.focusList() })
+        } else selectDate(viewDate, "view", !animated)
     }
     // `kind` "adopt": the month a sideways swipe or wheel already slid into place (no motion).
     function stepRange(step, immediate = false, kind = "range") {
+        if (viewMode === "agenda") {
+            agendaView.scrollByDays(step * 7)
+            return
+        }
         if (viewMode === "month") {
             const last = new Date(viewDate.getFullYear(), viewDate.getMonth()+step+1,0).getDate()
             selectDate(new Date(viewDate.getFullYear(),viewDate.getMonth()+step,Math.min(last,viewDate.getDate()),12), kind, immediate)
@@ -340,6 +381,11 @@ FocusScope {
     }
     // M4: Today also puts the now line a third from the top, once the frame with today shows.
     function goToday(immediate = false) {
+        if (viewMode === "agenda") {
+            scrollToNow = false
+            agendaView.scrollToDay(today)
+            return
+        }
         scrollToNow = viewMode !== "month"
         selectDate(today, "range", immediate)
         if (scrollToNow && frame.mode === viewMode && utcDay(weekOf(today)) === utcDay(frame.start)) {
@@ -392,6 +438,8 @@ FocusScope {
                                            : new Date(Format.clockMs)
     readonly property int nowMinute: clock.getHours() * 60 + clock.getMinutes()
     property string selectedKey: ""
+    // A saved event that the agenda selects once it is in the loaded days.
+    property var pendingCreate: null
     readonly property var writableCalendars: {
         const choices = []
         for (const account of accounts) {
@@ -420,19 +468,19 @@ FocusScope {
     function createOnDate(date, minute = 540, anchor = null, point = null) {
         if (!activePage || !defaultCalendar || creating || editing || !draftAvailable) return
         if (hasRetainedDraft) { resumeDraft(); return }
-        const column = Math.round((utcDay(date) - utcDay(rangeStart)) / 86400000)
-        draftDay = date
+        const column = root.agendaActive ? 0 : Math.round((utcDay(date) - utcDay(rangeStart)) / 86400000)
+        draftDay = root.agendaActive ? agendaView.topDate : date
         draftColumn = column
         draftFirst = Math.max(0, Math.min(1425, Math.floor(minute / 15) * 15))
         draftLast = Math.min(1440, draftFirst + 60)
-        if (!anchor && shownMode !== "month" && column >= firstVisibleDay && column < firstVisibleDay + dayCount && range.front) {
+        if (!anchor && !root.agendaActive && shownMode !== "month" && column >= firstVisibleDay && column < firstVisibleDay + dayCount && range.front) {
             const grid = range.front.grid
             const top = draftFirst * hourHeight / 60
             if (top < grid.contentY || top + hourHeight > grid.contentY + grid.height)
                 grid.contentY = Math.max(0, Math.min(grid.contentHeight - grid.height, top - hourHeight))
             anchor = range.front.slot
         }
-        openQuickCreate(anchor || (root.compact ? toolbar.backButton : navHost), point)
+        openQuickCreate(anchor || (root.agendaActive ? agendaView : root.compact ? toolbar.backButton : navHost), point)
     }
     function openQuickCreate(anchor, point = null) {
         if (!draftAvailable || !defaultCalendar) return
@@ -560,6 +608,7 @@ FocusScope {
         scope: root.scope
         hidden: root.hiddenCalendars
         active: root.activePage
+        agendaActive: root.agendaActive
         onCommitted: (next, old, update) => {
             if (root.scrollToNow && next.mode !== "month" && next.mode === root.viewMode) {
                 root.scrollToNow = false
@@ -615,6 +664,14 @@ FocusScope {
         return null
     }
     function showConflict(key) {
+        if (root.agendaActive) {
+            const entry = agendaView.eventRows.find(r => r.occurrence.key === key)
+            if (!entry) return false
+            agendaView.selectKey(key, entry.day)
+            if (root.agendaWide) root.focusAgendaDetails()
+            else root.showDetails(agendaView.selectedAnchorItem(), entry.occurrence, null)
+            return true
+        }
         const event = events.find(e => e.key === key)
         const block = event ? blockFor(key) : null
         if (block) showDetails(block, event)
@@ -624,6 +681,12 @@ FocusScope {
     // out. The events can come before their blocks, so it looks again for up to 2 s.
     property string openingKey: ""
     function openEvent(key, date) {
+        if (root.agendaActive) {
+            const day = parseDate(date)
+            agendaView.scrollToDay(day)
+            agendaView.selectKey(key, agendaView.dayNumber(day))
+            return
+        }
         openingKey = key
         selectDate(parseDate(date))
         opening.attempts = 0
@@ -658,7 +721,9 @@ FocusScope {
         if (!choice) return
         const card = details.item
         const shown = card?.opened && card.conflict?.uid === choice.uid
+        const paneShown = root.agendaWide && agendaPane.conflict?.uid === choice.uid
         if (shown && state !== "taken") card.choosing = ""
+        if (paneShown && state !== "taken") agendaPane.choosing = ""
         const title = choice.title, provider = choice.provider
         switch (state) {
         case "keeping":
@@ -672,13 +737,15 @@ FocusScope {
             break
         case "taken":
             if (shown) card.choosing = ""
+            if (paneShown) agendaPane.choosing = ""
             conflictToastFor(choice.kind === "deleted" ? qsTr("Removed “%1”").arg(title)
                 : qsTr("Took the %1 version of “%2”").arg(provider).arg(title),
                 { action: qsTr("Undo"), kbd: Keymap.hint("app.undo"), lifetime: 6000, onAct: () => root.undoConflict(request) })
             break
         case "failed":
-            if (choice.keep && shown) {
-                card.refused = message
+            if (choice.keep && (shown || paneShown)) {
+                if (shown) card.refused = message
+                if (paneShown) agendaPane.refused = message
             } else {
                 conflictToastFor(choice.keep ? qsTr("Hyperbox could not keep your version of “%1”. %2 refused the change.").arg(title).arg(provider) : message,
                     { tone: "error", action: choice.keep ? qsTr("Show") : "", onAct: () => root.showConflict(choice.key) })
@@ -691,7 +758,8 @@ FocusScope {
     }
     function announceConflicts() {
         if (!foundConflicts.length) return
-        const shown = foundConflicts.map(f => events.find(e => e.conflict?.calendar === f.calendar && e.conflict?.uid === f.uid)).filter(Boolean)
+        const pool = root.agendaActive ? (agendaView.events ?? []) : events
+        const shown = foundConflicts.map(f => pool.find(e => e.conflict?.calendar === f.calendar && e.conflict?.uid === f.uid)).filter(Boolean)
         foundConflicts = []
         if (!shown.length) return
         const first = shown[0]
@@ -701,11 +769,19 @@ FocusScope {
             { icon: "alert", action: qsTr("Show"), onAct: () => root.showConflict(first.key) })
     }
     function request(kind, immediate = false) {
+        if (viewMode === "agenda") {
+            if (ready && agendaView.opened) agendaView.reload()
+            return
+        }
         controller.request(kind, immediate, { mode: viewMode, date: viewDate, start: requestedStart })
     }
     function commit(req, json) { controller.commit(req, json) }
     function reload(kind = "refresh") { if (ready) request(kind) }
     function selectDate(date, kind = "range", immediate = false) {
+        if (viewMode === "agenda") {
+            agendaView.scrollToDay(date)
+            return
+        }
         viewDate = date
         requestedStart = controller.dataStart(viewMode, date)
         if (details.item?.opened) details.item.close()
@@ -813,8 +889,32 @@ FocusScope {
     function showDetails(item, event, point = null) {
         if (!event || editing || creating) return
         selectedKey = event.key
+        // A wide agenda keeps the details beside the list; there is no card to open.
+        if (root.agendaActive && root.agendaWide) return
         details.active = true
         if (details.item) details.item.showFor(item, event, point)
+    }
+    function focusAgendaDetails(reason = Qt.TabFocusReason) {
+        if (!root.agendaWide || !agendaView.selectedOccurrence) return
+        agendaPane.focusFirst(reason)
+    }
+    function agendaRowClicked(anchor, occurrence, point) {
+        if (root.agendaActive && !root.agendaWide) root.showDetails(anchor, occurrence, point)
+    }
+    function agendaRowActivated(anchor, occurrence) {
+        if (root.agendaActive && root.agendaWide) root.focusAgendaDetails()
+        else root.showDetails(anchor, occurrence, null)
+    }
+    function resolvePendingCreate() {
+        if (!root.agendaActive || !root.pendingCreate) return
+        const pending = root.pendingCreate
+        const found = (agendaView.events ?? []).find(e => e.calendarKey === pending.calendarKey
+            && e.title === pending.title
+            && (pending.allDay ? e.allDay && e.startDate === pending.startDate
+                               : !e.allDay && e.startMs === pending.start))
+        if (!found) return
+        root.pendingCreate = null
+        agendaView.selectKey(found.key)
     }
     function showMenu(anchor, occurrence, point = null) {
         if (creating || editing || actionPanel.item?.visible) return
@@ -840,18 +940,28 @@ FocusScope {
     }
     function invokeEventAction(action, anchor, point, occurrence) {
         if (!occurrence || creating || editing || actionPanel.item?.visible) return
-        if (action === "open") { showDetails(anchor, occurrence, point); return }
+        if (action === "open") {
+            if (root.agendaActive && root.agendaWide) {
+                root.selectedKey = occurrence.key
+                root.focusAgendaDetails()
+            } else showDetails(anchor, occurrence, point)
+            return
+        }
         if (action === "copy" || action === "join") {
             if (occurrence.cancelled || !/^https:\/\/[^\s]+$/i.test(occurrence.joinUrl ?? "")) return
-            details.active = true
-            const card = details.item
+            if (!root.agendaWide) details.active = true
+            const target = root.agendaWide ? agendaPane : details.item
             if (action === "copy") {
-                card.copyMeeting(occurrence.joinUrl)
+                target.copyMeeting(occurrence.joinUrl)
                 actionToast.message = qsTr("Meeting link copied")
                 actionToast.show()
-            } else if (!card.launchMeeting(occurrence.joinUrl)) {
-                showDetails(anchor, occurrence, point)
-                card.joinFailed = true
+            } else if (!target.launchMeeting(occurrence.joinUrl)) {
+                if (root.agendaWide) {
+                    agendaPane.joinFailed = true
+                } else {
+                    showDetails(anchor, occurrence, point)
+                    target.joinFailed = true
+                }
             }
             return
         }
@@ -881,6 +991,13 @@ FocusScope {
     function updateOpenCard() {
         const card = details.item
         if (!card?.opened || !selectedKey) return
+        if (root.agendaActive) {
+            const current = agendaView.selectedOccurrence
+            if (!current) { card.close(); return }
+            card.event = current
+            card.place()
+            return
+        }
         const event = visibleEvents.find(e => e.key === selectedKey)
         const anchor = card.anchorItem
         if (!event || !anchor || anchor.occurrence?.key !== selectedKey) {
@@ -945,7 +1062,11 @@ FocusScope {
         weekModel.setTheme?.(...themeGrounds)
         offlineMailAccounts = JSON.parse(MailService.offlineJson || "[]")
         ready = true
-        request("refresh", true)
+        if (viewMode === "agenda") {
+            // The base week still gives the sidebar its accounts and colors.
+            controller.request("refresh", true, { mode: "week", date: viewDate, start: weekOf(viewDate) })
+            agendaView.openAt(today, true)
+        } else request("refresh", true)
         readRetainedDraft()
     }
     property var offlineMailAccounts: []
@@ -978,7 +1099,8 @@ FocusScope {
         monthView.closeOverflow()
         cancelPicking()
     }
-    onVisibleEventsChanged: if (selectedKey) Qt.callLater(updateOpenCard)
+    onVisibleEventsChanged: if (selectedKey && !root.agendaActive) Qt.callLater(updateOpenCard)
+    onAgendaWideChanged: if (root.agendaWide && details.item?.opened) details.item.close()
     readonly property bool editing: eventEditor.item?.visible ?? false
     readonly property bool calendarKeys: activePage && bookingView === "" && !workspaceMenuOpen && !navigationOpen && !commands.opened && !toolbar.search.input.activeFocus && !creating && !editing
         && !details.item?.visible && !actionPanel.item?.visible && !eventMenu.item?.visible && !monthView.overflowOpen && !pickingSlot
@@ -1009,8 +1131,20 @@ FocusScope {
     KeyAction { action: "calendar.dayView"; enabled: root.calendarKeys; onActivated: root.changeView("day", root.repeated(action), "shortcut") }
     KeyAction { action: "calendar.weekView"; enabled: root.calendarKeys; onActivated: root.changeView("week", root.repeated(action), "shortcut") }
     KeyAction { action: "calendar.monthView"; enabled: root.calendarKeys; onActivated: root.changeView("month", root.repeated(action), "shortcut") }
-    KeyAction { action: "workspace.next"; enabled: root.calendarKeys; onActivated: root.stepRange(1, root.repeated(action)) }
-    KeyAction { action: "workspace.previous"; enabled: root.calendarKeys; onActivated: root.stepRange(-1, root.repeated(action)) }
+    KeyAction { action: "calendar.agendaView"; enabled: root.calendarKeys; onActivated: root.changeView("agenda", root.repeated(action), "shortcut") }
+    KeyAction {
+        action: "workspace.next"; enabled: root.calendarKeys
+        onActivated: root.agendaActive ? agendaView.moveSelection(1) : root.stepRange(1, root.repeated(action))
+    }
+    KeyAction {
+        action: "workspace.previous"; enabled: root.calendarKeys
+        onActivated: root.agendaActive ? agendaView.moveSelection(-1) : root.stepRange(-1, root.repeated(action))
+    }
+    KeyAction {
+        action: "calendar.editEvent"
+        enabled: root.calendarKeys && root.agendaActive && !!agendaView.selectedOccurrence?.editable
+        onActivated: root.invokeEventAction("edit", agendaView.selectedAnchorItem(), null, agendaView.selectedOccurrence)
+    }
     KeyAction { action: "calendar.today"; enabled: root.calendarKeys; onActivated: root.goToday(root.repeated(action)) }
     KeyAction { action: "view.zoomIn"; enabled: root.calendarKeys; onActivated: zoom.keyboard(1) }
     KeyAction { action: "view.zoomOut"; enabled: root.calendarKeys; onActivated: zoom.keyboard(-1) }
@@ -1092,9 +1226,12 @@ FocusScope {
         return root.Window.window?.activeFocusItem?.visualFocus ? Qt.TabFocusReason : Qt.MouseFocusReason
     }
     component NavigationSidebar: CalendarWeekSidebar {
-        paletteData: eventPalette; firstDay: root.firstDay; busyDays: root.busyDays
-        today: root.today; rangeStart: root.addDays(root.band.start, root.band.first)
-        focusDate: root.band.viewDate; viewMode: root.band.mode
+        paletteData: eventPalette; firstDay: root.firstDay
+        busyDays: root.agendaActive ? agendaView.busyDays : root.busyDays
+        today: root.today
+        rangeStart: root.agendaActive ? agendaView.monthGridStart : root.addDays(root.band.start, root.band.first)
+        focusDate: root.agendaActive ? agendaView.topDate : root.band.viewDate
+        viewMode: root.agendaActive ? "day" : root.band.mode
         scope: root.scope; accounts: root.calendarAccounts; hiddenCalendars: root.hiddenCalendars
         offAccounts: root.offAccounts
         connectingKey: root.connectingKey
@@ -1111,18 +1248,27 @@ FocusScope {
         onConnectRequested: key => root.connectAccount(root.accounts.find(a => a.key === key))
         sharedSelection: true
         openAccount: root.expandedAccount
-        monthShown: root.navigationMonth
+        monthShown: root.agendaActive ? agendaView.monthStart : root.navigationMonth
         onAccountExpanded: key => root.expandedAccount = key
         openGroups: root.openGroups
         onGroupsRequested: keys => root.openGroups = keys
-        onMonthRequested: date => root.navigationMonth = date
+        onMonthRequested: date => {
+            root.navigationMonth = date
+            if (root.agendaActive && (date.getMonth() !== agendaView.monthStart.getMonth()
+                    || date.getFullYear() !== agendaView.monthStart.getFullYear()))
+                agendaView.scrollToDay(date)
+        }
         canCreate: !!root.defaultCalendar && root.draftAvailable
         onNewEventRequested: {
             root.closeNavigation()
             if (root.hasRetainedDraft) root.resumeDraft()
             else root.createOnDate(root.viewDate)
         }
-        onDateRequested: date => { root.closeNavigation(root.activationReason()); root.selectDate(date) }
+        onDateRequested: date => {
+            root.closeNavigation(root.activationReason())
+            if (root.agendaActive) agendaView.scrollToDay(date)
+            else root.selectDate(date)
+        }
         onScopeRequested: key => { root.closeNavigation(root.activationReason()); root.chooseScope(key) }
         onCalendarToggled: key => root.toggleCalendar(key)
         onShowOnlyRequested: key => root.showOnly(key)
@@ -1170,9 +1316,9 @@ FocusScope {
                 pageWidth: root.width
                 gutter: range.gutter
                 viewMode: root.viewMode
-                titleMode: root.frame.mode
-                title: root.frame.viewDate
-                rangeStart: root.addDays(root.frame.start, root.frame.first)
+                titleMode: root.agendaActive ? "agenda" : root.frame.mode
+                title: root.agendaActive ? agendaView.topDate : root.frame.viewDate
+                rangeStart: root.agendaActive ? agendaView.topDate : root.addDays(root.frame.start, root.frame.first)
                 scopeName: root.scopeName
                 canRefresh: weekModel.onlineMode && root.syncAccounts.length > 0
                 refreshing: root.syncBusy
@@ -1182,6 +1328,15 @@ FocusScope {
                 onViewRequested: mode => root.changeView(mode, false, "button")
                 onScopeCleared: root.chooseScope("")
                 onRefreshRequested: root.refreshDue("*")
+            }
+            Rectangle {
+                objectName: "calendarToolbarRule"
+                visible: root.agendaActive
+                Layout.fillWidth: true
+                Layout.preferredHeight: 1
+                Layout.minimumHeight: 1
+                Layout.maximumHeight: 1
+                color: Theme.line
             }
             CalendarNotices {
                 Layout.fillWidth: true
@@ -1213,7 +1368,7 @@ FocusScope {
                     transform: Translate { id: stageRise }
                     // Zoom (a pinch, Ctrl+wheel, Ctrl+= and Ctrl+-): month, week, day around the
                     // date under the pointer, then taller hours in the day view, and back.
-                    Gestures.zoom: true
+                    Gestures.zoom: !root.agendaActive
                     Gestures.onZoomBegan: center => zoom.begin(center, true)
                     Gestures.onZoomMoved: (scale, center) => zoom.follow(GestureMotion.zoomSteps(scale))
                     Gestures.onZoomEnded: velocity => zoom.release()
@@ -1352,6 +1507,7 @@ FocusScope {
                     CalendarRangeView {
                         id: range
                         anchors.fill: parent
+                        enabled: !root.agendaActive
                         eventDelegate: Component { Block {} }
                         today: root.today
                         nowMinute: root.nowMinute
@@ -1394,6 +1550,7 @@ FocusScope {
                         id: monthView
                         anchors.fill: parent
                         visible: false
+                        enabled: !root.agendaActive
                         today: root.today
                         paletteData: eventPalette
                         firstDay: root.firstDay
@@ -1440,6 +1597,95 @@ FocusScope {
                                 if (rows) root.shiftWeeks(-rows, "notch")
                             }
                         }
+                    }
+                    // The agenda: the list on the left (452 px wide) and the details pane on the
+                    // right when the page has room for both; a narrow page uses one list and the
+                    // existing details card on a click.
+                    Item {
+                        id: agendaStageHost
+                        anchors.fill: parent
+                        visible: root.agendaActive
+                        Rectangle { anchors.fill: parent; color: Theme.pageGround }
+                    RowLayout {
+                        id: agendaStage
+                        anchors.fill: parent
+                        spacing: 0
+                        Item {
+                            id: agendaListHost
+                            Layout.fillWidth: !root.agendaWide
+                            Layout.fillHeight: true
+                            Layout.preferredWidth: root.agendaWide
+                                ? Math.min(root.agendaListWidth, Math.max(Theme.listWidthMin, agendaStage.width - Theme.readerWidthTight))
+                                : 0
+                            Layout.minimumWidth: root.agendaWide ? Theme.listWidthMin : 0
+                            Layout.maximumWidth: root.agendaWide ? Theme.listWidthMax : Number.POSITIVE_INFINITY
+                            CalendarAgenda {
+                                id: agendaView
+                                objectName: "calendarAgenda"
+                                anchors.fill: parent
+                                model: root.weekModel
+                                today: root.today
+                                clockMs: root.clock.getTime()
+                                nowMinute: root.nowMinute
+                                nowText: root.clockText(root.nowMinute, false)
+                                firstDay: root.firstDay
+                                scope: root.scope
+                                hidden: root.hiddenCalendars
+                                searchText: root.searchText
+                                matches: e => root.matches(e)
+                                paletteData: eventPalette
+                                timeText: e => root.rangeText(e)
+                                bookedFor: e => root.bookingOf(e)
+                                selectedKey: root.selectedKey
+                                compact: !root.agendaWide
+                                onSelectionRequested: occurrence => { root.selectedKey = occurrence.key }
+                                onSelectionCleared: if (!root.pendingCreate) root.selectedKey = ""
+                                onRowClicked: (anchor, occurrence, point) => root.agendaRowClicked(anchor, occurrence, point)
+                                onRowActivated: (anchor, occurrence) => root.agendaRowActivated(anchor, occurrence)
+                                onMenuRequested: (anchor, occurrence, point) => root.showMenu(anchor, occurrence, point)
+                                onDeleteRequested: (anchor, occurrence) => root.invokeEventAction("delete", anchor, null, occurrence)
+                            }
+                            PaneResizer {
+                                objectName: "agendaListResizer"
+                                visible: root.agendaWide
+                                value: root.agendaListWidth
+                                shownValue: agendaListHost.width
+                                from: Theme.listWidthMin
+                                to: Theme.listWidthMax
+                                defaultValue: 452
+                                label: qsTr("Resize event list")
+                                widthText: qsTr("Event list width %1 pixels")
+                                onMoved: v => root.agendaListWidth = v
+                            }
+                        }
+                        Rectangle {
+                            visible: root.agendaWide
+                            Layout.fillHeight: true
+                            Layout.preferredWidth: 1
+                            Layout.minimumWidth: 1
+                            Layout.maximumWidth: 1
+                            color: Theme.line
+                        }
+                        EventDetailsPane {
+                            id: agendaPane
+                            visible: root.agendaWide
+                            event: root.agendaWide ? agendaView.selectedOccurrence : null
+                            markColor: event ? eventPalette.eventColors(event.tone, event.shade, event.calendarKey).bar : "transparent"
+                            gravatar: root.gravatar
+                            senderFaces: root.senderFaces
+                            bookingFor: e => root.bookingOf(e)
+                            canStepPrevious: root.agendaWide && agendaView.canStep(-1)
+                            canStepNext: root.agendaWide && agendaView.canStep(1)
+                            onStepRequested: step => agendaView.moveSelection(step)
+                            onEditRequested: occurrence => root.invokeEventAction("edit", agendaView.selectedAnchorItem(), null, occurrence)
+                            onActionRequested: action => root.invokeEventAction(action, agendaView.selectedAnchorItem(), null, agendaView.selectedOccurrence)
+                            onKeepRequested: root.chooseConflict(agendaView.selectedOccurrence, true)
+                            onUseProviderRequested: root.chooseConflict(agendaView.selectedOccurrence, false)
+                            onBookingRequested: (id, action) => root.openBooking("bookings", id, action)
+                            onBookingDone: text => { actionToast.message = text; actionToast.show() }
+                            onMoreRequested: anchor => root.showMenu(anchor, agendaView.selectedOccurrence, null)
+                        }
+                    }
                     }
                     Label {
                         visible: weekModel.error !== ""
@@ -1568,6 +1814,9 @@ FocusScope {
         if (active && root.docked && root.sidebarExpanded && root.inside(active, expandedNav.item)) {
             root.focusCalendarContent(Qt.TabFocusReason)
             event.accepted = true
+        } else if (root.agendaActive && active && root.inside(active, agendaPane)) {
+            agendaView.focusList()
+            event.accepted = true
         }
     }
     // Medium windows: a click outside the floating panel closes it; nothing dims (S4).
@@ -1663,7 +1912,19 @@ FocusScope {
             onActionRequested: action => root.invokeEventAction(action, anchorItem, anchorPoint, event)
             onKeepRequested: root.chooseConflict(event, true)
             onUseProviderRequested: root.chooseConflict(event, false)
-            onDismissed: if (!root.editing && !actionPanel.item?.visible) root.selectedKey = ""
+            onDismissed: {
+                if (!root.editing && !actionPanel.item?.visible) root.selectedKey = ""
+                if (root.agendaActive) Qt.callLater(agendaView.focusList)
+            }
+        }
+    }
+    readonly property var eventPane: root.agendaWide ? agendaPane : null
+    Connections {
+        target: agendaView
+        function onRevisionChanged() {
+            if (root.selectedKey) Qt.callLater(root.updateOpenCard)
+            if (root.foundConflicts.length) Qt.callLater(root.announceConflicts)
+            if (root.pendingCreate) Qt.callLater(root.resolvePendingCreate)
         }
     }
     Toast { id: actionToast; parent: root }
@@ -1684,7 +1945,10 @@ FocusScope {
         sourceComponent: CalendarEventAction {
             model: root.weekModel
             onCompleted: message => { actionToast.message = message; actionToast.show() }
-            onClosed: root.selectedKey = ""
+            onClosed: {
+                if (!root.agendaActive) root.selectedKey = ""
+                else Qt.callLater(agendaView.focusList)
+            }
         }
     }
     Loader {
@@ -1693,7 +1957,11 @@ FocusScope {
             model: root.weekModel; retainOnOutside: root.embedded
             markColor: occurrence ? eventPalette.eventColors(occurrence.tone, occurrence.shade, occurrence.calendarKey).bar : "transparent"
             ownAddress: root.accounts.find(a => a.key === "a:" + occurrence?.accountId)?.address ?? ""
-            onClosed: { root.selectedKey = ""; drafts.formClosed() }
+            onClosed: {
+                if (!root.agendaActive) root.selectedKey = ""
+                drafts.formClosed()
+                if (root.agendaActive) Qt.callLater(agendaView.focusList)
+            }
         }
     }
     Loader {
@@ -1714,11 +1982,15 @@ FocusScope {
             }
             onSaveRequested: (cal, title, start, end, id, guests, meet, recurrence) => {
                 root.writeKinds.set(id, "create")
+                if (root.agendaActive)
+                    root.pendingCreate = { id: id, title: title.trim(), start: start, calendarKey: cal, allDay: false }
                 if (recurrence) weekModel.createRecurringEvent(cal, title, start, end, id, guests, meet, recurrence)
                 else weekModel.createEvent(cal, title, start, end, id, guests, meet)
             }
             onSaveAllDayRequested: (cal, title, startDate, endDate, id, guests, meet, recurrence) => {
                 root.writeKinds.set(id, "create")
+                if (root.agendaActive)
+                    root.pendingCreate = { id: id, title: title.trim(), startDate: startDate, calendarKey: cal, allDay: true }
                 weekModel.createAllDayEvent(cal, title, startDate, endDate, id, guests, meet, recurrence)
             }
             onCancelConsentRequested: weekModel.cancelConsent()
@@ -1730,6 +2002,7 @@ FocusScope {
                 }
                 root.formAnchor = null
                 drafts.formClosed()
+                if (root.agendaActive) Qt.callLater(agendaView.focusList)
             }
         }
     }
@@ -1743,6 +2016,7 @@ FocusScope {
         function onEventCreated(requestId, error, uncertain) {
             drafts.eventFinished(requestId,error,uncertain)
             quickCreate.item?.finish(requestId, error, uncertain)
+            if (error && root.pendingCreate?.id === requestId) root.pendingCreate = null
             // What the write changed decides how the grid shows it (M11, M12, M14).
             const panel = actionPanel.item
             const kind = root.writeKinds.get(requestId)

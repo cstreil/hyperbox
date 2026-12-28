@@ -24,6 +24,8 @@ QtObject {
     property var hidden: []
     // Off (a hidden page): frames show with no motion.
     property bool active: true
+    // Agenda on screen: the Day/Week view stays under the agenda stage, never in front of it.
+    property bool agendaActive: false
     property var frame: ({ mode: "week", start: new Date(), first: 0, days: 7, viewDate: new Date(), data: {}, motion: "" })
     // The frame that the sidebar follows: it changes when a slide lands (M1, M3).
     property var band: frame
@@ -200,7 +202,7 @@ QtObject {
         if (toMonth) month.show(next)
         else range.show(next)
         incoming.visible = true
-        incoming.z = 1
+        incoming.z = agendaActive && incoming === range ? 0 : 1
         outgoing.z = 0
         if (instant || !outgoing.visible) {
             outgoing.visible = false

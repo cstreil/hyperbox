@@ -106,6 +106,25 @@ pub(crate) fn read(store: &SqliteStore, start: &str, scope: &str, hidden: &str) 
     read_days(store, start, scope, hidden, &TimeZone::system(), 7, None)
 }
 
+/// Most days the agenda list reads in one chunk.
+pub(super) const MAX_AGENDA_DAYS: usize = 62;
+
+/// Reads a list of days for the agenda: one layout of the whole chunk, clipped to its range.
+pub(super) fn read_agenda(
+    store: &SqliteStore,
+    start: &str,
+    days: usize,
+    scope: &str,
+    hidden: &str,
+    tz: &TimeZone,
+    grounds: Option<&super::colors::Theme>,
+) -> Result<String> {
+    if days == 0 || days > MAX_AGENDA_DAYS {
+        return Err(invalid(format!("{days} days")));
+    }
+    read_days(store, start, scope, hidden, tz, days, grounds)
+}
+
 pub(super) fn read_days(
     store: &SqliteStore,
     start: &str,
@@ -674,6 +693,248 @@ mod tests {
         assert_eq!(rows[0]["lengthFraction"], 10.0 / 1440.0);
         assert_eq!(rows[0]["columns"], 2);
         assert_eq!(rows[1]["column"], 1);
+    }
+
+    /// Each day of an agenda chunk, with the titles of the events on it (a duplicate stays).
+    fn agenda_days(
+        json: &str,
+        start: &str,
+        days: usize,
+    ) -> std::collections::BTreeMap<String, Vec<String>> {
+        let data: Value = serde_json::from_str(json).unwrap();
+        let first: Date = start.parse().unwrap();
+        let mut out: std::collections::BTreeMap<String, Vec<String>> = (0..days as i64)
+            .map(|offset| {
+                (
+                    first.checked_add(offset.days()).unwrap().to_string(),
+                    Vec::new(),
+                )
+            })
+            .collect();
+        for event in data["events"].as_array().unwrap() {
+            let day = event["day"].as_u64().unwrap() as usize;
+            let span = event["span"].as_u64().unwrap() as usize;
+            let title = event["title"].as_str().unwrap().to_owned();
+            for offset in day..day + span {
+                let date = first
+                    .checked_add((offset as i64).days())
+                    .unwrap()
+                    .to_string();
+                if let Some(list) = out.get_mut(&date) {
+                    list.push(title.clone());
+                }
+            }
+        }
+        for list in out.values_mut() {
+            list.sort();
+        }
+        out
+    }
+
+    #[test]
+    fn agenda_chunks_join_without_a_gap_or_a_double_event() {
+        let mut store = SqliteStore::in_memory().unwrap();
+        let cal = calendar(&mut store, "work", 2);
+        let tz = TimeZone::UTC;
+        let rows = [
+            timed(
+                cal,
+                "before",
+                utc("2026-11-10T09:00:00Z"),
+                utc("2026-11-10T10:00:00Z"),
+            ),
+            timed(
+                cal,
+                "overnight",
+                utc("2026-11-22T23:00:00Z"),
+                utc("2026-11-23T01:00:00Z"),
+            ),
+            timed(
+                cal,
+                "after-border",
+                utc("2026-11-23T00:30:00Z"),
+                utc("2026-11-23T02:00:00Z"),
+            ),
+            timed(
+                cal,
+                "last",
+                utc("2026-12-05T15:00:00Z"),
+                utc("2026-12-05T16:00:00Z"),
+            ),
+            CalendarEvent {
+                calendar: cal,
+                uid: "trip".into(),
+                title: "Trip".into(),
+                when: When::AllDay {
+                    start: "2026-11-21".into(),
+                    end: "2026-11-25".into(),
+                },
+                details: Default::default(),
+            },
+        ];
+        store.save_calendar_events(&rows).unwrap();
+        let all = read_agenda(&store, "2026-11-09", 28, "", "[]", &tz, None).unwrap();
+        let first = read_agenda(&store, "2026-11-09", 14, "", "[]", &tz, None).unwrap();
+        let second = read_agenda(&store, "2026-11-23", 14, "", "[]", &tz, None).unwrap();
+        let mut joined = agenda_days(&first, "2026-11-09", 14);
+        joined.extend(agenda_days(&second, "2026-11-23", 14));
+        let whole = agenda_days(&all, "2026-11-09", 28);
+        assert_eq!(joined, whole);
+        assert_eq!(joined.len(), 28);
+        // A multi-day event shows on each of its days, once per day, also over the chunk border.
+        for day in ["2026-11-21", "2026-11-22", "2026-11-23", "2026-11-24"] {
+            assert_eq!(
+                joined[day].iter().filter(|t| *t == "Trip").count(),
+                1,
+                "{day}"
+            );
+        }
+        assert_eq!(
+            joined["2026-11-22"],
+            vec!["Trip".to_owned(), "Weekly meeting".to_owned()]
+        );
+        // The overnight event stays on its two days and the event after the border joins it.
+        assert_eq!(
+            joined["2026-11-23"],
+            vec![
+                "Trip".to_owned(),
+                "Weekly meeting".to_owned(),
+                "Weekly meeting".to_owned()
+            ]
+        );
+        // An empty day stays in the joined list, so no day is skipped between chunks.
+        assert!(joined["2026-11-12"].is_empty());
+        assert_eq!(joined["2026-12-05"], vec!["Weekly meeting".to_owned()]);
+        assert_eq!(joined["2026-11-10"], vec!["Weekly meeting".to_owned()]);
+    }
+
+    #[test]
+    fn agenda_chunks_keep_the_day_of_a_dst_change() {
+        let mut store = SqliteStore::in_memory().unwrap();
+        let cal = calendar(&mut store, "work", 2);
+        let tz = TimeZone::get("Europe/Berlin").unwrap();
+        let local = |at: &str| {
+            tz.to_timestamp(at.parse::<jiff::civil::DateTime>().unwrap())
+                .unwrap()
+                .as_millisecond()
+        };
+        let rows = [
+            // Late on the day before the change and early on the 25-hour day itself.
+            timed(
+                cal,
+                "late-before",
+                local("2026-10-24T23:30"),
+                local("2026-10-24T23:45"),
+            ),
+            timed(
+                cal,
+                "early-on",
+                local("2026-10-25T00:30"),
+                local("2026-10-25T00:45"),
+            ),
+            timed(
+                cal,
+                "morning-on",
+                local("2026-10-25T09:00"),
+                local("2026-10-25T10:00"),
+            ),
+            timed(
+                cal,
+                "evening-on",
+                local("2026-10-25T23:00"),
+                local("2026-10-25T23:30"),
+            ),
+        ];
+        store.save_calendar_events(&rows).unwrap();
+        let all = read_agenda(&store, "2026-10-19", 14, "", "[]", &tz, None).unwrap();
+        let first = read_agenda(&store, "2026-10-19", 6, "", "[]", &tz, None).unwrap();
+        let second = read_agenda(&store, "2026-10-25", 8, "", "[]", &tz, None).unwrap();
+        let mut joined = agenda_days(&first, "2026-10-19", 6);
+        joined.extend(agenda_days(&second, "2026-10-25", 8));
+        assert_eq!(joined, agenda_days(&all, "2026-10-19", 14));
+        assert_eq!(joined["2026-10-24"], vec!["Weekly meeting".to_owned()]);
+        assert_eq!(
+            joined["2026-10-25"],
+            vec![
+                "Weekly meeting".to_owned(),
+                "Weekly meeting".to_owned(),
+                "Weekly meeting".to_owned()
+            ]
+        );
+        assert!(joined["2026-10-26"].is_empty());
+    }
+
+    #[test]
+    fn agenda_chunks_split_on_local_midnight_in_the_time_zone() {
+        let mut store = SqliteStore::in_memory().unwrap();
+        let cal = calendar(&mut store, "work", 2);
+        let tz = TimeZone::get("America/Los_Angeles").unwrap();
+        let local = |at: &str| {
+            tz.to_timestamp(at.parse::<jiff::civil::DateTime>().unwrap())
+                .unwrap()
+                .as_millisecond()
+        };
+        let mut rows = vec![
+            // Late evening local time is already the next day in UTC.
+            timed(
+                cal,
+                "late-local",
+                local("2026-11-10T23:30"),
+                local("2026-11-10T23:45"),
+            ),
+            timed(
+                cal,
+                "early-local",
+                local("2026-11-11T00:30"),
+                local("2026-11-11T00:45"),
+            ),
+        ];
+        rows.push(CalendarEvent {
+            calendar: cal,
+            uid: "holiday".into(),
+            title: "Holiday".into(),
+            when: When::AllDay {
+                start: "2026-11-10".into(),
+                end: "2026-11-12".into(),
+            },
+            details: Default::default(),
+        });
+        store.save_calendar_events(&rows).unwrap();
+        let all = read_agenda(&store, "2026-11-09", 7, "", "[]", &tz, None).unwrap();
+        let first = read_agenda(&store, "2026-11-09", 2, "", "[]", &tz, None).unwrap();
+        let second = read_agenda(&store, "2026-11-11", 5, "", "[]", &tz, None).unwrap();
+        let mut joined = agenda_days(&first, "2026-11-09", 2);
+        joined.extend(agenda_days(&second, "2026-11-11", 5));
+        assert_eq!(joined, agenda_days(&all, "2026-11-09", 7));
+        assert_eq!(
+            joined["2026-11-10"],
+            vec!["Holiday".to_owned(), "Weekly meeting".to_owned()]
+        );
+        assert_eq!(
+            joined["2026-11-11"],
+            vec!["Holiday".to_owned(), "Weekly meeting".to_owned()]
+        );
+    }
+
+    #[test]
+    fn agenda_ranges_are_bounded() {
+        let mut store = SqliteStore::in_memory().unwrap();
+        let _cal = calendar(&mut store, "work", 2);
+        let tz = TimeZone::UTC;
+        assert!(read_agenda(&store, "2026-11-09", 0, "", "[]", &tz, None).is_err());
+        assert!(
+            read_agenda(
+                &store,
+                "2026-11-09",
+                MAX_AGENDA_DAYS + 1,
+                "",
+                "[]",
+                &tz,
+                None
+            )
+            .is_err()
+        );
+        assert!(read_agenda(&store, "2026-11-09", MAX_AGENDA_DAYS, "", "[]", &tz, None).is_ok());
     }
 
     #[test]

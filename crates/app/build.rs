@@ -62,6 +62,8 @@ fn main() {
                     "qml/CalendarColorMenu.qml",
                     "qml/CalendarEventBlock.qml",
                     "qml/EventDetailsCard.qml",
+                    "qml/EventDetailsContent.qml",
+                    "qml/EventDetailsPane.qml",
                     "qml/FontChoice.qml",
                     "qml/CalendarPopover.qml",
                     "qml/CalendarQuickCard.qml",

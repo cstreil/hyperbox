@@ -57,7 +57,7 @@ Item {
                 rows.push({id: "search", label: qsTr("Search"), icon: "search", kbd: Keymap.hint("workspace.search"), run: () => page.focusSearch()})
             rows.push(...[
                 ["day", qsTr("Day view"), Keymap.hint("calendar.dayView")], ["week", qsTr("Week view"), Keymap.hint("calendar.weekView")],
-                ["month", qsTr("Month view"), Keymap.hint("calendar.monthView")]
+                ["month", qsTr("Month view"), Keymap.hint("calendar.monthView")], ["agenda", qsTr("Agenda view"), Keymap.hint("calendar.agendaView")]
             ].map(([mode, label, kbd]) => ({id: "view:" + mode, label, kbd, icon: "calendar", current: mode === page.viewMode, run: () => page.changeView(mode, false, "palette")})))
             rows.push({id: "shortcuts", label: qsTr("Keyboard shortcuts"), icon: "keyboard", kbd: Keymap.hint("workspace.shortcuts"), run: () => commands.openShortcuts("palette")})
             return [{title: qsTr("Calendar"), items: rows}]
@@ -73,7 +73,8 @@ Item {
                 {title: qsTr("Calendar"), rows: [[qsTr("New event"), Keymap.hint("calendar.newEvent")], [qsTr("Today"), Keymap.hint("calendar.today")],
                     [qsTr("Next / previous"), Keymap.hint("workspace.next") + " " + Keymap.hint("workspace.previous")], [qsTr("Search"), Keymap.hint("workspace.search")]]},
                 {title: qsTr("View"), rows: [[qsTr("Day"), Keymap.hint("calendar.dayView")], [qsTr("Week"), Keymap.hint("calendar.weekView")],
-                    [qsTr("Month"), Keymap.hint("calendar.monthView")], [qsTr("Toggle sidebar"), Keymap.hint("workspace.toggleSidebar")]]},
+                    [qsTr("Month"), Keymap.hint("calendar.monthView")], [qsTr("Agenda"), Keymap.hint("calendar.agendaView")],
+                    [qsTr("Toggle sidebar"), Keymap.hint("workspace.toggleSidebar")]]},
                 {title: qsTr("Booking"), rows: [[qsTr("Save event type"), Keymap.hint("booking.save")], [qsTr("Back to the calendar"), "Esc"]]},
                 {title: qsTr("Workspace"), rows: [[qsTr("Mail"), Keymap.hint("app.goMail")], [qsTr("Calendar"), Keymap.hint("app.goCalendar")],
                     [qsTr("Command palette"), Keymap.hint("app.commandPalette")], [qsTr("Settings"), Keymap.hint("app.settings")]]}

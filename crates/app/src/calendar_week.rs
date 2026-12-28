@@ -257,6 +257,11 @@ pub mod qobject {
             scope: QString,
             hidden: QString,
         );
+        /// The days the engine keeps synced, as "yyyy-MM-dd yyyy-MM-dd" (start inclusive, end
+        /// exclusive). The agenda list stops at these ends; "" when the window is unknown.
+        #[qinvokable]
+        #[cxx_name = "agendaWindow"]
+        fn agenda_window(&self) -> QString;
 
         /// Lays out a range ("yyyy-MM-dd"; mode "day", "week" or "month") off the GUI thread
         /// and keeps it for `cachedRange`; `rangeReady` follows.
@@ -1152,6 +1157,32 @@ impl qobject::CalendarWeekModel {
     fn load_week(self: Pin<&mut Self>, start: QString, scope: QString, hidden: QString) {
         let key = ahead::Key::new(&start, "week", &scope, &hidden, &self.theme);
         self.load_range(key);
+    }
+    fn agenda_window(&self) -> QString {
+        let now = if service().is_demo() {
+            self.initial_date
+                .to_string()
+                .parse::<jiff::civil::Date>()
+                .ok()
+                .and_then(|day| {
+                    jiff::tz::TimeZone::UTC
+                        .to_timestamp(day.at(12, 0, 0, 0))
+                        .ok()
+                })
+                .map(|at| at.as_millisecond())
+        } else {
+            Some(jiff::Timestamp::now().as_millisecond())
+        };
+        let Some(now) = now else {
+            return QString::default();
+        };
+        match hyperbox_sync::calendar_window(now) {
+            Ok(range) => QString::from(format!("{} {}", range.start_date, range.end_date).as_str()),
+            Err(e) => {
+                log::warn!("calendar window could not be read: {e}");
+                QString::default()
+            }
+        }
     }
     fn load_month(self: Pin<&mut Self>, start: QString, scope: QString, hidden: QString) {
         let key = ahead::Key::new(&start, "month", &scope, &hidden, &self.theme);

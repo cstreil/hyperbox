@@ -114,6 +114,7 @@ pub const ACTIONS: &[ActionDef] = &[
     action("calendar.dayView", &[Calendar], &["D"]),
     action("calendar.weekView", &[Calendar], &["W"]),
     action("calendar.monthView", &[Calendar], &["M"]),
+    action("calendar.agendaView", &[Calendar], &["A"]),
     action("calendar.editEvent", &[Calendar], &["E"]),
     // A composer.
     action("compose.send", &[Compose], &["Ctrl+Enter"]),

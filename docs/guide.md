@@ -6,7 +6,9 @@ How to use the parts of Hyperbox that need more than one line. For a first look,
 
 Open **Calendar** in the app rail and select your Gmail or Google Workspace account. Click **Connect** next to its address and approve read-only calendar access in your browser. This also works when the account uses a Gmail IMAP app password. Each account has its own calendar permission.
 
-Choose **Day**, **Week** or **Month** to see your primary and shared calendars. Click an event to see guests and join a meeting. Click or drag an empty time slot in Day or Week to create an event. Add guests by email and select **Add Google Meet** if needed. Open an event you organize and choose **Edit** to change its details or guest list.
+Choose **Day**, **Week**, **Month** or **Agenda** to see your primary and shared calendars. Click an event to see guests and join a meeting. Click or drag an empty time slot in Day or Week to create an event. Add guests by email and select **Add Google Meet** if needed. Open an event you organize and choose **Edit** to change its details or guest list.
+
+**Agenda** lists the days with events under each other, with today at the top when it opens. Days without events become one line. Scroll to load earlier and later days up to the ends of the synced calendar. Use <kbd>J</kbd> and <kbd>K</kbd> or the arrow keys to move between events, <kbd>Enter</kbd> to show the details, <kbd>E</kbd> to edit and <kbd>Delete</kbd> to delete. Open invitations show **Reply** and have a hollow color bar.
 
 The first save asks for Google permission to write events. Saving guest changes sends invitation updates through Google. Open a new date range or choose **Refresh calendars** to fetch changes. You can read previously fetched dates offline. Saving changes currently requires a connection.
 
