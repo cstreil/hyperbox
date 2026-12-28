@@ -687,7 +687,6 @@ reuse_local_build() {
 }
 
 build_macos() {
-  local f
   phase="build macOS arm64 for $version"
   export HYPERBOX_VERSION="$version" HYPERBOX_MAC_ARCH=arm64 HYPERBOX_PROFILE=release
   export APPLE_SIGN_IDENTITY="$identity"
@@ -701,8 +700,9 @@ build_macos() {
   else
     unset PREVIOUS_RELEASES || true
   fi
-  for f in "${mac_files[@]}"; do rm -f "$mac_out/$f"; done
-  rm -f "$mac_out/.hyperbox-release"
+  # An empty folder: vpk lists each package it finds there in the feed and makes a delta from it,
+  # also from a dry run's package that is in no release.
+  rm -rf "$mac_out"
   packaging/macos/build.sh || fail "macOS build failed"
   phase="smoke check macOS arm64 for $version"
   packaging/macos/smoke.sh "$mac_out/Hyperbox-$version-macos-arm64.dmg" || fail "macOS smoke check failed"
