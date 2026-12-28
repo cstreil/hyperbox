@@ -8,13 +8,13 @@ This repository is the fork. Its releases publish only:
 | --- | --- |
 | `Hyperbox-YYYY.M.N-linux-x86_64.AppImage`, `.zsync` | Linux x86_64 (glibc 2.35 or later), including Arch and Omarchy. Installed by `install.sh`, or by hand. |
 | `Hyperbox-YYYY.M.N-linux-aarch64.AppImage`, `.zsync` | Linux aarch64 (glibc 2.39 or later: Ubuntu 24.04, Debian 13, Fedora 40 and later). Installed by `install.sh`, or by hand. |
-| `Hyperbox-YYYY.M.N-linux-<arch>-full.nupkg`, `…-delta.nupkg`, `releases.linux-<arch>.json`, `assets.linux-<arch>.json` | The AppImage's own updates from this fork's releases (`<arch>` is `x86_64` or `aarch64`; each architecture is its own channel, `linux-x86_64` or `linux-aarch64`). |
+| `Hyperbox-YYYY.M.N-linux-<arch>-full.nupkg`, `…-delta.nupkg`, `releases.linux-<arch>.json`, `assets.linux-<arch>.json`, `RELEASES-linux-<arch>` | The AppImage's own updates from this fork's releases (`<arch>` is `x86_64` or `aarch64`; each architecture is its own channel, `linux-x86_64` or `linux-aarch64`). |
 | `Hyperbox-YYYY.M.N-macos-arm64.dmg` | macOS on Apple silicon. |
-| `Hyperbox-YYYY.M.N-macos-arm64-full.nupkg`, `…-delta.nupkg`, `releases.macos-arm64.json`, `assets.macos-arm64.json` | The app bundle's own updates from this fork's releases. |
+| `Hyperbox-YYYY.M.N-macos-arm64-full.nupkg`, `…-delta.nupkg`, `releases.macos-arm64.json`, `assets.macos-arm64.json`, `RELEASES-macos-arm64` | The app bundle's own updates from this fork's releases. |
 | `SHA256SUMS` | The checksums of every file above and of `install.sh`. |
 | `install.sh` | The one-line installer (`packaging/install.sh` of the release commit). |
 
-The workflow jobs and matrix entries for macOS x86_64, Windows, AUR, Homebrew, Scoop, winget, Discord and the PostHog symbol upload stay in `.github/workflows/release.yml` for merges from upstream and are skipped in this repository. The sections below that describe them apply to upstream (`daedlock/hyperbox`). The fork builds Linux x86_64 and aarch64 and macOS arm64, and runs the AppImage smoke check for both Linux architectures on their native runners.
+The fork splits the release. `.github/workflows/release.yml` runs on GitHub only for Linux: `prepare` tags the next version and creates a draft release, and `build (x86_64)` and `build (aarch64)` build the AppImages and their update files and upload them to the draft, with the AppImage smoke check on both architectures. In the fork, `build-macos` and `publish` are skipped, as are the macOS x86_64, Windows, AUR, Homebrew, Scoop, winget, Discord and PostHog symbol jobs and steps. `packaging/macos/release.sh` on the owner's Mac adds the macOS arm64 DMG and update files to the draft, writes and checks `SHA256SUMS` and `install.sh`, and publishes the release. The sections below that describe the upstream jobs apply to upstream (`daedlock/hyperbox`).
 
 **Versions.** The fork uses calendar versions `YYYY.M.N`: `YYYY` is the year and `M` is the month without a leading zero (`2027.1.0` if the first release is in January 2027). `prepare` reads only tags on `origin` that match `vYYYY.M.N`; the original's `v0.1.x` tags and any other tag are ignored. With `bump=patch` (the default), a release in the same month as the last tag increments `N`, and a release in a later month starts at `.0`. `bump=minor` moves to the next month `.0`, and `bump=major` to January of the next year `.0`. The `version` input must be `YYYY.M.N` and wins over `bump`. Calendar versions are valid SemVer2 and always above `0.1.x`, so a fork build never treats an upstream release as newer.
 
@@ -22,56 +22,36 @@ The workflow jobs and matrix entries for macOS x86_64, Windows, AUR, Homebrew, S
 
 **Owner steps for a release**
 
-1. One time: make the macOS signing certificate and set the secrets below.
-2. Optional: set `HYPERBOX_GOOGLE_CLIENT_ID`, `HYPERBOX_GOOGLE_CLIENT_SECRET`, `HYPERBOX_MICROSOFT_CLIENT_ID` and `HYPERBOX_LOGO_DEV_TOKEN` in the same `release` environment, as for upstream, if the fork builds should carry the built-in sign-in clients.
-3. Open Actions → **Release** → **Run workflow**, on `main`. Keep `bump=patch` for the next release in the current month, or write `version` when needed. Use `dry_run` first to test the build without a tag or a release.
-4. The run tags `vYYYY.M.N`, builds Linux x86_64, Linux aarch64 and macOS arm64, attaches `SHA256SUMS` and `install.sh`, and publishes the release. Install it with:
+1. On the owner's Mac, update `main` to `origin/main` in a clean checkout and run the script:
+
+   ```sh
+   git fetch origin
+   git switch main
+   git merge --ff-only origin/main
+   packaging/macos/release.sh
+   ```
+
+   With no options, it passes `bump=patch` to the workflow, which makes the next release in the current month (`N+1`), or `.0` in a new month. Use `--bump minor|major` or `--version YYYY.M.N` when needed. To test locally first, run `packaging/macos/release.sh --dry-run`: it builds and checks the macOS app on any branch or dirty commit, with a warning, and makes no tag, release, or upload. Omitting the merge and fetch steps leaves `main` behind `origin/main`, and the script stops.
+2. The script checks the clean `main`, `HEAD` against `origin/main`, `gh` sign-in, tools, signing identity, disk space, and that no other release run or draft is in progress. It installs missing private tools (`.NET SDK 10.0.405`, `vpk 1.3.39-g8d2844f`, `dmgbuild 2.0.0`) in `~/.cache/hyperbox-release/` without sudo or Homebrew. Nothing global changes.
+3. It starts the Release workflow with the `bump`/`version` input, finds its run, waits for `prepare`, learns the tagged version and commit, and builds macOS arm64 from exactly that commit with `packaging/macos/build.sh` and `packaging/macos/smoke.sh`. It uploads the DMG and update files to the draft, adds `install.sh`, makes `SHA256SUMS` over every file, and checks each checksum against the uploaded asset. Only then does it publish the release (`--draft=false --latest`).
+4. If a step fails, the draft stays unpublished and the script prints the exact command to go on: `packaging/macos/release.sh --resume <version>`. Resume uses the existing tag and draft, makes no new version or tag, and reuses the local macOS build when its files and marker still match.
+5. Install a published release with:
 
    ```sh
    curl -fsSL https://github.com/cstreil/hyperbox/releases/latest/download/install.sh | sh
    ```
 
    `install.sh` installs the fork's AppImage on Linux, also on Arch and Omarchy. `https://hyperbox.email/install.sh` belongs to upstream and installs upstream.
-5. On macOS, the first open of the self-signed app needs Open Anyway (docs/install.md). Later releases keep the same certificate, so updates need no second allow.
 
-**macOS signing certificate (one time).** The fork needs one stable self-signed certificate in CI; without it, an ad hoc signature is new in each build, and macOS asks for the keychain items and permissions again after every update. Do not commit the key or the password. With OpenSSL 3 (`openssl version`; on macOS from Homebrew, `/opt/homebrew/opt/openssl@3/bin/openssl`):
+**Signing and the Keychain.** The fork needs no signing secret on GitHub and no separate certificate. `packaging/macos/release.sh` uses the same identity as `packaging/macos/install-local.sh`: `APPLE_SIGN_IDENTITY` when set, else the first `Apple Development: ...` identity in the keychain. It passes it to `build.sh`, which signs the app with the hardened runtime and `packaging/macos/hyperbox.entitlements`. Notarization stays off (the script clears `APPLE_NOTARY_PROFILE`), and the DMG stays unsigned: macOS refuses a signed disk image with no notarization ticket ("Not Opened"). The script checks the new app's signature flags and entitlements and fails if the hardened runtime or the entries in `hyperbox.entitlements` are missing.
 
-```sh
-mkdir -p ~/hyperbox-signing && cd ~/hyperbox-signing
-cat > ext.cnf <<'EOF'
-[req]
-distinguished_name = dn
-x509_extensions = v3_code_signing
-prompt = no
-[dn]
-CN = Hyperbox Fork Code Signing
-[v3_code_signing]
-keyUsage = critical,digitalSignature
-extendedKeyUsage = critical,codeSigning
-basicConstraints = critical,CA:false
-EOF
-export P12_PASSWORD='choose-a-long-password'
-openssl req -x509 -newkey rsa:2048 -nodes -keyout hyperbox-fork.key -out hyperbox-fork.crt \
-  -days 7300 -config ext.cnf
-openssl pkcs12 -export -inkey hyperbox-fork.key -in hyperbox-fork.crt -out hyperbox-fork.p12 \
-  -passout "pass:$P12_PASSWORD" -certpbe PBE-SHA1-3DES -keypbe PBE-SHA1-3DES -macalg sha1
-base64 < hyperbox-fork.p12 | tr -d '\n' > hyperbox-fork.p12.b64
-```
+Before uploading, the script mounts the new DMG and proves with `codesign -d -r-` that the designated requirement of the new `Hyperbox.app` equals the designated requirement of the installed `/Applications/Hyperbox.app`. With the same requirement, macOS treats the update as the same app, so the login Keychain does not ask again for the saved account secrets and the notification and login-item permissions stay. A mismatch fails the release before upload. The installed app is only read; `/Applications/Hyperbox.app` and `~/.hyperbox` stay untouched. The smoke check starts the demo with its own temporary `HYPERBOX_HOME` and `TMPDIR`.
 
-Set in GitHub → `cstreil/hyperbox` → Settings → Environments → `release` (create it; restrict it to `main` and tags `v*`):
+The first open of an app from a DMG downloaded in a browser still needs Open Anyway (docs/install.md); the one-line installer downloads with `curl` and removes the quarantine, and the app's own updates keep the same requirement.
 
-| Secret | Value |
-| --- | --- |
-| `APPLE_CERTIFICATE_P12` | The contents of `hyperbox-fork.p12.b64`, on one line. |
-| `APPLE_CERTIFICATE_PASSWORD` | The value of `P12_PASSWORD`. |
+**When the Apple Development certificate expires.** An Apple Development certificate is valid for about one year. Existing installations keep working. Renew it in Xcode (Settings › Accounts › Manage Certificates) before it expires, then run the release script again. The script proves the new build's designated requirement against the installed app. If the renewed certificate keeps the same requirement (same Apple Development identity), the release proceeds and Keychain access continues. If the requirement changed (another certificate or team, or an ad hoc build), the script stops before uploading or publishing and prints both requirements. After such a deliberate identity change, the Keychain asks once for the saved account secrets on each Mac (choose Always Allow), and macOS may ask once more for notifications and the login item. A Developer ID Application certificate with notarization would remove Open Anyway and the first-open step; that is still an open point in ADR 0017.
 
-Keep `hyperbox-fork.key`, `hyperbox-fork.p12` and the password outside the repo in a safe place. A new key is a new identity, and every Mac asks once more. Do not set `APPLE_ID`, `APPLE_TEAM_ID` or `APPLE_APP_PASSWORD`: a self-signed certificate is not notarized. Without the two certificate secrets, the workflow signs ad hoc and writes a warning.
-
-The certificate is not trusted by macOS. A DMG downloaded from a browser is quarantined: at the first open, click Done, then allow Hyperbox in System Settings › Privacy & Security › Open Anyway. The one-line installer downloads with `curl` and removes the quarantine, so its copy opens at once. The app's own updates keep the same designated requirement and need no second allow.
-
-Moving from the local `packaging/macos/install-local.sh` build, which is signed with a local Apple Development identity, to the first fork release changes the designated requirement. The macOS Keychain asks once for access to the existing account secrets under `email.hyperbox.Hyperbox`; choose Always Allow. Later updates signed with the same fork certificate keep access. Notification and login-item permissions can be granted again once in System Settings if macOS asks.
-
-The release workflow (`.github/workflows/release.yml`, [ADR 0017](adr/0017-distribution-and-updates.md)) makes a release in one run: it tags the next version, builds Hyperbox once for each architecture, each on a native runner (Linux x86_64 and aarch64, macOS arm64 and x86_64, Windows x64 and ARM64). The fork builds Linux x86_64, Linux aarch64 and macOS arm64 (see **The fork** above). Each Linux build job runs **one** cargo build in an Ubuntu 22.04 container (24.04 for aarch64, see below) with Qt 6.12.0 from Qt's own builds (`packaging/appimage/build.sh`). linuxdeploy puts Qt and Qt WebEngine next to the binary in an AppDir, and the job makes all of the architecture's files from that one AppDir:
+The release workflow (`.github/workflows/release.yml`, [ADR 0017](adr/0017-distribution-and-updates.md)) makes an upstream release in one run: it tags the next version, builds Hyperbox once for each architecture, each on a native runner (Linux x86_64 and aarch64, macOS arm64 and x86_64, Windows x64 and ARM64). In the fork only the two Linux build jobs run on GitHub; the macOS arm64 build runs locally with `packaging/macos/release.sh` (see **The fork** above). Each Linux build job runs **one** cargo build in an Ubuntu 22.04 container (24.04 for aarch64, see below) with Qt 6.12.0 from Qt's own builds (`packaging/appimage/build.sh`). linuxdeploy puts Qt and Qt WebEngine next to the binary in an AppDir, and the job makes all of the architecture's files from that one AppDir:
 
 | File | For |
 | --- | --- |
@@ -194,7 +174,7 @@ The values are in the public repo, in the environment `release` (Settings → En
 | `HYPERBOX_MICROSOFT_CLIENT_ID` | The application (client) ID of the Microsoft Entra public client. |
 | `HYPERBOX_LOGO_DEV_TOKEN` | Optional: the publishable logo.dev key (`pk_…`) for sender logos. |
 
-None of these is confidential: a client ID is in every sign-in URL, and anyone can read all of them from the binary. They stay out of git so that forks and source builds make their own clients and do not use Hyperbox's quota and consent screen. The fork's `release` environment also needs `APPLE_CERTIFICATE_P12` and `APPLE_CERTIFICATE_PASSWORD` for the stable macOS signature (**The fork** above).
+None of these is confidential: a client ID is in every sign-in URL, and anyone can read all of them from the binary. They stay out of git so that forks and source builds make their own clients and do not use Hyperbox's quota and consent screen. The fork needs no signing secret on GitHub: `packaging/macos/release.sh` signs the macOS app on the owner's Mac with the keychain identity (**The fork** above). The optional OAuth secrets in the `release` environment still apply to the Linux builds if the owner sets them; a build without them warns and has no built-in client.
 
 `crates/auth/build.rs` and `crates/app/build.rs` read them at build time. A build without them still works: sign-in then reads the environment or `~/.hyperbox/*.env` (`~/.hyperbox-devel/` in a debug build) at run time. The environment and those files also come before the built-in client.
 
@@ -202,7 +182,7 @@ None of these is confidential: a client ID is in every sign-in URL, and anyone c
 
 The version lives in the git tags, not in `Cargo.toml`: its `[workspace.package] version` is the placeholder `0.0.0-dev` on purpose. Every crate gets `CARGO_PKG_VERSION` as a compile input, so a version in `Cargo.toml` made each release compile the whole workspace again (about 4 minutes), code change or not. The release build passes the tag as `HYPERBOX_VERSION`; only `crates/app/src/main.rs` reads it (`option_env!`) and hands it to `hyperbox_core::set_version()`, which About, the update check and the HTTP clients' User-Agent read. A build by hand reports `0.0.0-dev`. `packaging/appimage/build.sh` and `packaging/aur/PKGBUILD.source` set the variable for the binary they build. The fork's tags are calendar versions `vYYYY.M.N` (**The fork** above); `v0.1.x` tags are upstream's.
 
-## Make the release
+## Make the release (upstream)
 
 1. Open Actions → **Release** → **Run workflow**, on `main`.
 2. Choose `bump` (`patch`, `minor` or `major`), or write the exact `version` (for example `2027.1.0`; it wins over `bump`). In the fork, versions are `YYYY.M.N` (**The fork** above). Leave `dry_run` off. Run it.
@@ -212,16 +192,16 @@ The run does the rest:
 | Job | What it does |
 | --- | --- |
 | `prepare` | Takes the last version from the highest tag (`vYYYY.M.N` in the fork, which ignores upstream `v0.1.x`; upstream `vX.Y.Z`), computes the next one, tags the commit as `github-actions[bot]`, pushes the tag and makes the draft release. No commit: the version is the tag. |
-| `build (x86_64)`, `build (aarch64)` (and in the fork `build (macos-arm64)`) | Build that commit (see above) with `HYPERBOX_VERSION`, and upload the files to the draft. |
-| `publish` | Adds `SHA256SUMS` (every architecture's lines) and `install.sh` (upstream also `install.ps1`), and publishes the draft. |
+| `build (x86_64)`, `build (aarch64)` | Build that commit (see above) with `HYPERBOX_VERSION`, and upload the files to the draft. In the fork these Linux builds run and `build-macos` is skipped; `packaging/macos/release.sh` builds macOS locally. |
+| `publish` | Upstream only. In the fork `packaging/macos/release.sh` adds `SHA256SUMS` and `install.sh` and publishes; upstream's `publish` adds them (with `install.ps1`) and publishes. |
 
-**Dry run:** run it with `dry_run` on, from any branch. `prepare` computes the version but makes no tag and no release, and the builds use no secrets. The files are the run's artifacts: download them to test an AppImage or the macOS DMG (upstream also the AUR package).
+**Dry run:** run the workflow with `dry_run` on, from any branch. `prepare` computes the version but makes no tag and no release, and the builds use no secrets. The files are the run's artifacts. In the fork a workflow dry run builds and uploads the Linux AppImage artifacts only; `packaging/macos/release.sh --dry-run` builds and checks macOS locally. Upstream's artifacts also include the AUR package.
 
-**A tag by hand** also works: push a tag `vYYYY.M.N` in the fork (upstream: `vX.Y.Z`); its version is the release's.
+**A tag by hand** also works: push a tag `vYYYY.M.N` in the fork (upstream: `vX.Y.Z`); its version is the release's. In the fork the Linux build jobs upload to the draft, and `packaging/macos/release.sh --resume <version>` finishes and publishes it.
 
 If a build fails after `prepare` pushed the tag, the tag and the draft stay (a draft is invisible to installed AppImages): use "Re-run failed jobs" when the cause was outside the code. When the code must change, delete the draft and the tag, merge the fix and run the workflow again.
 
-In the fork, the `aur`, `manifests`, `winget` and `discord` jobs are skipped, so nothing runs after `publish`. Upstream: after `publish`, the `aur` job updates the AUR package `hyperbox-bin`, the `manifests` job the Homebrew tap and the Scoop bucket, and the `winget` job opens the winget pull request (below). A release is one click.
+In the fork, `build-macos`, `publish` and the `aur`, `manifests`, `winget` and `discord` jobs are skipped; `packaging/macos/release.sh` builds macOS and publishes. Upstream: after `publish`, the `aur` job updates the AUR package `hyperbox-bin`, the `manifests` job the Homebrew tap and the Scoop bucket, and the `winget` job opens the winget pull request (below). A release is one click.
 
 ## aarch64
 
@@ -366,7 +346,7 @@ DISCORD_RELEASES_WEBHOOK=<url> packaging/discord-release.py v0.1.41     # posts 
 
 ## macOS
 
-The job `build-macos` runs `packaging/macos/build.sh` on a Mac runner (`macos-15`, Apple silicon; the repo variable `RUNNER_MACOS_ARM64` names another), once for each architecture (the fork: `arm64` only; upstream also `x86_64` for Intel Macs, on the same Apple silicon Mac). One cargo build for each, then (`<arch>` is `arm64` or `x86_64`):
+Upstream only: the fork runs `packaging/macos/release.sh` on the owner's Mac instead (see **The fork** above). The job `build-macos` runs `packaging/macos/build.sh` on a Mac runner (`macos-15`, Apple silicon; the repo variable `RUNNER_MACOS_ARM64` names another), once for each architecture (`arm64`, then `x86_64` for Intel Macs, on the same Apple silicon Mac). One cargo build for each, then (`<arch>` is `arm64` or `x86_64`):
 
 | File | For |
 | --- | --- |
@@ -375,17 +355,17 @@ The job `build-macos` runs `packaging/macos/build.sh` on a Mac runner (`macos-15
 
 Steps of `build.sh`: `bundle.py` makes `Hyperbox.app` (Info.plist, the icon, the binary); `macdeployqt` copies Qt, the plugins and the QML modules into it; `vpk pack` adds the updater and makes the packages; the finished app comes out of vpk's portable zip into the DMG. `smoke.sh` checks that the DMG is unsigned or notarized, mounts it, checks the signature, that no library points outside the bundle, that the updater is in place, and that the demo starts and runs for 8 s on the offscreen platform.
 
-**Signing.** The `release` environment holds the certificate as `APPLE_CERTIFICATE_P12` (a base64 `.p12`) and `APPLE_CERTIFICATE_PASSWORD` (the fork's steps are in **The fork** above). The job signs the bundle with it, with the hardened runtime and `packaging/macos/hyperbox.entitlements` (the QML engine's JIT, Qt's frameworks from the bundle). The DMG gets a signature only when it is notarized: macOS checks a signed disk image when the Finder opens it, and refuses one it does not trust ("Not Opened": 0.1.30 shipped a self-signed DMG that no browser download could open). An unsigned DMG is not checked. `smoke.sh` fails a signed DMG that carries no notarization ticket (`stapler validate`; GitHub's runners turn Gatekeeper off, so `spctl` there accepts everything).
+**Signing (upstream).** The `release` environment holds the certificate as `APPLE_CERTIFICATE_P12` (a base64 `.p12`) and `APPLE_CERTIFICATE_PASSWORD`. The job signs the bundle with it, with the hardened runtime and `packaging/macos/hyperbox.entitlements` (the QML engine's JIT, Qt's frameworks from the bundle). The DMG gets a signature only when it is notarized: macOS checks a signed disk image when the Finder opens it, and refuses one it does not trust ("Not Opened": 0.1.30 shipped a self-signed DMG that no browser download could open). An unsigned DMG is not checked. `smoke.sh` fails a signed DMG that carries no notarization ticket (`stapler validate`; GitHub's runners turn Gatekeeper off, so `spctl` there accepts everything). The fork uses the owner's Mac keychain identity and no GitHub secret; see **The fork** above.
 
 - **Now: Hyperbox's self-signed certificate** ("Hyperbox Code Signing", 2026-12-06, valid until 2046). macOS does not trust it, so the first open still needs Open Anyway (docs/install.md). What it gives: every release has the same designated requirement (`certificate root = H"6801c945…"`), so the keychain items, the notification permission and the login item stay with the app after an update. An ad hoc signature is a new identity in each build, and macOS asks for all of them again. The owner keeps the private key and its password outside the repo; a new key is a new identity, and every Mac asks once more.
 - **Later: a Developer ID Application certificate** in the same two secrets, with `APPLE_ID`, `APPLE_TEAM_ID` and `APPLE_APP_PASSWORD` (an app-specific password): the job also notarizes the app and the DMG and staples the ticket, and macOS opens the app with no question. The Apple Developer Program is the owner's open point (ADR 0017). The change of certificate changes the identity once.
-- **No certificate** (the secrets are not set): an ad hoc signature, with a warning in the run.
+- **No certificate** (the secrets are not set): an ad hoc signature, with a warning in the run. (Upstream only; the fork uses the keychain identity.)
 
-The fork's certificate and secrets are in **The fork** above (exact commands with OpenSSL 3, the `release` environment secrets, Open Anyway at the first open, and the one-time Keychain prompt when moving from the local Apple Development signature). Upstream's certificate, "Hyperbox Code Signing", was made the same way: a key and an X.509 certificate with `keyUsage = critical,digitalSignature`, `extendedKeyUsage = critical,codeSigning` and `basicConstraints = critical,CA:false`, then `openssl pkcs12 -export … -certpbe PBE-SHA1-3DES -keypbe PBE-SHA1-3DES -macalg sha1` (macOS's `security import` reads these algorithms), then base64 of the `.p12` into `APPLE_CERTIFICATE_P12`.
+Upstream's certificate, "Hyperbox Code Signing", was made this way: a key and an X.509 certificate with `keyUsage = critical,digitalSignature`, `extendedKeyUsage = critical,codeSigning` and `basicConstraints = critical,CA:false`, then `openssl pkcs12 -export … -certpbe PBE-SHA1-3DES -keypbe PBE-SHA1-3DES -macalg sha1` (macOS's `security import` reads these algorithms), then base64 of the `.p12` into `APPLE_CERTIFICATE_P12`. The fork does not use this certificate or these secrets; it signs with the local Apple Development identity (**The fork** above).
 
 **The oldest macOS.** Qt 6.12 runs on macOS 12 and later, but the ICU that the binary links statically comes from Homebrew's `icu4c` bottle, which is built for the macOS of the build machine: the runner's `macos-15` gives macOS 15 and later (`MACOSX_DEPLOYMENT_TARGET` and `LSMinimumSystemVersion` say 15.0). A DMG built on a newer Mac runs only on that macOS and later.
 
-**On a Mac by hand** (the Mac mini, or a laptop): Rust, `brew install icu4c sccache dotnet@10` (and `DOTNET_ROOT=/opt/homebrew/opt/dotnet@10/libexec`; vpk 1.3.39-g8d2844f needs the .NET 10 runtime), Qt 6.12.0 from Qt's builds (`aqt install-qt mac desktop 6.12.0 clang_64 -m qtwebengine qtpdf qtwebchannel qtpositioning qtmultimedia qtshadertools`; Homebrew's qtwebengine does not match its qtdeclarative), `dotnet tool install -g vpk --version 1.3.39-g8d2844f`, `python3 -m venv ~/.local/share/hyperbox-tools && ~/.local/share/hyperbox-tools/bin/pip install dmgbuild` and that venv's `bin` on `PATH`, then `QMAKE=~/Qt/6.12.0/macos/bin/qmake HYPERBOX_VERSION=0.0.1-dev packaging/macos/build.sh` (vpk refuses a version below 0.0.1, so the workspace's `0.0.0-dev` placeholder does not work here). The DMG is in `dist/macos/`. A dev build runs without a DMG: `python3 tools/hb.py run` makes the dev app bundle (`target/debug/Hyperbox Devel.app`) and starts it.
+**On a Mac by hand:** `packaging/macos/release.sh` installs private copies of the .NET SDK 10.0.405, vpk 1.3.39-g8d2844f and dmgbuild 2.0.0 in `~/.cache/hyperbox-release/` (no sudo, no Homebrew) and puts them on `PATH`. A manual build needs Rust with the `aarch64-apple-darwin` target, Homebrew's icu4c (or `ICU_ROOT`), and Qt 6.12.0 from Qt's online installer (`aqt install-qt mac desktop 6.12.0 clang_64 -m qtwebengine qtpdf qtwebchannel qtpositioning qtmultimedia qtshadertools`; Homebrew's qtwebengine does not match its qtdeclarative). Then `QMAKE=~/Qt/6.12.0/macos/bin/qmake HYPERBOX_VERSION=0.0.1-dev packaging/macos/build.sh` with the private tools on `PATH` (vpk refuses a version below 0.0.1, so the workspace's `0.0.0-dev` placeholder does not work here). The DMG is in `dist/macos/`. A dev build runs without a DMG: `python3 tools/hb.py run` makes the dev app bundle (`target/debug/Hyperbox Devel.app`) and starts it.
 
 **Intel Macs** (upstream only): the fork builds macOS arm64 only. `HYPERBOX_MAC_ARCH=x86_64` is built on Apple silicon. Qt's macOS frameworks hold both architectures, and `build.sh` keeps the one it builds (`lipo -thin`); Rust builds with `--target x86_64-apple-darwin`. Homebrew has no Intel macOS bottles any more, so the ICU comes from `packaging/macos/icu.sh`: ICU 79.1 from its source release (SHA-256 pinned), built static for x86_64 under Rosetta (about 10 min, once; the Mac mini keeps it in `~/hyperbox-icu/79.1-x86_64`, GitHub's Macs in the Actions cache). The Mac needs Rosetta (`softwareupdate --install-rosetta --agree-to-license`; the Mac mini has it since 2026-12-17), and `smoke.sh` starts the Intel app under it.
 

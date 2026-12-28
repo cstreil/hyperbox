@@ -9,7 +9,8 @@ apt-get update -qq
 # libsm6 and libice6: Qt's X11 platform needs them on aarch64, and linuxdeploy leaves them to the
 # system. A Wayland session does not load them.
 apt-get install -y -qq --no-install-recommends libgl1 libegl1 libx11-6 libx11-xcb1 libxcb1 libsm6 libice6 \
-  libfontconfig1 libfreetype6 libasound2t64 libexpat1 libgbm1 libwayland-client0 libxcb-dri3-0 binutils >/dev/null
+  libfontconfig1 libfreetype6 libasound2t64 libexpat1 libgbm1 libwayland-client0 libxcb-dri3-0 binutils \
+  libgl1-mesa-dri xvfb xauth dbus >/dev/null
 cd "$(mktemp -d)"
 "$appimage" --appimage-extract >/dev/null
 missing=$(find squashfs-root \( -name '*.so*' -o -path '*/usr/bin/hyperbox' \) -type f \
@@ -29,3 +30,11 @@ version=$(basename "$appimage" | cut -d- -f2)
 grep -qx "X-AppImage-Version=$version" squashfs-root/*.desktop \
   || { echo "the desktop file does not name version $version"; exit 1; }
 echo "update information: present"
+# The demo runs for 15 s on a virtual X11 screen, in a home folder of its own; `timeout` ends it
+# (124). Any other exit is a crash or a failed start.
+mkdir -m 700 run
+code=0
+HYPERBOX_HOME="$PWD/home" XDG_RUNTIME_DIR="$PWD/run" xvfb-run -a -s "-screen 0 1280x800x24" \
+  dbus-run-session -- timeout 15 squashfs-root/AppRun --demo >start.log 2>&1 || code=$?
+[ "$code" = 124 ] || { echo "the app ended early (exit $code):"; tail -n 40 start.log; exit 1; }
+echo "start: runs"

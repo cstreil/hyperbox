@@ -14,8 +14,9 @@
 #   release (its version is the tag's).
 # A tag pushed with the workflow's token starts no other workflow, so all of it stays in this one.
 # A release run is the one exception to "checks only when the owner asks" (ADR 0017).
-# In the fork cstreil/hyperbox, Linux x86_64, Linux aarch64 and macOS arm64 build; the other matrix
-# entries, jobs and PostHog symbols are skipped by github.repository conditions (docs/release.md).
+# In the fork cstreil/hyperbox, GitHub builds Linux x86_64 and aarch64 into the draft release only;
+# build-macos and publish are skipped, and packaging/macos/release.sh finishes the release from the
+# owner's Mac (docs/release.md).
 name: Release
 on:
   push:
@@ -296,15 +297,22 @@ jobs:
   # GitHub Mac, and its target folder, Qt and tools stay between runs.
   build-macos:
     needs: prepare
+    # Upstream only: the fork builds macOS on the owner's Mac with packaging/macos/release.sh.
+    if: ${{ github.repository != 'cstreil/hyperbox' }}
     strategy:
       fail-fast: false
       matrix:
-        # The fork releases macOS arm64 only. Upstream also builds x86_64 on the same Apple
-        # silicon Mac (Qt's frameworks hold both architectures); ICU is built for x86_64 under
-        # Rosetta, and the smoke check runs there.
-        arch: ${{ github.repository == 'cstreil/hyperbox' && fromJSON('["arm64"]') || fromJSON('["arm64","x86_64"]') }}
+        include:
+          - arch: arm64
+            target: aarch64-apple-darwin
+            runner: ${{ vars.RUNNER_MACOS_ARM64 || 'macos-15' }}
+          # Intel Macs: built on the same Apple silicon Mac (Qt's frameworks hold both
+          # architectures); ICU is built for x86_64 under Rosetta, and the smoke check runs there.
+          - arch: x86_64
+            target: x86_64-apple-darwin
+            runner: ${{ vars.RUNNER_MACOS_ARM64 || 'macos-15' }}
     name: build (macos-${{ matrix.arch }})
-    runs-on: ${{ vars.RUNNER_MACOS_ARM64 || 'macos-15' }}
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 120
     permissions:
       contents: write
@@ -332,7 +340,7 @@ jobs:
           echo "SCCACHE_GHA_ENABLED=false" >> "$GITHUB_ENV"
       - uses: dtolnay/rust-toolchain@stable
         with:
-          targets: ${{ matrix.arch == 'arm64' && 'aarch64-apple-darwin' || 'x86_64-apple-darwin' }}
+          targets: ${{ matrix.target }}
       - uses: Swatinem/rust-cache@v2
         if: runner.environment != 'self-hosted'
         with:
@@ -463,14 +471,14 @@ jobs:
         run: gh release upload "v$VERSION" files/* --repo "$GITHUB_REPOSITORY" --clobber
       # The Mac mini has no Node of its own (GitHub's Macs do) for posthog-cli.
       - uses: actions/setup-node@v4
-        if: ${{ github.repository != 'cstreil/hyperbox' && !inputs.dry_run && runner.environment == 'self-hosted' }}
+        if: ${{ !inputs.dry_run && runner.environment == 'self-hosted' }}
         with:
           node-version: 24
       # The symbols of this build's binary (line tables), so PostHog names the frames of the crash
       # and hang stacks it sends (docs/adr/0026). posthog-cli matches them by the build ID (ELF) or
       # the UUID (dSYM). Without the key, stacks of this release show addresses only.
       - name: Symbols to PostHog
-        if: ${{ github.repository != 'cstreil/hyperbox' && !inputs.dry_run }}
+        if: ${{ !inputs.dry_run }}
         env:
           POSTHOG_CLI_API_KEY: ${{ secrets.POSTHOG_CLI_API_KEY }}
           POSTHOG_CLI_HOST: https://eu.posthog.com
@@ -688,19 +696,18 @@ jobs:
           path: files/
           if-no-files-found: error
 
-  # Linux, macOS and Windows must build: a release is public only with the files of every platform
-  # (in the fork: Linux x86_64, Linux aarch64 and macOS arm64; build-windows is skipped).
+  # Linux, macOS and Windows must build: a release is public only with the files of every platform.
+  # Upstream only: the fork publishes from packaging/macos/release.sh after the owner's Mac build.
   publish:
     needs: [prepare, build, build-macos, build-windows]
-    # The fork does not run build-windows (skipped), so there it needs only Linux and macOS.
-    if: ${{ !inputs.dry_run && !cancelled() && needs.prepare.result == 'success' && needs.build.result == 'success' && needs.build-macos.result == 'success' && (github.repository == 'cstreil/hyperbox' || needs.build-windows.result == 'success') }}
+    if: ${{ github.repository != 'cstreil/hyperbox' && !inputs.dry_run && !cancelled() && needs.prepare.result == 'success' && needs.build.result == 'success' && needs.build-macos.result == 'success' && needs.build-windows.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: write
     steps:
-      # The installers of the release commit: upstream publishes install.sh and install.ps1
-      # (hyperbox.email sends people to the latest release's copies); the fork publishes install.sh only.
+      # The installers (packaging/install.sh, packaging/install.ps1) of the release commit:
+      # hyperbox.email/install.sh and /install.ps1 send people to the latest release's copies.
       - uses: actions/checkout@v4
         with:
           ref: ${{ needs.prepare.outputs.sha }}
@@ -719,16 +726,10 @@ jobs:
           VERSION: ${{ needs.prepare.outputs.version }}
         run: |
           mkdir files
-          cp packaging/install.sh files/
+          cp packaging/install.sh packaging/install.ps1 files/
           cat sums/SHA256SUMS-* > files/SHA256SUMS
-          if [ "$GITHUB_REPOSITORY" = "cstreil/hyperbox" ]; then
-            (cd files && sha256sum install.sh >> SHA256SUMS && cat SHA256SUMS)
-            gh release upload "v$VERSION" files/SHA256SUMS files/install.sh --repo "$GITHUB_REPOSITORY" --clobber
-          else
-            cp packaging/install.ps1 files/
-            (cd files && sha256sum install.sh install.ps1 >> SHA256SUMS && cat SHA256SUMS)
-            gh release upload "v$VERSION" files/SHA256SUMS files/install.sh files/install.ps1 --repo "$GITHUB_REPOSITORY" --clobber
-          fi
+          (cd files && sha256sum install.sh install.ps1 >> SHA256SUMS && cat SHA256SUMS)
+          gh release upload "v$VERSION" files/SHA256SUMS files/install.sh files/install.ps1 --repo "$GITHUB_REPOSITORY" --clobber
           gh release edit "v$VERSION" --repo "$GITHUB_REPOSITORY" --draft=false --latest
 
   # The release in the Discord releases channel: version, changelog, install and download links.
