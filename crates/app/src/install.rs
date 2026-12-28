@@ -334,10 +334,14 @@ mod tests {
         assert_eq!(parse_version("v0.2.0"), Some((0, 2, 0)));
         assert_eq!(parse_version("1.4"), Some((1, 4, 0)));
         assert_eq!(parse_version("0.2.0-beta.1"), Some((0, 2, 0)));
+        assert_eq!(parse_version("2027.1.0"), Some((2027, 1, 0)));
+        assert_eq!(parse_version("v2026.12.3"), Some((2026, 12, 3)));
         assert_eq!(parse_version("latest"), None);
         assert_eq!(parse_version("1.2.3.4"), None);
         assert!(is_newer("0.2.0", "0.1.9"));
         assert!(is_newer("v1.0.0", "0.10.0"));
+        assert!(is_newer("2026.12.0", "0.1.84"));
+        assert!(!is_newer("0.1.90", "2026.12.0"));
         assert!(!is_newer("0.1.0", "0.1.0"));
         assert!(!is_newer("garbage", "0.1.0"));
     }

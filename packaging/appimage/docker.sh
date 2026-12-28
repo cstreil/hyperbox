@@ -4,7 +4,12 @@
 # nothing in the checkout is owned by root but dist/.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-docker build -t hyperbox-appimage packaging/appimage
+# Qt's aarch64 build of 6.12 needs glibc 2.38, so it needs the Ubuntu 24.04 base image.
+case "$(uname -m)" in
+  aarch64 | arm64) base=ubuntu:24.04 ;;
+  *) base=ubuntu:22.04 ;;
+esac
+docker build --build-arg BASE="$base" -t hyperbox-appimage packaging/appimage
 docker run --rm \
   -v "$PWD:/src" \
   -v hyperbox-appimage-cargo:/root/.cargo/registry \

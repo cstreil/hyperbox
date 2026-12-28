@@ -2,7 +2,7 @@
 # A smoke check of the AppImage on a clean Ubuntu 24.04 with a desktop's base libraries (the ones
 # the AppImage leaves to the system: GL, X11, fontconfig, Wayland, ALSA). Every library resolves,
 # and the binary starts. Run it as root in ubuntu:24.04:
-#   docker run --rm -v "$PWD/dist:/dist:ro" -v "$PWD/packaging:/p:ro" ubuntu:24.04 /p/appimage/smoke.sh /dist/appimage/Hyperbox-0.1.20-linux-x86_64.AppImage
+#   docker run --rm -v "$PWD/dist:/dist:ro" -v "$PWD/packaging:/p:ro" ubuntu:24.04 /p/appimage/smoke.sh /dist/appimage/Hyperbox-2026.12.0-linux-x86_64.AppImage
 set -euo pipefail
 appimage=$1
 apt-get update -qq
@@ -21,7 +21,7 @@ done
 echo "updater: present"
 # What AppImage managers and AppImageUpdate read (docs/release.md).
 info=$(readelf --string-dump=.upd_info "$appimage")
-[[ $info == *"gh-releases-zsync|daedlock|hyperbox|latest|Hyperbox-*-linux-$(uname -m).AppImage.zsync"* ]] \
+[[ $info == *"gh-releases-zsync|cstreil|hyperbox|latest|Hyperbox-*-linux-$(uname -m).AppImage.zsync"* ]] \
   || { echo "no update information in the AppImage's runtime"; exit 1; }
 version=$(basename "$appimage" | cut -d- -f2)
 grep -qx "X-AppImage-Version=$version" squashfs-root/*.desktop \

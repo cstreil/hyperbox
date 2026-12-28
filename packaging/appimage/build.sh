@@ -80,7 +80,7 @@ echo "built $tarball"
 #   launcher entry of their own ("Hyperbox (1)"): the app writes its own, with the app ID that D-Bus
 #   activation needs (crates/app/src/appimage.rs).
 # - The others tell AppImage managers (AppManager) which version this is and where the next one is.
-repo=daedlock/hyperbox
+repo=cstreil/hyperbox
 sed -i "/^\[Desktop Entry\]\$/a \\
 X-AppImage-Integrate=false\\
 X-AppImage-Name=Hyperbox\\

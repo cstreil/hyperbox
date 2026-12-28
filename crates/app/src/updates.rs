@@ -99,8 +99,8 @@ const FIRST_CHECK: Duration = Duration::from_secs(10);
 const LOOK: Duration = Duration::from_secs(10 * 60);
 /// A check the person asked for shows its spinner at least this long, so the answer does not flash.
 const MIN_BUSY: Duration = Duration::from_millis(600);
-/// The latest release of the public repo, for package installs.
-const LATEST: &str = "https://api.github.com/repos/daedlock/hyperbox/releases/latest";
+/// The latest release of this fork's public repo, for package installs.
+const LATEST: &str = "https://api.github.com/repos/cstreil/hyperbox/releases/latest";
 /// "What's new" shows at most this many lines.
 const NOTE_LINES: usize = 5;
 
@@ -793,6 +793,24 @@ mod tests {
                 .unwrap()
                 .is_none()
         );
+    }
+
+    #[test]
+    fn an_upstream_release_is_never_newer_than_a_calendar_version() {
+        assert!(
+            latest_from_json(r#"{"tag_name":"v0.1.90"}"#, "2027.1.0")
+                .unwrap()
+                .is_none()
+        );
+        assert!(
+            latest_from_json(r#"{"tag_name":"v2027.1.0"}"#, "2027.1.0")
+                .unwrap()
+                .is_none()
+        );
+        let found = latest_from_json(r#"{"tag_name":"v2027.2.0"}"#, "2027.1.0")
+            .unwrap()
+            .unwrap();
+        assert_eq!(found.version, "2027.2.0");
     }
 
     #[test]

@@ -1,5 +1,6 @@
 #!/bin/sh
-# Hyperbox installer: curl -fsSL https://hyperbox.email/install.sh | sh
+# Hyperbox installer for this fork:
+# curl -fsSL https://github.com/cstreil/hyperbox/releases/latest/download/install.sh | sh
 #
 # It installs the AppImage for your user, as ~/Applications/Hyperbox.AppImage (the usual place
 # for AppImages, a folder you can write to, so the app updates itself in place), links
@@ -12,9 +13,9 @@
 # download runs nothing.
 #
 # Environment (all optional):
-#   HYPERBOX_VERSION=X.Y.Z      install this release, not the latest (the same as --version)
-#   HYPERBOX_RELEASE_BASE_URL   a mirror of https://github.com/daedlock/hyperbox/releases, with
-#                               the same layout: latest/download/<file>, download/vX.Y.Z/<file>
+#   HYPERBOX_VERSION=YYYY.M.N   install this release, not the latest (the same as --version)
+#   HYPERBOX_RELEASE_BASE_URL   a mirror of https://github.com/cstreil/hyperbox/releases, with
+#                               the same layout: latest/download/<file>, download/vYYYY.M.N/<file>
 #   HYPERBOX_INSTALL_DIR        the AppImage's folder (default ~/Applications); on macOS
 #                               the folder of Hyperbox.app (default /Applications)
 #   HYPERBOX_BIN_DIR            where the `hyperbox` link goes (default ~/.local/bin)
@@ -24,7 +25,7 @@
 # pipe or a log it writes plain lines.
 set -eu
 
-REPO="daedlock/hyperbox"
+REPO="cstreil/hyperbox"
 APP_ID="email.hyperbox.Hyperbox"
 # The first version whose AppImage has `--register`. An older one starts the whole app with it.
 REGISTER_SINCE="0.1.2"
@@ -38,19 +39,19 @@ usage() {
     cat <<EOF
 Install Hyperbox: hyper fast email client for the modern human, written in Rust.
 
-  curl -fsSL https://hyperbox.email/install.sh | sh
-  curl -fsSL https://hyperbox.email/install.sh | sh -s -- [options]
+  curl -fsSL https://github.com/$REPO/releases/latest/download/install.sh | sh
+  curl -fsSL https://github.com/$REPO/releases/latest/download/install.sh | sh -s -- [options]
 
 Options:
-  --version X.Y.Z   install this release, not the latest (the app then updates itself)
+  --version YYYY.M.N   install this release, not the latest (the app then updates itself)
   --uninstall       remove Hyperbox; your mail, settings and secrets stay
-  --force           install, also when the AUR package (hyperbox-bin) is installed
+  --force           install, also when upstream's AUR package (hyperbox-bin) is installed
   -h, --help        show this help
 
 Environment:
-  HYPERBOX_VERSION=X.Y.Z      the same as --version
-  HYPERBOX_RELEASE_BASE_URL   a mirror of https://github.com/daedlock/hyperbox/releases
-                              (latest/download/<file>, download/vX.Y.Z/<file>)
+  HYPERBOX_VERSION=YYYY.M.N   the same as --version
+  HYPERBOX_RELEASE_BASE_URL   a mirror of https://github.com/$REPO/releases
+                              (latest/download/<file>, download/vYYYY.M.N/<file>)
   HYPERBOX_INSTALL_DIR        the AppImage's folder (default ~/Applications);
                               on macOS the folder of Hyperbox.app (default /Applications)
   HYPERBOX_BIN_DIR            where the hyperbox link goes (default ~/.local/bin)
@@ -130,7 +131,7 @@ header() {
     printf '\n'
     printf '   %s┌───────┐%s\n' "$accent" "$reset"
     printf '   %s│ ┌───┐ │%s  %sHyperbox%s installer\n' "$accent" "$reset" "$bold" "$reset"
-    printf '   %s└─┴───┴─┘%s  %shyperbox.email%s\n' "$accent" "$reset" "$dim" "$reset"
+    printf '   %s└─┴───┴─┘%s  %sgithub.com/%s%s\n' "$accent" "$reset" "$dim" "$REPO" "$reset"
     printf '\n'
 }
 
@@ -215,7 +216,7 @@ intro() {
             if (r == 2) return "\033[2m" typed(tag1, f, 10)
             if (r == 3) return "\033[2m" typed(tag2, f, 12)
             if (r == 4) return "\033[2m" typed(tag3, f, 14)
-            if (r == 6) return col(38, 138, 128, 255) typed("hyperbox.email", f, 16)
+            if (r == 6) return col(38, 138, 128, 255) typed("github.com/cstreil/hyperbox", f, 16)
             return ""
         }
         $1 == "P" { pr[$2] = $3; pg[$2] = $4; pb[$2] = $5 }
@@ -668,7 +669,7 @@ main() {
             --uninstall) action=uninstall ;;
             --force) force=yes ;;
             --version)
-                [ $# -ge 2 ] || { setup_colors; err "--version needs a version, for example --version 0.1.0"; }
+                [ $# -ge 2 ] || { setup_colors; err "--version needs a version, for example --version 2026.12.0"; }
                 version=$2
                 shift
                 ;;
@@ -684,7 +685,7 @@ main() {
     case "$(uname -s)" in
         Linux) os=linux ;;
         Darwin) os=macos ;;
-        *) err "This installer does not run on $(uname -s)." "It installs Hyperbox on Linux and macOS. On Windows, run this in PowerShell: irm https://hyperbox.email/install.ps1 | iex" ;;
+        *) err "This installer does not run on $(uname -s)." "It installs Hyperbox for this fork on Linux and macOS." ;;
     esac
     case "$(uname -m)" in
         x86_64 | amd64) arch=x86_64 ;;
@@ -704,7 +705,7 @@ main() {
             v*) version=${version#v} ;;
         esac
         printf '%s\n' "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' ||
-            err "version \"$version\" is not X.Y.Z" "For example: --version 0.1.0"
+            err "version \"$version\" is not X.Y.Z" "For example: --version 2026.12.0"
     fi
 
     case "$os" in
@@ -934,11 +935,6 @@ linux_install() {
     find_asset "linux-$arch" AppImage
     check_aur
     check_installed
-    if have pacman && [ "$aur" = no ]; then
-        say "Arch Linux: the AUR package is the native choice (pacman updates it):"
-        cmd "yay -S hyperbox-bin"
-        say "Installing the AppImage."
-    fi
 
     [ ! -f "$app" ] || spin_start "Checking the installed copy"
     if [ -f "$app" ] && [ "$(sha256 "$app")" = "$expected" ]; then
@@ -995,9 +991,9 @@ linux_install() {
     fi
     if [ "$aur" = yes ]; then
         printf '\n'
-        warn "Two copies of Hyperbox are installed now: the AUR package and this AppImage. Keep only one."
-        note "To remove the AUR package: sudo pacman -R hyperbox-bin"
-        note "To remove this one: curl -fsSL https://hyperbox.email/install.sh | sh -s -- --uninstall"
+        warn "Two copies of Hyperbox are installed now: upstream's hyperbox-bin package and this AppImage. Keep only one."
+        note "To remove the upstream package: sudo pacman -R hyperbox-bin"
+        note "To remove this one: curl -fsSL https://github.com/$REPO/releases/latest/download/install.sh | sh -s -- --uninstall"
     fi
     printf '\n'
 }
@@ -1025,8 +1021,8 @@ running() {
 
 # --- what is installed -----------------------------------------------------------------------
 
-# The AUR package updates itself with pacman: a second copy means two updaters and two launcher
-# entries. Without --force, say so and stop. Sets `aur`.
+# Upstream's AUR package `hyperbox-bin` installs upstream Hyperbox and updates it with pacman:
+# this fork does not publish it. Without --force, say so and stop. Sets `aur`.
 check_aur() {
     aur=no
     if have pacman && pacman -Q hyperbox-bin >/dev/null 2>&1; then
@@ -1034,15 +1030,16 @@ check_aur() {
     fi
     [ "$aur" = yes ] || return 0
     if [ "$force" = yes ]; then
-        warn "Hyperbox is installed with pacman (hyperbox-bin) already."
-        say "--force: installing the AppImage too."
+        warn "Upstream Hyperbox is installed with pacman (hyperbox-bin) already."
+        say "--force: installing the fork's AppImage too."
         return 0
     fi
-    say "Hyperbox is installed with pacman (hyperbox-bin). Update it with:"
-    cmd "yay -Syu hyperbox-bin"
+    say "Upstream Hyperbox is installed with pacman (hyperbox-bin). It is not this fork and pacman updates it to upstream releases."
     say "${bold}Nothing to do.${reset}"
-    note "To install the AppImage anyway (two copies, two updaters), add --force:"
-    note "curl -fsSL https://hyperbox.email/install.sh | sh -s -- --force"
+    note "To use this fork's AppImage instead, remove the package first:"
+    note "  sudo pacman -R hyperbox-bin"
+    note "Or install the AppImage beside it (two copies, two updaters) with --force:"
+    note "  curl -fsSL https://github.com/$REPO/releases/latest/download/install.sh | sh -s -- --force"
     printf '\n'
     exit 0
 }
@@ -1072,9 +1069,10 @@ check_glibc() {
         err "This system has no glibc (Alpine and other musl systems): the AppImage needs it." \
             "Use a glibc distribution, or build from source: https://github.com/$REPO"
     fi
+    hint="Ubuntu 22.04, Debian 12, Fedora 36 and later have it."
+    [ "$arch" != aarch64 ] || hint="Ubuntu 24.04, Debian 13, Fedora 40 and later have it."
     version_ge "$glibc" "$GLIBC_MIN" ||
-        err "Hyperbox needs glibc $GLIBC_MIN or later; this system has $glibc." \
-            "Ubuntu 22.04, Debian 12, Fedora 36 and later have it."
+        err "Hyperbox needs glibc $GLIBC_MIN or later; this system has $glibc." "$hint"
 }
 
 install_link() {

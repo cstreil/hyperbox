@@ -10,10 +10,12 @@
 #   as HYPERBOX_VERSION, and only the app's main.rs reads it. A release with no code change then
 #   compiles that one file; sccache serves every crate.
 #   A dry run does the same without a tag, a release or an AUR push: the files are the run's
-#   artifacts, and the aur job stops before its push. A tag vX.Y.Z pushed by hand also starts a
+#   artifacts, and the aur job stops before its push. A tag vYYYY.M.N pushed by hand also starts a
 #   release (its version is the tag's).
 # A tag pushed with the workflow's token starts no other workflow, so all of it stays in this one.
 # A release run is the one exception to "checks only when the owner asks" (ADR 0017).
+# In the fork cstreil/hyperbox, Linux x86_64, Linux aarch64 and macOS arm64 build; the other matrix
+# entries, jobs and PostHog symbols are skipped by github.repository conditions (docs/release.md).
 name: Release
 on:
   push:
@@ -66,13 +68,17 @@ jobs:
         # public once every file is there. Until then installed AppImages see nothing new.
         run: |
           draft() {
+            if [ "$GITHUB_REPOSITORY" = "cstreil/hyperbox" ]; then
+              notes="Install: curl -fsSL https://github.com/$GITHUB_REPOSITORY/releases/latest/download/install.sh | sh on Linux and macOS (or see https://github.com/$GITHUB_REPOSITORY#install). Linux: the AppImage (x86_64, aarch64); macOS: the DMG (arm64 for Apple silicon). Check the files against SHA256SUMS. An installed app updates itself from this fork's releases."
+            else
+              notes="Install: curl -fsSL https://hyperbox.email/install.sh | sh on Linux and macOS, irm https://hyperbox.email/install.ps1 | iex in Windows PowerShell (or see https://github.com/$GITHUB_REPOSITORY#install). Linux: the AppImage (x86_64; aarch64 is a beta); macOS: the DMG (arm64 for Apple silicon, x86_64 for Intel); Windows: Setup.exe or the portable zip (x86_64; arm64 is a beta). Check the files against SHA256SUMS. An installed app updates itself."
+            fi
             gh release create "v$1" --repo "$GITHUB_REPOSITORY" --draft --verify-tag \
-              --title "Hyperbox $1" --generate-notes \
-              --notes "Install: curl -fsSL https://hyperbox.email/install.sh | sh on Linux and macOS, irm https://hyperbox.email/install.ps1 | iex in Windows PowerShell (or see https://github.com/$GITHUB_REPOSITORY#install). Linux: the AppImage (x86_64; aarch64 is a beta); macOS: the DMG (arm64 for Apple silicon, x86_64 for Intel); Windows: Setup.exe or the portable zip (x86_64; arm64 is a beta). Check the files against SHA256SUMS. An installed app updates itself."
+              --title "Hyperbox $1" --generate-notes --notes "$notes"
           }
           if [ "$GITHUB_EVENT_NAME" = push ]; then
             version=${GITHUB_REF_NAME#v}
-            [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::tag $GITHUB_REF_NAME is not vX.Y.Z"; exit 1; }
+            [[ "$version" =~ ^[0-9]{4}\.([1-9]|1[0-2])\.[0-9]+$ ]] || { echo "::error::tag $GITHUB_REF_NAME is not vYYYY.M.N"; exit 1; }
             gh release view "v$version" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || draft "$version"
             { echo "version=$version"; echo "sha=$GITHUB_SHA"; echo "secrets=true"; } >> "$GITHUB_OUTPUT"
             exit 0
@@ -80,24 +86,46 @@ jobs:
           if [ "$DRY_RUN" != true ] && [ "$GITHUB_REF" != refs/heads/main ]; then
             echo "::error::a release runs on main; this run is on $GITHUB_REF_NAME (a dry run may run anywhere)"; exit 1
           fi
-          # The last release: the highest vX.Y.Z tag.
-          current=$(git ls-remote --tags origin 'v*' | sed -n 's|.*refs/tags/v\([0-9]*\.[0-9]*\.[0-9]*\)$|\1|p' | sort -V | tail -n1)
-          current=${current:-0.0.0}
+          # Calendar versions vYYYY.M.N: the highest numeric (year, month, n) of the fork's tags.
+          # Upstream's v0.1.x tags (and any other tag) are ignored.
+          current=$(git ls-remote --tags origin 'v*' | while read -r _ tag; do
+              tag=${tag#refs/tags/v}
+              if [[ "$tag" =~ ^[0-9]{4}\.([1-9]|1[0-2])\.[0-9]+$ ]]; then echo "$tag"; fi
+            done | sort -t. -k1,1n -k2,2n -k3,3n | tail -n1)
+          read -r year month <<<"$(date -u +'%Y %m')"
+          month=$((10#$month))
+          now_index=$((year * 12 + month - 1))
           if [ -n "$VERSION" ]; then
             next=$VERSION
           else
-            IFS=. read -r major minor patch <<<"$current"
-            case "$BUMP" in
-              major) next=$((major + 1)).0.0 ;;
-              minor) next=$major.$((minor + 1)).0 ;;
-              *) next=$major.$minor.$((patch + 1)) ;;
-            esac
+            if [ -z "$current" ]; then
+              last_year=$year last_month=$month last_n=-1 last_index=$((now_index - 1))
+            else
+              IFS=. read -r last_year last_month last_n <<<"$current"
+              last_index=$((last_year * 12 + last_month - 1))
+            fi
+            if [ "$now_index" -gt "$last_index" ]; then
+              # A new month: its first release is .0.
+              next=$year.$month.0
+            else
+              case "$BUMP" in
+                major) next=$(( (last_year > year ? last_year : year) + 1 )).1.0 ;;
+                minor)
+                  base=$(( (now_index > last_index ? now_index : last_index) + 1 ))
+                  next=$((base / 12)).$((base % 12 + 1)).0 ;;
+                *) next=$last_year.$last_month.$((last_n + 1)) ;;
+              esac
+            fi
           fi
-          [[ "$next" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::version $next is not X.Y.Z"; exit 1; }
+          [[ "$next" =~ ^[0-9]{4}\.([1-9]|1[0-2])\.[0-9]+$ ]] || { echo "::error::version $next is not YYYY.M.N"; exit 1; }
+          if [ -n "$current" ]; then
+            highest=$(printf '%s\n%s\n' "$current" "$next" | sort -t. -k1,1n -k2,2n -k3,3n | tail -n1)
+            [ "$highest" = "$next" ] && [ "$next" != "$current" ] || { echo "::error::version $next is not newer than the last release $current"; exit 1; }
+          fi
           if git ls-remote --exit-code --tags origin "refs/tags/v$next" >/dev/null; then
             echo "::error::tag v$next exists already"; exit 1
           fi
-          echo "the last release is $current; this one is $next"
+          echo "the last release is ${current:-none}; this one is $next"
           if [ "$DRY_RUN" = true ]; then
             echo "dry run: no tag, no release"
             secrets=false
@@ -122,7 +150,7 @@ jobs:
             runner: ${{ vars.RUNNER_X64 || 'ubuntu-latest' }}
             base: ubuntu:22.04
           # Qt's aarch64 build of 6.12 needs glibc 2.38: the aarch64 image is Ubuntu 24.04
-          # (docs/release.md). A beta: no smoke check.
+          # (docs/release.md). Upstream keeps aarch64 as a beta without a smoke check.
           - arch: aarch64
             runner: ${{ vars.RUNNER_ARM64 || 'ubuntu-24.04-arm' }}
             base: ubuntu:24.04
@@ -198,16 +226,17 @@ jobs:
             hyperbox-appimage bash -c "packaging/appimage/build.sh && sccache --show-stats"
           # The container wrote as root; rust-cache saves as the runner's user.
           sudo chown -R "$(id -u):$(id -g)" target dist ~/.cargo
-      # aarch64 is a beta, built only (the owner, 2026-12-17).
+      # Upstream skips aarch64 as a beta, built only (the owner, 2026-12-17); the fork also smoke-checks
+      # it, natively on the ARM runner in an ubuntu:24.04 container.
       - name: Smoke check on Ubuntu 24.04
-        if: matrix.arch == 'x86_64'
+        if: ${{ github.repository == 'cstreil/hyperbox' || matrix.arch == 'x86_64' }}
         run: |
           docker run --rm -v "$PWD/dist:/dist:ro" -v "$PWD/packaging:/p:ro" ubuntu:24.04 \
             /p/appimage/smoke.sh "/dist/appimage/Hyperbox-$VERSION-linux-${{ matrix.arch }}.AppImage"
       # The release's files of this architecture: the AppImage, this version's update packages and
-      # the feed (releases.linux-<arch>.json) that installed AppImages read (docs/adr/0017), and the
-      # AUR tarball. The earlier release's full package (downloaded for the delta) stays out. The
-      # .zsync file lets AppImage managers download only the changed parts (docs/release.md).
+      # the feed (releases.linux-<arch>.json) that installed AppImages read (docs/adr/0017), and
+      # upstream's AUR tarball. The earlier release's full package (downloaded for the delta) stays
+      # out. The .zsync file lets AppImage managers download only the changed parts (docs/release.md).
       - name: The release files
         run: |
           mkdir files
@@ -217,7 +246,9 @@ jobs:
             esac
             cp "$f" files/
           done
-          cp dist/hyperbox-"$VERSION"-*.tar.gz files/
+          if [ "$GITHUB_REPOSITORY" != "cstreil/hyperbox" ]; then
+            cp dist/hyperbox-"$VERSION"-*.tar.gz files/
+          fi
           sudo apt-get update -qq && sudo apt-get install -y -qq zsync
           appimage="Hyperbox-$VERSION-linux-${{ matrix.arch }}.AppImage"
           (cd files && zsyncmake -u "$appimage" "$appimage")
@@ -231,7 +262,7 @@ jobs:
       # and hang stacks it sends (docs/adr/0026). posthog-cli matches them by the build ID (ELF) or
       # the UUID (dSYM). Without the key, stacks of this release show addresses only.
       - name: Symbols to PostHog
-        if: ${{ !inputs.dry_run }}
+        if: ${{ github.repository != 'cstreil/hyperbox' && !inputs.dry_run }}
         env:
           POSTHOG_CLI_API_KEY: ${{ secrets.POSTHOG_CLI_API_KEY }}
           POSTHOG_CLI_HOST: https://eu.posthog.com
@@ -268,17 +299,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - arch: arm64
-            target: aarch64-apple-darwin
-            runner: ${{ vars.RUNNER_MACOS_ARM64 || 'macos-15' }}
-          # Intel Macs: built on the same Apple silicon Mac (Qt's frameworks hold both
-          # architectures); ICU is built for x86_64 under Rosetta, and the smoke check runs there.
-          - arch: x86_64
-            target: x86_64-apple-darwin
-            runner: ${{ vars.RUNNER_MACOS_ARM64 || 'macos-15' }}
+        # The fork releases macOS arm64 only. Upstream also builds x86_64 on the same Apple
+        # silicon Mac (Qt's frameworks hold both architectures); ICU is built for x86_64 under
+        # Rosetta, and the smoke check runs there.
+        arch: ${{ github.repository == 'cstreil/hyperbox' && fromJSON('["arm64"]') || fromJSON('["arm64","x86_64"]') }}
     name: build (macos-${{ matrix.arch }})
-    runs-on: ${{ matrix.runner }}
+    runs-on: ${{ vars.RUNNER_MACOS_ARM64 || 'macos-15' }}
     timeout-minutes: 120
     permissions:
       contents: write
@@ -306,7 +332,7 @@ jobs:
           echo "SCCACHE_GHA_ENABLED=false" >> "$GITHUB_ENV"
       - uses: dtolnay/rust-toolchain@stable
         with:
-          targets: ${{ matrix.target }}
+          targets: ${{ matrix.arch == 'arm64' && 'aarch64-apple-darwin' || 'x86_64-apple-darwin' }}
       - uses: Swatinem/rust-cache@v2
         if: runner.environment != 'self-hosted'
         with:
@@ -437,14 +463,14 @@ jobs:
         run: gh release upload "v$VERSION" files/* --repo "$GITHUB_REPOSITORY" --clobber
       # The Mac mini has no Node of its own (GitHub's Macs do) for posthog-cli.
       - uses: actions/setup-node@v4
-        if: ${{ !inputs.dry_run && runner.environment == 'self-hosted' }}
+        if: ${{ github.repository != 'cstreil/hyperbox' && !inputs.dry_run && runner.environment == 'self-hosted' }}
         with:
           node-version: 24
       # The symbols of this build's binary (line tables), so PostHog names the frames of the crash
       # and hang stacks it sends (docs/adr/0026). posthog-cli matches them by the build ID (ELF) or
       # the UUID (dSYM). Without the key, stacks of this release show addresses only.
       - name: Symbols to PostHog
-        if: ${{ !inputs.dry_run }}
+        if: ${{ github.repository != 'cstreil/hyperbox' && !inputs.dry_run }}
         env:
           POSTHOG_CLI_API_KEY: ${{ secrets.POSTHOG_CLI_API_KEY }}
           POSTHOG_CLI_HOST: https://eu.posthog.com
@@ -481,6 +507,8 @@ jobs:
   # way, with Qt's arm64 build and Rust's aarch64-pc-windows-msvc.
   build-windows:
     needs: prepare
+    # Upstream only: the fork does not build or publish Windows.
+    if: ${{ github.repository != 'cstreil/hyperbox' }}
     strategy:
       fail-fast: false
       matrix:
@@ -660,17 +688,19 @@ jobs:
           path: files/
           if-no-files-found: error
 
-  # Linux, macOS and Windows must build: a release is public only with the files of every platform.
+  # Linux, macOS and Windows must build: a release is public only with the files of every platform
+  # (in the fork: Linux x86_64, Linux aarch64 and macOS arm64; build-windows is skipped).
   publish:
     needs: [prepare, build, build-macos, build-windows]
-    if: ${{ !inputs.dry_run && !cancelled() && needs.prepare.result == 'success' && needs.build.result == 'success' && needs.build-macos.result == 'success' && needs.build-windows.result == 'success' }}
+    # The fork does not run build-windows (skipped), so there it needs only Linux and macOS.
+    if: ${{ !inputs.dry_run && !cancelled() && needs.prepare.result == 'success' && needs.build.result == 'success' && needs.build-macos.result == 'success' && (github.repository == 'cstreil/hyperbox' || needs.build-windows.result == 'success') }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: write
     steps:
-      # The installers (packaging/install.sh, packaging/install.ps1) of the release commit:
-      # hyperbox.email/install.sh and /install.ps1 send people to the latest release's copies.
+      # The installers of the release commit: upstream publishes install.sh and install.ps1
+      # (hyperbox.email sends people to the latest release's copies); the fork publishes install.sh only.
       - uses: actions/checkout@v4
         with:
           ref: ${{ needs.prepare.outputs.sha }}
@@ -689,17 +719,23 @@ jobs:
           VERSION: ${{ needs.prepare.outputs.version }}
         run: |
           mkdir files
-          cp packaging/install.sh packaging/install.ps1 files/
+          cp packaging/install.sh files/
           cat sums/SHA256SUMS-* > files/SHA256SUMS
-          (cd files && sha256sum install.sh install.ps1 >> SHA256SUMS && cat SHA256SUMS)
-          gh release upload "v$VERSION" files/SHA256SUMS files/install.sh files/install.ps1 --repo "$GITHUB_REPOSITORY" --clobber
+          if [ "$GITHUB_REPOSITORY" = "cstreil/hyperbox" ]; then
+            (cd files && sha256sum install.sh >> SHA256SUMS && cat SHA256SUMS)
+            gh release upload "v$VERSION" files/SHA256SUMS files/install.sh --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            cp packaging/install.ps1 files/
+            (cd files && sha256sum install.sh install.ps1 >> SHA256SUMS && cat SHA256SUMS)
+            gh release upload "v$VERSION" files/SHA256SUMS files/install.sh files/install.ps1 --repo "$GITHUB_REPOSITORY" --clobber
+          fi
           gh release edit "v$VERSION" --repo "$GITHUB_REPOSITORY" --draft=false --latest
 
   # The release in the Discord releases channel: version, changelog, install and download links.
   # It runs after publish, so the post links a public release; a failed post fails only this job.
   discord:
     needs: [prepare, publish]
-    if: ${{ !inputs.dry_run }}
+    if: ${{ github.repository != 'cstreil/hyperbox' && !inputs.dry_run }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -727,7 +763,7 @@ jobs:
   aur:
     needs: [prepare, build, publish]
     # In a dry run, publish is skipped and this job stops before its push.
-    if: ${{ !cancelled() && needs.build.result == 'success' && (inputs.dry_run || needs.publish.result == 'success') }}
+    if: ${{ github.repository != 'cstreil/hyperbox' && !cancelled() && needs.build.result == 'success' && (inputs.dry_run || needs.publish.result == 'success') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     container: archlinux:latest
@@ -778,7 +814,7 @@ jobs:
   # deploy key of each repo (a secret of the "release" environment).
   manifests:
     needs: [prepare, publish]
-    if: ${{ !inputs.dry_run && !cancelled() && needs.publish.result == 'success' }}
+    if: ${{ github.repository != 'cstreil/hyperbox' && !inputs.dry_run && !cancelled() && needs.publish.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -821,7 +857,7 @@ jobs:
   # moderator, the job warns and passes.
   winget:
     needs: [prepare, publish]
-    if: ${{ !inputs.dry_run && !cancelled() && needs.publish.result == 'success' }}
+    if: ${{ github.repository != 'cstreil/hyperbox' && !inputs.dry_run && !cancelled() && needs.publish.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:

@@ -14,8 +14,10 @@ use std::sync::{Mutex, OnceLock, mpsc};
 use velopack::sources::{AutoSource, GithubSource, UpdateSource};
 use velopack::{UpdateCheck, UpdateInfo, UpdateManager, VelopackApp};
 
-/// The public repo whose GitHub releases hold the packages and the `releases.linux.json` feed.
-const FEED: &str = "https://github.com/daedlock/hyperbox";
+/// The public repo of this fork whose GitHub releases hold the packages and the
+/// `releases.linux.json` feed. Never point this at upstream: a fork build must only update
+/// from the fork's releases, and the calendar version stays above upstream's `0.1.x`.
+const FEED: &str = "https://github.com/cstreil/hyperbox";
 /// Another feed (a folder or a URL), to test an update before a release.
 const FEED_OVERRIDE: &str = "HYPERBOX_UPDATE_FEED";
 
