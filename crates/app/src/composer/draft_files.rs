@@ -1,6 +1,7 @@
 //! Import desktop files on the ordered draft writer. The editor holds metadata only;
 //! the same SQLite transaction saves the selected bytes for autosave, mirror and send.
 use super::*;
+use crate::i18n::{tr, tr_args};
 use base64::Engine;
 use cxx_qt::{CxxQtThread, Threading};
 use cxx_qt_lib::QUrl;
@@ -15,7 +16,7 @@ pub(super) fn position(id: &str) -> Result<i64> {
     id.strip_prefix("stored:")
         .and_then(|s| s.parse::<i64>().ok())
         .filter(|p| *p >= 0)
-        .ok_or_else(|| Error::Invalid("Unknown draft attachment.".into()))
+        .ok_or_else(|| Error::Invalid(tr("Unknown draft attachment.")))
 }
 
 pub(super) struct Selection {
@@ -106,7 +107,7 @@ fn zip_folder(dir: &Path, name: &str, progress: &dyn Fn(i32)) -> std::io::Result
 fn import(url: &str, progress: &dyn Fn(&str, i32)) -> std::io::Result<Import> {
     let path = QUrl::from(url)
         .to_local_file()
-        .ok_or_else(|| std::io::Error::other("Choose a local file."))?;
+        .ok_or_else(|| std::io::Error::other(tr("Choose a local file.")))?;
     qobject::hyperbox_app_finish_paste(&path);
     let local = PathBuf::from(path.to_string());
     let metadata = std::fs::metadata(&local)?;
@@ -129,7 +130,7 @@ fn import(url: &str, progress: &dyn Fn(&str, i32)) -> std::io::Result<Import> {
         );
     }
     if !metadata.is_file() {
-        return Err(std::io::Error::other("Choose a regular file."));
+        return Err(std::io::Error::other(tr("Choose a regular file.")));
     }
     let mut input = File::open(&local)?;
     let mut data = Vec::new();
@@ -230,26 +231,25 @@ pub(super) async fn selection(
                 };
                 let result = tokio::task::spawn_blocking(move || import(&url, &progress))
                     .await
-                    .map_err(|_| Error::Storage("Could not read the attachment.".into()))?;
+                    .map_err(|_| Error::Storage(tr("Could not read the attachment.")))?;
                 match result {
                     // The chip stays, marked, so the draft cannot go without the person's choice.
                     Ok(Import::FolderTooLarge) => {
                         if added {
-                            selection.warnings.push(format!(
-                                "{} is too large to zip. Zip it yourself or share a link to it",
-                                entry["name"].as_str().unwrap_or_default()
+                            selection.warnings.push(tr_args(
+                                "%1 is too large to zip. Zip it yourself or share a link to it",
+                                &[&entry["name"].as_str().unwrap_or_default()],
                             ));
                         }
                         entry["state"] = json!("unreadable");
-                        entry["reason"] = json!("Too large to zip");
+                        entry["reason"] = json!(tr("Too large to zip"));
                         selection.metadata.push(entry);
                         continue;
                     }
                     Ok(Import::Folder(file)) => {
-                        selection.notices.push(format!(
-                            "Hyperbox attached {} as {}",
-                            entry["name"].as_str().unwrap_or_default(),
-                            file.name
+                        selection.notices.push(tr_args(
+                            "Hyperbox attached %1 as %2",
+                            &[&entry["name"].as_str().unwrap_or_default(), &file.name],
                         ));
                         let meta = (
                             file.name.clone(),
@@ -283,9 +283,9 @@ pub(super) async fn selection(
                     }
                 }
             } else {
-                return Err(Error::Storage(
-                    "The saved attachment could not be found.".into(),
-                ));
+                return Err(Error::Storage(tr(
+                    "The saved attachment could not be found.",
+                )));
             };
         entry["name"] = json!(name);
         entry["mimeType"] = json!(mime);
@@ -326,7 +326,7 @@ impl qobject::Composer {
                     Ok::<_, std::io::Error>(path)
                 })
                 .await
-                .map_err(|_| Error::Storage("Could not open the attachment.".into()))?
+                .map_err(|_| Error::Storage(tr("Could not open the attachment.")))?
                 .map_err(|e| Error::Storage(e.to_string()))
             }
             .await;

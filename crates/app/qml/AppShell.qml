@@ -1060,8 +1060,16 @@ AppFrame {
         }
     }
 
+    // A folder's translated label for display; its raw name stays in `folder` for queries.
+    function folderLabel(name) {
+        if (name === "") return ""
+        const account = root.scope >= 0 ? root.sidebarAccounts.find(a => a.id === root.scope) : null
+        const rows = account ? (account.rows ?? []) : root.sidebarAccounts.flatMap(a => a.rows ?? [])
+        const row = rows.find(r => r.folder === name)
+        return row?.label ?? name.split("/").pop()
+    }
     // The words of the mailbox on screen: its title, and its empty state (reading.md "Mailboxes").
-    readonly property string mailboxTitle: folder !== "" ? folder.split("/").pop()
+    readonly property string mailboxTitle: folder !== "" ? folderLabel(folder)
         : mailbox === "inbox" ? (scope < 0 && !singleAccount ? qsTr("Unified Inbox") : qsTr("Inbox"))
         : ({ outbox: qsTr("Outbox"), scheduled: qsTr("Scheduled"), starred: qsTr("Starred"), sent: qsTr("Sent"), drafts: qsTr("Drafts"), archive: qsTr("Archive"),
              spam: qsTr("Spam"), trash: qsTr("Trash") })[mailbox] ?? ""
@@ -2253,7 +2261,7 @@ AppFrame {
         onGapCursorRequested: step => root.stepFromGap(step)
         onBeforeThreadOpened: root.clearNoThreadAfterRemoval()
         // "Search Legal" in a folder, "Search Work" in one account's mailbox (sidebar.md S3).
-        search.placeholderText: root.folder ? qsTr("Search %1").arg(root.folder)
+        search.placeholderText: root.folder ? qsTr("Search %1").arg(root.folderLabel(root.folder))
             : root.scopeAccount && !root.singleAccount ? qsTr("Search %1").arg(root.scopeAccount.name)
             : qsTr("Search mail")
         // The account eyebrow over the title in one account (S3, S4).
@@ -2874,7 +2882,7 @@ AppFrame {
                 const m = replyTargetView
                 if (!m) return ""
                 const to = m.to?.[0]
-                const who = m.from !== "You" ? m.from : to ? (to.name || to.email.split("@")[0]) : ""
+                const who = !m.own ? m.from : to ? (to.name || to.email.split("@")[0]) : ""
                 return who.split(" ")[0]
             }
             Layout.fillWidth: true

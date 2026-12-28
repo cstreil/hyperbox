@@ -22,6 +22,7 @@ pub mod compose;
 pub mod composer;
 pub mod desktop_theme;
 pub mod diagnostics;
+mod external_texts;
 mod file_url;
 pub mod fold_rule;
 pub mod graphics;

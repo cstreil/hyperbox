@@ -70,6 +70,7 @@ pub use microsoft::{MICROSOFT_BROWSER_TEXT, MICROSOFT_WAITING_TEXT, SignedInSumm
 pub use opening::{OpenFailure, Problem};
 pub use sign_in::{SIGN_IN_TIMEOUT, SignInError, browser_issuer, done_text};
 
+use crate::i18n::{tr, tr_args};
 use crate::keyring::Keyring;
 
 /// Where the mail comes from.
@@ -526,7 +527,7 @@ impl Service {
         let secrets = self
             .secrets
             .clone()
-            .ok_or_else(|| Error::Invalid("The demo cannot add accounts.".into()))?;
+            .ok_or_else(|| Error::Invalid(tr("The demo cannot add accounts.")))?;
         let _changing = self.account_changes.lock().await;
         let tones: Vec<u8> = self.accounts_ref().values().map(|a| a.tone).collect();
         let next_order = crate::account_order::next_position(self.accounts_ref().values());
@@ -569,11 +570,11 @@ impl Service {
     pub async fn change_password(&self, id: AccountId, password: &str) -> Result<()> {
         let account = self
             .account(id)
-            .ok_or_else(|| Error::NotFound("This account is removed.".into()))?;
+            .ok_or_else(|| Error::NotFound(tr("This account is removed.")))?;
         if account.mail.credential != CredentialRef::Password {
-            return Err(Error::Invalid(
-                "This account does not sign in with a password.".into(),
-            ));
+            return Err(Error::Invalid(tr(
+                "This account does not sign in with a password.",
+            )));
         }
         if let Some(secrets) = &self.secrets {
             secrets.store(id, SecretKind::Password, password).await?;
@@ -588,7 +589,7 @@ impl Service {
     pub async fn remove_account(&self, id: AccountId) -> Result<()> {
         let _changing = self.account_changes.lock().await;
         let Some(account) = self.account(id) else {
-            return Err(Error::Invalid("This account is already removed.".into()));
+            return Err(Error::Invalid(tr("This account is already removed.")));
         };
         self.revoke_google_grants(&account).await;
         self.engine.remove_account(id).await?;
@@ -653,14 +654,17 @@ impl Service {
         let _changing = self.account_changes.lock().await;
         let name = name.trim();
         if name.is_empty() {
-            return Err(Error::Invalid("Enter a name.".into()));
+            return Err(Error::Invalid(tr("Enter a name.")));
         }
         if !(1..=MARKS).contains(&tone) {
-            return Err(Error::Invalid(format!("There is no account color {tone}.")));
+            return Err(Error::Invalid(tr_args(
+                "There is no account color %1.",
+                &[&tone],
+            )));
         }
         let mut account = self
             .account(id)
-            .ok_or_else(|| Error::NotFound("This account is removed.".into()))?;
+            .ok_or_else(|| Error::NotFound(tr("This account is removed.")))?;
         let swap = self
             .accounts_ref()
             .values()
@@ -682,9 +686,9 @@ impl Service {
         let _changing = self.account_changes.lock().await;
         let mut account = self
             .account(id)
-            .ok_or_else(|| Error::NotFound("This account is removed.".into()))?;
+            .ok_or_else(|| Error::NotFound(tr("This account is removed.")))?;
         let updated = crate::account_icons::with_icon(&account.settings, name)
-            .ok_or_else(|| Error::Invalid(format!("There is no icon named {name}.")))?;
+            .ok_or_else(|| Error::Invalid(tr_args("There is no icon named %1.", &[&name])))?;
         account.settings = crate::account_avatar::with_avatar_active(&updated, false);
         self.save_accounts(vec![account]).await
     }
@@ -694,7 +698,7 @@ impl Service {
         let _changing = self.account_changes.lock().await;
         let mut account = self
             .account(id)
-            .ok_or_else(|| Error::NotFound("This account is removed.".into()))?;
+            .ok_or_else(|| Error::NotFound(tr("This account is removed.")))?;
         account.settings = crate::account_avatar::with_avatar_active(&account.settings, true);
         self.save_accounts(vec![account]).await
     }
@@ -708,11 +712,11 @@ impl Service {
             crate::account_avatar::save_from_file(&save_dir, id, &path)
         })
         .await
-        .map_err(|_| Error::Invalid("Hyperbox could not process the selected image.".into()))??;
+        .map_err(|_| Error::Invalid(tr("Hyperbox could not process the selected image.")))??;
         let _changing = self.account_changes.lock().await;
         let mut account = self
             .account(id)
-            .ok_or_else(|| Error::NotFound("This account is removed.".into()))?;
+            .ok_or_else(|| Error::NotFound(tr("This account is removed.")))?;
         let previous = crate::account_avatar::saved_file(&account.settings).map(str::to_owned);
         account.settings = crate::account_avatar::with_avatar_file(&account.settings, &filename);
         self.save_accounts(vec![account]).await?;
@@ -746,26 +750,24 @@ impl Service {
         gravatar_enabled: bool,
     ) -> Result<bool> {
         if self.is_demo() {
-            return Err(Error::Invalid(
-                "Hyperbox cannot fetch photos in the demo. Choose an image from your computer."
-                    .into(),
-            ));
+            return Err(Error::Invalid(tr(
+                "Hyperbox cannot fetch photos in the demo. Choose an image from your computer.",
+            )));
         }
         if matches!(MODE.get(), Some(Mode::Real { offline: true, .. })) {
-            return Err(Error::Offline(
-                "Hyperbox is offline. Choose an image from your computer.".into(),
-            ));
+            return Err(Error::Offline(tr(
+                "Hyperbox is offline. Choose an image from your computer.",
+            )));
         }
         let dir = self.avatar_dir();
         if !gravatar_enabled {
-            return Err(Error::Invalid(
-                "Turn on Gravatar photos in General settings to fetch a photo, or choose an image from your computer."
-                    .into(),
-            ));
+            return Err(Error::Invalid(tr(
+                "Turn on Gravatar photos in General settings to fetch a photo, or choose an image from your computer.",
+            )));
         }
         let account = self
             .account(id)
-            .ok_or_else(|| Error::NotFound("This account is removed.".into()))?;
+            .ok_or_else(|| Error::NotFound(tr("This account is removed.")))?;
         let fetched = crate::account_avatar::fetch_gravatar(&dir, id, &account.address).await?;
         let Some(filename) = fetched else {
             return Ok(false);
@@ -788,7 +790,7 @@ impl Service {
         let _changing = self.account_changes.lock().await;
         let mut account = self
             .account(id)
-            .ok_or_else(|| Error::NotFound("This account is removed.".into()))?;
+            .ok_or_else(|| Error::NotFound(tr("This account is removed.")))?;
         account.settings = crate::mailbox::with_unified(&account.settings, on);
         self.save_accounts(vec![account]).await
     }
@@ -800,7 +802,7 @@ impl Service {
         let _changing = self.account_changes.lock().await;
         let mut account = self
             .account(id)
-            .ok_or_else(|| Error::NotFound("This account is removed.".into()))?;
+            .ok_or_else(|| Error::NotFound(tr("This account is removed.")))?;
         let choice = match folder {
             None => None,
             Some(remote) => {
@@ -809,7 +811,7 @@ impl Service {
                     .iter()
                     .find(|f| f.remote_id == remote && archive::can_choose(f))
                     .ok_or_else(|| {
-                        Error::Invalid("This folder is not on the server any more.".into())
+                        Error::Invalid(tr("This folder is not on the server any more."))
                     })?;
                 Some(archive::Choice {
                     id: folder.remote_id.clone(),
@@ -828,7 +830,7 @@ impl Service {
     pub async fn archive_folders(&self, id: AccountId) -> Result<serde_json::Value> {
         let account = self
             .account(id)
-            .ok_or_else(|| Error::NotFound("This account is removed.".into()))?;
+            .ok_or_else(|| Error::NotFound(tr("This account is removed.")))?;
         let folders = self.read(move |store| store.folders(id)).await?;
         let chosen = archive::choice(&account.settings);
         let gone = archive::target(&account.settings, &folders) == archive::Target::ChosenGone;

@@ -198,9 +198,122 @@ class UpdateTest(unittest.TestCase):
         self.assertTrue(any("placeholder" in e for e in errors), errors)
         self.assertEqual(self.ts.read_text(encoding="utf-8"), before)
 
+    def _rust_source(self, body: str) -> None:
+        src = self.root / "crates/app/src"
+        src.mkdir(parents=True, exist_ok=True)
+        (src / "texts.rs").write_text(textwrap.dedent(body), encoding="utf-8")
+
+    def test_rust_texts_are_extracted_kept_stable_and_validated(self):
+        self._rust_source(
+            """\
+            fn texts(n: i64) {
+                let _ = crate::i18n::tr("Hello");
+                let _ = crate::i18n::tr("Bye");
+                // crate::i18n::tr("A comment");
+                let _ = crate::i18n::trn("%n things", n);
+                let _ = crate::i18n::tr_args("%1 of %2", &[&n, &"x"]);
+                let _ = crate::i18n::tr("Line\\nwith \\"quotes\\"");
+            }
+            """
+        )
+        # Update keeps the QML context and adds the Rust texts without lupdate marking them
+        # vanished on the next run.
+        self.assertTrue(l10n.update_ts(self.ts, root=self.root, tool=self.tool))
+        first = self.ts.read_text(encoding="utf-8")
+        doc = l10n.parse_ts(self.ts)
+        rust = {m["source"]: m for m in doc["contexts"][l10n.RUST_CONTEXT]}
+        self.assertEqual(
+            set(rust),
+            {"Hello", "Bye", "%n things", "%1 of %2", 'Line\nwith "quotes"'},
+        )
+        self.assertNotIn("A comment", rust)
+        self.assertTrue(rust["%n things"]["numerus"])
+        self.assertEqual(rust["%n things"]["translation"], ["", ""])
+        self.assertEqual(rust["Hello"]["type"], "unfinished")
+        self.assertIn("Hello", {m["source"] for m in doc["contexts"]["Mail"]})
+
+        self.assertFalse(l10n.update_ts(self.ts, root=self.root, tool=self.tool))
+        self.assertEqual(self.ts.read_text(encoding="utf-8"), first)
+        for message in l10n.parse_ts(self.ts)["contexts"][l10n.RUST_CONTEXT]:
+            self.assertNotEqual(message["type"], "vanished", message)
+
+        # Rust messages are checked and imported like QML ones.
+        self._rust_source(
+            """\
+            fn texts(n: i64) {
+                let _ = crate::i18n::tr("Hello");
+                let _ = crate::i18n::trn("%n things", n);
+            }
+            """
+        )
+        l10n.update_ts(self.ts, root=self.root, tool=self.tool)
+        payload = {
+            "language": "de",
+            "strings": [
+                {"context": "Rust", "source": "Hello", "translation": "Hallo"},
+                {
+                    "context": "Rust",
+                    "source": "%n things",
+                    "translation": ["%n Ding", "%n Dinge"],
+                },
+            ],
+        }
+        self.assertEqual(
+            l10n.import_translations(payload, root=self.root, lang="de"), (0, [])
+        )
+        doc = l10n.parse_ts(self.ts)
+        rust = {m["source"]: m for m in doc["contexts"][l10n.RUST_CONTEXT]}
+        self.assertEqual(rust["Hello"]["translation"], "Hallo")
+        self.assertIsNone(rust["Hello"]["type"])
+        self.assertEqual(rust["%n things"]["translation"], ["%n Ding", "%n Dinge"])
+        # The texts removed from Rust are vanished and keep their text.
+        self.assertEqual(rust["Bye"]["type"], "vanished")
+
+        # check reports a missing, an unfinished and an invalid Rust text.
+        rust["Bye"]["type"] = None
+        rust["Bye"]["translation"] = ""
+        rust["Hello"]["translation"] = "Hallo %1"
+        doc["contexts"][l10n.RUST_CONTEXT] = [
+            m for m in doc["contexts"][l10n.RUST_CONTEXT] if m["source"] != "%n things"
+        ]
+        l10n.write_ts(self.ts, doc)
+        results = l10n.check_all(root=self.root, lang="de", tool=self.tool)
+        result = next(r for r in results if r["path"] == self.ts)
+        self.assertTrue(any("Hello" in line for line in result["invalid"]), result)
+        self.assertTrue(any("%n things" in line for line in result["missing"]), result)
+        self.assertTrue(any("Bye" in line for line in result["unfinished"]), result)
+
+    def test_rust_constant_passed_to_tr_must_be_in_catalog(self):
+        self._rust_source(
+            """\
+            fn texts() {
+                const LABEL: &str = "Constant text";
+                let _ = crate::i18n::tr(LABEL);
+            }
+            """
+        )
+        with self.assertRaises(l10n.L10nError) as caught:
+            l10n.update_ts(self.ts, root=self.root, tool=self.tool)
+        self.assertIn("Constant text", str(caught.exception))
+        self._rust_source(
+            """\
+            const LABEL: &str = "Constant text";
+            fn catalog() {
+                let _ = crate::i18n::tr("Constant text");
+            }
+            fn texts() {
+                let _ = crate::i18n::tr(LABEL);
+            }
+            """
+        )
+        l10n.update_ts(self.ts, root=self.root, tool=self.tool)
+        doc = l10n.parse_ts(self.ts)
+        rust = {m["source"] for m in doc["contexts"][l10n.RUST_CONTEXT]}
+        self.assertIn("Constant text", rust)
+
 
 class PackageTest(unittest.TestCase):
-    def test_every_qml_file_with_texts_belongs_to_exactly_one_package(self):
+    def test_every_file_with_texts_belongs_to_exactly_one_package(self):
         root = l10n.ROOT
         qml_dirs = l10n.default_qml_dirs(root)
         names = [name for name in l10n.AREAS if name != "all"]
@@ -210,7 +323,7 @@ class PackageTest(unittest.TestCase):
             hits = [name for name in names if rel in areas[name]]
             self.assertEqual(len(hits), 1, f"{rel}: {hits}")
         self.assertGreaterEqual(len(names), 6)
-        self.assertLessEqual(len(names), 8)
+        self.assertLessEqual(len(names), 9)
 
 
 if __name__ == "__main__":

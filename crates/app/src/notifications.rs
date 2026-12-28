@@ -78,6 +78,7 @@ use cxx_qt_lib::QString;
 use hyperbox_core::contract::model::AccountId;
 use tokio::sync::{mpsc, watch};
 
+use crate::i18n::tr;
 use crate::service::service;
 
 /// "Notify me about" (Settings › Notifications): which new mail notifies.
@@ -123,7 +124,7 @@ impl Preferences {
 pub fn send_test_notification() -> i32 {
     let platform = crate::platform::current();
     platform.prepare_process();
-    match notify_once("Hyperbox test", "Desktop notifications work.") {
+    match notify_once(&tr("Hyperbox test"), &tr("Desktop notifications work.")) {
         Ok(sent) => {
             println!("Sent a test notification ({sent}).");
             std::thread::sleep(platform.notification_linger());

@@ -49,6 +49,8 @@ use hyperbox_tokens::theme::{self, Theme};
 use hyperbox_tokens::{Error, Tokens};
 use serde_json::{Value, json};
 
+use crate::i18n::{tr, tr_args};
+
 #[derive(Default)]
 pub struct ThemesRust {
     list_json: QString,
@@ -114,8 +116,8 @@ fn list(tokens: &Tokens) -> Value {
         let origin = t
             .author
             .as_deref()
-            .map(|a| format!("By {a}"))
-            .unwrap_or_else(|| "Made by you".into());
+            .map(|a| tr_args("By %1", &[&a]))
+            .unwrap_or_else(|| tr("Made by you"));
         match entry(tokens, &format!("custom:{id}"), "custom", &origin, &t) {
             Ok(e) => out.push(e),
             Err(e) => log::warn!("theme {id}: {e}"),
@@ -349,7 +351,7 @@ fn run(op: &str, args: &Value) -> Result<Value, Error> {
                 }
                 None => (
                     args["text"].as_str().unwrap_or_default().to_string(),
-                    json!({ "stem": "Pasted theme" }),
+                    json!({ "stem": tr("Pasted theme") }),
                 ),
             };
             let known = names(&tokens);
@@ -357,7 +359,7 @@ fn run(op: &str, args: &Value) -> Result<Value, Error> {
             let imported = import(&text, name["stem"].as_str().unwrap_or("Theme"), &known)?;
             let made = theme::theme_json(&tokens, &imported.theme)?;
             Ok(json!({
-                "kind": imported.kind.label(), "name": imported.theme.name, "theme": imported.theme.to_json(),
+                "kind": crate::external_texts::token_kind_label(imported.kind), "name": imported.theme.name, "theme": imported.theme.to_json(),
                 "sourceColors": imported.source_colors, "unknownTokens": imported.notes.unknown_tokens,
                 "newerVersion": imported.notes.newer_version, "file": name["file"], "size": name["size"],
                 "darkOnly": imported.theme.light.is_none(), "lightOnly": imported.theme.dark.is_none(),
@@ -413,7 +415,9 @@ impl qobject::Themes {
         let (op, args) = (op.to_string(), args.to_string());
         std::thread::spawn(move || {
             let args: Value = serde_json::from_str(&args).unwrap_or(Value::Null);
-            let answer = run(&op, &args).unwrap_or_else(|e| json!({ "error": e.to_string() }));
+            let answer = run(&op, &args).unwrap_or_else(
+                |e| json!({ "error": crate::external_texts::text(&e.to_string()) }),
+            );
             // A save or a delete changes the list.
             let changed = matches!(op.as_str(), "save" | "remove") && answer.get("error").is_none();
             let list = changed.then(|| list(&hyperbox_tokens::bundled()).to_string());

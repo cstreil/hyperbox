@@ -27,7 +27,8 @@ T.Control {
     property var recipients: to.map(name => ({ name: name, field: "to" }))
     property alias suggestions: fields.suggestions
     readonly property alias recipientEditor: fields
-    readonly property bool narrow: width < 420
+    // Longer words of a language make the mode switch wider: To keeps room for a recipient.
+    readonly property bool narrow: width < Math.max(420, modes.implicitWidth + 190)
     // reply | replyAll | replyList | forward
     property string mode: "reply"
     property bool canReplyAll: true
@@ -283,7 +284,7 @@ T.Control {
             inline: true
             labelWidth: root.showFrom ? 40 : 28
             recipients: root.recipients
-            trailing: ModeSwitch { visible: root.hasModes && !root.narrow }
+            trailing: ModeSwitch { id: modes; visible: root.hasModes && !root.narrow }
             showBelowTo: root.hasModes && root.narrow
             belowTo: ModeSwitch {}
             onRecipientEntered: (text, field) => root.recipientEntered(text, field)

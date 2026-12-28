@@ -156,7 +156,8 @@ pub async fn apply(
             }
             Err(e) => {
                 log::warn!("an account of the file did not come in: {e}");
-                done.failed.push((row.address.clone(), e.to_string()));
+                done.failed
+                    .push((row.address.clone(), crate::external_texts::error_text(&e)));
             }
         }
     }

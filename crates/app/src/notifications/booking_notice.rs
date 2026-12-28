@@ -6,6 +6,7 @@
 use hyperbox_booking::model::{CanceledBy, ChangeKind};
 use jiff::tz::TimeZone;
 
+use crate::i18n::{tr, tr_args};
 use crate::service::booking::Notice;
 
 /// `(summary, body)`, or `None` for a change that is not news to the host (their own
@@ -13,20 +14,20 @@ use crate::service::booking::Notice;
 pub(crate) fn text(notice: &Notice, tz: &TimeZone, twelve_hour: bool) -> Option<(String, String)> {
     if notice.kind == ChangeKind::ConnectionError {
         return Some((
-            "Booking cannot reach your calendar".into(),
-            "Sign in again in Settings › Booking.".into(),
+            tr("Booking cannot reach your calendar"),
+            tr("Sign in again in Settings › Booking."),
         ));
     }
     let booking = notice.booking.as_ref()?;
     let who =
         one_line(&booking.name).unwrap_or_else(|| one_line(&booking.email).unwrap_or_default());
-    let what = one_line(&booking.event_type.title).unwrap_or_else(|| "a meeting".into());
+    let what = one_line(&booking.event_type.title).unwrap_or_else(|| tr("a meeting"));
     let summary = match notice.kind {
-        ChangeKind::Created => format!("{who} booked {what}"),
-        ChangeKind::Pending => format!("{who} asks to book {what}"),
-        ChangeKind::Rescheduled => format!("{who} moved {what}"),
+        ChangeKind::Created => tr_args("%1 booked %2", &[&who, &what]),
+        ChangeKind::Pending => tr_args("%1 asks to book %2", &[&who, &what]),
+        ChangeKind::Rescheduled => tr_args("%1 moved %2", &[&who, &what]),
         ChangeKind::Canceled if booking.canceled_by == Some(CanceledBy::Host) => return None,
-        ChangeKind::Canceled => format!("{who} canceled {what}"),
+        ChangeKind::Canceled => tr_args("%1 canceled %2", &[&who, &what]),
         ChangeKind::Approved | ChangeKind::Declined | ChangeKind::ConnectionError => return None,
     };
     let at = |iso: &str| {
@@ -45,7 +46,7 @@ pub(crate) fn text(notice: &Notice, tz: &TimeZone, twelve_hour: bool) -> Option<
         when = format!("{when} · {place}");
     }
     let body = if notice.kind == ChangeKind::Rescheduled {
-        format!("To {when}")
+        tr_args("To %1", &[&when])
     } else {
         when
     };

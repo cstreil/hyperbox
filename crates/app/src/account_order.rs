@@ -10,6 +10,8 @@ use hyperbox_core::contract::model::{Account, AccountId};
 use hyperbox_core::contract::{Error, Result};
 use serde_json::{Value, json};
 
+use crate::i18n::tr;
+
 const SORT_ORDER: &str = "sort_order";
 
 /// The explicit display position stored in `account.settings`, if any.
@@ -48,14 +50,14 @@ pub fn next_position<'a>(accounts: impl IntoIterator<Item = &'a Account>) -> Opt
 /// Parses a JSON array of positive integer account IDs (`[1, 2, 3]`) from QML.
 pub fn parse_ids(json: &str) -> Result<Vec<AccountId>> {
     let value: Value = serde_json::from_str(json)
-        .map_err(|_| Error::Invalid("Account order is not valid.".into()))?;
+        .map_err(|_| Error::Invalid(tr("Account order is not valid.")))?;
     let Some(items) = value.as_array() else {
-        return Err(Error::Invalid("Account order is not valid.".into()));
+        return Err(Error::Invalid(tr("Account order is not valid.")));
     };
     let mut ids = Vec::with_capacity(items.len());
     for item in items {
         let Some(raw) = item.as_i64().filter(|&id| id > 0) else {
-            return Err(Error::Invalid("Account order is not valid.".into()));
+            return Err(Error::Invalid(tr("Account order is not valid.")));
         };
         ids.push(AccountId(raw));
     }
@@ -68,21 +70,21 @@ pub fn reorder(current: &[Account], order: &[AccountId]) -> Result<Option<Vec<Ac
     let mut seen = HashSet::with_capacity(order.len());
     for &id in order {
         if !seen.insert(id) {
-            return Err(Error::Invalid(
-                "Account order contains a duplicate account.".into(),
-            ));
+            return Err(Error::Invalid(tr(
+                "Account order contains a duplicate account.",
+            )));
         }
     }
     let by_id: HashMap<AccountId, &Account> = current.iter().map(|a| (a.id, a)).collect();
     for &id in order {
         if !by_id.contains_key(&id) {
-            return Err(Error::NotFound("This account is removed.".into()));
+            return Err(Error::NotFound(tr("This account is removed.")));
         }
     }
     if order.len() != current.len() {
-        return Err(Error::Invalid(
-            "Account order must include every account.".into(),
-        ));
+        return Err(Error::Invalid(tr(
+            "Account order must include every account.",
+        )));
     }
     let already_dense = current
         .iter()

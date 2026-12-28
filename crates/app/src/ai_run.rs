@@ -39,6 +39,8 @@ use hyperbox_ai::steps::Steps;
 use hyperbox_ai::{AiBackend, AiError, Answer, Env, Event, FailKind, Task};
 use tokio::sync::Notify;
 
+use crate::i18n::{tr, tr_args};
+
 /// What a run tells its window.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Update {
@@ -203,7 +205,7 @@ async fn run<T: Threading + 'static, R>(spec: Spec<T, R>, tell: &Tell<T>) -> Res
     let name = spec.backend.name();
     let folder = if spec.tools {
         Some(run_folder().map_err(|_| {
-            tell.line("Hyperbox could not make the run's folder.".into());
+            tell.line(tr("Hyperbox could not make the run's folder."));
             AiError::Failed(FailKind::CouldNotStart)
         })?)
     } else {
@@ -223,15 +225,16 @@ async fn run<T: Threading + 'static, R>(spec: Spec<T, R>, tell: &Tell<T>) -> Res
             tell.step(step);
         }
         match event {
-            Event::Started => tell.line(format!("{name} started.")),
+            Event::Started => tell.line(tr_args("%1 started.", &[&name])),
             Event::Tool { name, detail } => tell.line(format!("→ {name}  {detail}")),
             Event::ToolDone { ok, output } => {
                 let output: String = output.chars().take(240).collect();
                 tell.line(format!("  {} {output}", if ok { "✓" } else { "✗" }));
             }
             Event::Retrying { attempt, .. } => {
-                tell.line(format!(
-                    "The provider is busy; {name} tries again (try {attempt})."
+                tell.line(tr_args(
+                    "The provider is busy; %1 tries again (try %2).",
+                    &[&name, &attempt],
                 ));
             }
             Event::Delta(piece) => {
@@ -253,10 +256,16 @@ async fn run<T: Threading + 'static, R>(spec: Spec<T, R>, tell: &Tell<T>) -> Res
         }
     };
     tell.send(Update::Stream(stream));
-    let answer = answer.inspect_err(|e| tell.line(format!("{name} ended: {e}.")))?;
-    tell.line(format!(
-        "{name} answered ({} characters).",
-        answer.value.to_string().len()
+    let answer = answer.inspect_err(|e| {
+        tell.line(tr_args(
+            "%1 ended: %2.",
+            &[&name, &crate::external_texts::text(&e.to_string())],
+        ))
+    })?;
+    let characters = answer.value.to_string().len();
+    tell.line(tr_args(
+        "%1 answered (%2 characters).",
+        &[&name, &characters],
     ));
     let result = (spec.finish)(answer, path, tell.clone()).await;
     drop(folder);
@@ -278,34 +287,45 @@ impl<T: Threading> Clone for Tell<T> {
 pub fn error_text(backend: AiBackend, error: &AiError, thing: &str) -> String {
     let name = backend.name();
     match error {
-        AiError::NotInstalled => {
-            format!(
-                "Hyperbox cannot start {name}. Install it, or correct its command in Settings › AI."
-            )
-        }
-        AiError::NotSignedIn => {
-            format!("{name} is not signed in. Sign in to it in a terminal, then try again.")
-        }
+        AiError::NotInstalled => tr_args(
+            "Hyperbox cannot start %1. Install it, or correct its command in Settings › AI.",
+            &[&name],
+        ),
+        AiError::NotSignedIn => tr_args(
+            "%1 is not signed in. Sign in to it in a terminal, then try again.",
+            &[&name],
+        ),
         AiError::RateLimited { .. } => {
-            format!("{name} reached its usage limit. Try again later.")
+            tr_args("%1 reached its usage limit. Try again later.", &[&name])
         }
-        AiError::Overloaded { .. } => "The AI service is busy. Try again in a minute.".into(),
-        AiError::Timeout { .. } => format!("{name} took too long to answer. Try again."),
-        AiError::Failed(FailKind::Outdated) => {
-            format!("{name} is too old for Hyperbox. Update it, then try again.")
-        }
+        AiError::Overloaded { .. } => tr("The AI service is busy. Try again in a minute."),
+        AiError::Timeout { .. } => tr_args("%1 took too long to answer. Try again.", &[&name]),
+        AiError::Failed(FailKind::Outdated) => tr_args(
+            "%1 is too old for Hyperbox. Update it, then try again.",
+            &[&name],
+        ),
         AiError::Failed(FailKind::PluginsEnabled) => match backend {
-            AiBackend::Antigravity => format!(
-                "{name} has hooks or plugins turned on. Hyperbox does not run them. Disable plugins with `agy plugin disable` and remove hooks from `hooks.json`, then try again."
+            AiBackend::Antigravity => tr_args(
+                "%1 has hooks or plugins turned on. Hyperbox does not run them. Disable plugins with `agy plugin disable` and remove hooks from `hooks.json`, then try again.",
+                &[&name],
             ),
-            _ => format!(
-                "{name} has hooks or plugins turned on. Hyperbox does not run them. Turn them off, then try again."
+            _ => tr_args(
+                "%1 has hooks or plugins turned on. Hyperbox does not run them. Turn them off, then try again.",
+                &[&name],
             ),
         },
         AiError::NoAnswer | AiError::InvalidAnswer(_) | AiError::Failed(FailKind::BadOutput) => {
-            format!("{name} gave no {thing} Hyperbox can use. Try again.")
+            let thing = match thing {
+                "signature" => tr("signature"),
+                "reply" => tr("reply"),
+                other => crate::external_texts::text(other),
+            };
+            tr_args(
+                "%1 gave no %2 Hyperbox can use. Try again.",
+                &[&name, &thing],
+            )
         }
-        _ => format!("{name} stopped with an error. Try again."),
+        _ => tr_args("%1 stopped with an error. Try again.", &[&name]),
     }
 }
 

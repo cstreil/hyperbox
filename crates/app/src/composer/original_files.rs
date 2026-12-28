@@ -5,6 +5,7 @@
 //! file.
 use super::original::{self, Named, Original};
 use super::*;
+use crate::i18n::tr;
 use hyperbox_core::contract::model::{DraftAttachment, MessageMeta};
 use serde_json::Value;
 use std::io::Write;
@@ -40,35 +41,37 @@ impl Missing {
 
     /// The words for the person. A reply carries no files and can leave without its quote, or
     /// without the images that its quote shows.
-    pub(super) fn text(&self, kind: Kind) -> &'static str {
+    pub(super) fn text(&self, kind: Kind) -> String {
         let error = match self {
             Self::NotInSent { shown: false } | Self::Files { shown: false, .. }
                 if kind.is_reply() =>
             {
-                return "";
+                return String::new();
             }
             Self::NotInSent { .. } => {
-                return "Hyperbox can add its files once the message is in Sent.";
+                return tr("Hyperbox can add its files once the message is in Sent.");
             }
             Self::Files { .. } if kind.is_reply() => {
-                return "Hyperbox could not download the images of the original message. The reply is sent without them.";
+                return tr(
+                    "Hyperbox could not download the images of the original message. The reply is sent without them.",
+                );
             }
             Self::Body(error) | Self::Files { error, .. } => error,
         };
         match (error, kind.is_reply()) {
-            (_, true) => {
-                "Hyperbox could not download the original message. The reply is sent without it."
-            }
-            (Error::Offline(_), false) => {
-                "Hyperbox could not download the original message. Connect to the internet to forward it."
-            }
-            (Error::Auth(_), false) => {
-                "Hyperbox could not download the original message. Sign in to its account to forward it."
-            }
+            (_, true) => tr(
+                "Hyperbox could not download the original message. The reply is sent without it.",
+            ),
+            (Error::Offline(_), false) => tr(
+                "Hyperbox could not download the original message. Connect to the internet to forward it.",
+            ),
+            (Error::Auth(_), false) => tr(
+                "Hyperbox could not download the original message. Sign in to its account to forward it.",
+            ),
             (Error::Server { .. }, false) => {
-                "Hyperbox could not download the original message. It tries again."
+                tr("Hyperbox could not download the original message. It tries again.")
             }
-            (_, false) => "Hyperbox could not find the original message.",
+            (_, false) => tr("Hyperbox could not find the original message."),
         }
     }
 }
@@ -121,7 +124,7 @@ async fn read(s: &Service, original: &Original) -> Result<Vec<Value>> {
             .collect::<std::io::Result<Vec<_>>>()
     })
     .await
-    .map_err(|_| Error::Storage("Could not read the files.".into()))?
+    .map_err(|_| Error::Storage(tr("Could not read the files.")))?
     .map_err(|e| Error::Storage(e.to_string()))
 }
 
@@ -140,7 +143,7 @@ pub(super) async fn message_file(s: &Service, meta: &MessageMeta) -> Result<Valu
         }))
     })
     .await
-    .map_err(|_| Error::Storage("Could not read the message.".into()))?
+    .map_err(|_| Error::Storage(tr("Could not read the message.")))?
     .map_err(|e| Error::Storage(e.to_string()))
 }
 

@@ -329,6 +329,7 @@ use tokio::sync::{Notify, broadcast::error::RecvError, mpsc};
 
 use crate::compose::rich::Rich;
 use crate::compose::{Contacts, Kind, Recipient, Request, Start, sender};
+use crate::i18n::tr;
 use crate::outbox::{OutboxBody, OutboxView, OutcomeView};
 use crate::service::{Service, service};
 use original::Named;
@@ -424,9 +425,9 @@ async fn run_outbox_actions(
                     .and_then(|v| v["draftId"].as_str().map(str::to_owned))
                     .is_some_and(|id| editors.failures.contains(&id))
                 {
-                    Err(Error::Storage(
-                        "The draft was not saved. Try saving before sending.".into(),
-                    ))
+                    Err(Error::Storage(tr(
+                        "The draft was not saved. Try saving before sending.",
+                    )))
                 } else {
                     send_composition(s, &json).await
                 };
@@ -435,7 +436,10 @@ async fn run_outbox_actions(
                     Ok(queued) => {
                         composer.sent(key, queued.id.0 as f64, queued.offline, queued.send_at_ms)
                     }
-                    Err(e) => composer.refused(key, QString::from(e.to_string().as_str())),
+                    Err(e) => composer.refused(
+                        key,
+                        QString::from(crate::external_texts::error_text(&e).as_str()),
+                    ),
                 })
             }
             OutboxAction::Hold(id, held) => {
@@ -578,9 +582,9 @@ pub async fn hold(engine: &Engine, reread: &Notify, id: OutboxId, held: bool) {
 /// An undo or a retry that came too late, for people.
 fn too_late(e: Error) -> String {
     match e {
-        Error::NotFound(_) => "It has already left.".to_string(),
-        Error::Invalid(_) => "It is sending now.".to_string(),
-        e => e.to_string(),
+        Error::NotFound(_) => tr("It has already left."),
+        Error::Invalid(_) => tr("It is sending now."),
+        e => crate::external_texts::error_text(&e),
     }
 }
 
@@ -712,7 +716,7 @@ impl qobject::Composer {
             let original = match (kind, Named::of(message)) {
                 (Some(Kind::New), _) => Ok(None),
                 (Some(_), Some(named)) => original::original(&s.engine, named).await.map(Some),
-                _ => Err(Error::Invalid("Nothing to reply to.".into())),
+                _ => Err(Error::Invalid(tr("Nothing to reply to."))),
             };
             let start = original.as_ref().map(|original| match (kind, original) {
                 (Some(kind), Some(original)) => {
@@ -749,7 +753,7 @@ impl qobject::Composer {
             })
             .await;
             let (json, forward, reply) = match files {
-                Ok(files) => (to_json(&files), "", ""),
+                Ok(files) => (to_json(&files), String::new(), String::new()),
                 Err(missing) => (
                     if missing.passes() { "" } else { "null" }.to_string(),
                     missing.text(Kind::Forward),
@@ -760,8 +764,8 @@ impl qobject::Composer {
                 composer.original_files(
                     message,
                     QString::from(&json),
-                    QString::from(forward),
-                    QString::from(reply),
+                    QString::from(forward.as_str()),
+                    QString::from(reply.as_str()),
                 )
             });
         });
@@ -866,18 +870,18 @@ impl qobject::Composer {
                 Ok(Some(value)) => (value.to_string(), String::new()),
                 Ok(None) => (
                     String::new(),
-                    "Hyperbox can attach it once it is in Sent".to_string(),
+                    tr("Hyperbox can attach it once it is in Sent"),
                 ),
                 Err(e) => {
                     log::warn!("forward as attachment: {e}");
                     let text = match e {
                         Error::Offline(_) => {
-                            "Connect to the internet to forward this message as an attachment."
+                            tr("Connect to the internet to forward this message as an attachment.")
                         }
-                        Error::NotFound(_) => "This message is no longer on the server.",
-                        _ => "Hyperbox could not download the message. Try again.",
+                        Error::NotFound(_) => tr("This message is no longer on the server."),
+                        _ => tr("Hyperbox could not download the message. Try again."),
                     };
-                    (String::new(), text.to_string())
+                    (String::new(), text)
                 }
             };
             let _ = qt.queue(move |composer| {
@@ -1015,8 +1019,8 @@ impl qobject::Composer {
 }
 
 async fn send_composition(s: &Service, json: &str) -> Result<Queued> {
-    let state: serde_json::Value = serde_json::from_str(json)
-        .map_err(|_| Error::Invalid("Could not read the draft.".into()))?;
+    let state: serde_json::Value =
+        serde_json::from_str(json).map_err(|_| Error::Invalid(tr("Could not read the draft.")))?;
     let key = state
         .get("draftId")
         .and_then(|v| v.as_str())
@@ -1025,14 +1029,14 @@ async fn send_composition(s: &Service, json: &str) -> Result<Queued> {
         let editor = s.engine.editor(key.clone(), None).await?;
         if let Some(json) = editor {
             let saved: serde_json::Value = serde_json::from_str(&json)
-                .map_err(|_| Error::Invalid("Could not read the draft.".into()))?;
+                .map_err(|_| Error::Invalid(tr("Could not read the draft.")))?;
             if saved["attachments"]
                 .as_array()
                 .is_some_and(|files| files.iter().any(|f| f["state"] == "unreadable"))
             {
-                return Err(Error::Invalid(
-                    "Remove or replace the unreadable file before sending.".into(),
-                ));
+                return Err(Error::Invalid(tr(
+                    "Remove or replace the unreadable file before sending.",
+                )));
             }
         }
     }
@@ -1041,10 +1045,10 @@ async fn send_composition(s: &Service, json: &str) -> Result<Queued> {
         SendOptions::default()
     });
     let request: Request = serde_json::from_value(state)
-        .map_err(|_| Error::Invalid("Could not read the draft.".into()))?;
+        .map_err(|_| Error::Invalid(tr("Could not read the draft.")))?;
     let account = AccountId(request.account);
     let Some(record) = s.account(account) else {
-        return Err(Error::Invalid("Choose an account to send from.".into()));
+        return Err(Error::Invalid(tr("Choose an account to send from.")));
     };
     let original = original::to_send(
         &s.engine,

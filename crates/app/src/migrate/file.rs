@@ -83,7 +83,9 @@ pub async fn blocking<R: Send + 'static, E: Into<Failed> + Send + 'static>(
 ) -> Result<R, Failed> {
     match tokio::task::spawn_blocking(f).await {
         Ok(done) => done.map_err(Into::into),
-        Err(_) => Err(Failed::Error("The work on the file stopped.".into())),
+        Err(_) => Err(Failed::Error(crate::i18n::tr(
+            "The work on the file stopped.",
+        ))),
     }
 }
 

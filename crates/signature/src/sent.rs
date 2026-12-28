@@ -179,6 +179,19 @@ fn quote_starts(line: &str, next: &[&str]) -> bool {
     if wrote(t) && (l.starts_with("on ") || l.contains('@') || l.contains(',')) {
         return true;
     }
+    // Hyperbox's German reply line ends with "<address>:", not "schrieb:"; it needs an
+    // address in the line or a quoted line after it, so an ordinary German sentence is text.
+    let quotes_next = next
+        .iter()
+        .find(|line| !line.trim().is_empty())
+        .is_some_and(|line| line.trim_start().starts_with('>'));
+    if t.starts_with("Am ")
+        && t.contains(" schrieb ")
+        && t.ends_with(':')
+        && (t.contains('@') || quotes_next)
+    {
+        return true;
+    }
     // "On Mon, 1 Dec 2026 … Lina <lina@example.com>" with "wrote:" on the next line.
     if l.starts_with("on ") && next.first().is_some_and(|n| wrote(n)) {
         return true;
@@ -454,6 +467,32 @@ mod tests {
             "Ok\n\nSent from my iPhone",
         ];
         assert_eq!(find(&bodies), None);
+    }
+
+    #[test]
+    fn finds_the_signature_before_a_german_quote_line() {
+        let sig = "Lina Haddad\nHead of Design · Acme\n+1 555 0100";
+        let bodies: Vec<String> = ["Danke!", "Passt.", "Bis dann."]
+            .iter()
+            .enumerate()
+            .map(|(i, text)| {
+                format!(
+                    "{text}\n\n{sig}\n\nAm {}. Nov. 2026 um 09:41 schrieb Sam Lee <sam@example.com>:\n> Zitat",
+                    i + 9
+                )
+            })
+            .collect();
+        let bodies: Vec<&str> = bodies.iter().map(String::as_str).collect();
+        let found = find(&bodies).expect("a signature before the German quote");
+        assert_eq!(found.block, sig);
+        assert!(!quote_starts(
+            "Am Montag schrieb mir der Vermieter Folgendes:",
+            &["Die Heizung bleibt aus."]
+        ));
+        assert!(quote_starts(
+            "Am Montag schrieb mir der Vermieter Folgendes:",
+            &["> Zitat"]
+        ));
     }
 
     #[test]

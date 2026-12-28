@@ -7,6 +7,8 @@ use hyperbox_core::contract::calendar::{CalendarEvent, GuestStatus, Role, Rsvp, 
 use jiff::tz::TimeZone;
 use serde::{Deserialize, Serialize};
 
+use crate::i18n::{tr, tr_args, trn};
+
 /// How far ahead changes notify. Within the sync window (`hyperbox_sync::calendar_window`).
 pub(super) const HORIZON_MS: i64 = 60 * 86_400_000;
 
@@ -98,11 +100,11 @@ impl Seen {
         matches!(self.answer, None | Some(Rsvp::Unanswered))
     }
 
-    fn who(&self) -> &str {
+    fn who(&self) -> String {
         if self.organizer.is_empty() {
-            "The organizer"
+            tr("The organizer")
         } else {
-            &self.organizer
+            self.organizer.clone()
         }
     }
 }
@@ -261,9 +263,11 @@ impl Clock {
 /// C4: "Lina Haddad invited you · Fri 21 Nov, 14:00–15:00", and with a conflict a second line
 /// "Same time as “Standup”".
 pub(super) fn invited(event: &Seen, conflict: Option<&str>, clock: &Clock) -> String {
-    let mut body = format!("{} invited you · {}", event.who(), clock.span(event));
+    let span = clock.span(event);
+    let mut body = tr_args("%1 invited you · %2", &[&event.who(), &span]);
     if let Some(other) = conflict {
-        body.push_str(&format!("\nSame time as “{other}”"));
+        body.push('\n');
+        body.push_str(&tr_args("Same time as “%1”", &[&other]));
     }
     body
 }
@@ -299,38 +303,42 @@ pub(super) fn changed(event: &Seen, before: &Seen, what: &[What], clock: &Clock)
     match what {
         [What::Time] => {
             let was = if before.date == event.date {
-                format!("It was at {}.", clock.time(before.start_ms))
+                tr_args("It was at %1.", &[&clock.time(before.start_ms)])
             } else {
-                format!("It was on {}.", clock.start(before))
+                tr_args("It was on %1.", &[&clock.start(before)])
             };
             let was = if before.all_day {
-                format!("It was on {}.", clock.day(before))
+                tr_args("It was on %1.", &[&clock.day(before)])
             } else {
                 was
             };
-            format!("{who} moved it to {}.\n{was}", clock.span(event))
+            let span = clock.span(event);
+            tr_args("%1 moved it to %2.\n%3", &[&who, &span, &was])
         }
-        [What::Place] if event.place.is_empty() => format!("{who} removed the place."),
+        [What::Place] if event.place.is_empty() => tr_args("%1 removed the place.", &[&who]),
         [What::Place] if before.place.is_empty() => {
-            format!("{who} changed the place to {}.", event.place)
+            tr_args("%1 changed the place to %2.", &[&who, &event.place])
         }
-        [What::Place] => format!(
-            "{who} changed the place to {}.\nIt was {}.",
-            event.place, before.place
+        [What::Place] => tr_args(
+            "%1 changed the place to %2.\nIt was %3.",
+            &[&who, &event.place, &before.place],
         ),
-        [What::Link] => format!("{who} changed the video link."),
+        [What::Link] => tr_args("%1 changed the video link.", &[&who]),
         _ => {
             let names: Vec<_> = what
                 .iter()
                 .map(|w| match w {
-                    What::Time => "time",
-                    What::Place => "place",
-                    What::Link => "video link",
+                    What::Time => tr("time"),
+                    What::Place => tr("place"),
+                    What::Link => tr("video link"),
                 })
                 .collect();
             let list = match names.as_slice() {
-                [a, b] => format!("{a} and {b}"),
-                [rest @ .., last] => format!("{} and {last}", rest.join(", ")),
+                [a, b] => tr_args("%1 and %2", &[a, b]),
+                [rest @ .., last] => {
+                    let rest = rest.join(", ");
+                    tr_args("%1 and %2", &[&rest, last])
+                }
                 [] => String::new(),
             };
             let place = if event.place.is_empty() {
@@ -338,7 +346,8 @@ pub(super) fn changed(event: &Seen, before: &Seen, what: &[What], clock: &Clock)
             } else {
                 format!(" · {}", event.place)
             };
-            format!("{who} changed the {list}:\n{}{place}.", clock.start(event))
+            let start = clock.start(event);
+            tr_args("%1 changed the %2:\n%3%4.", &[&who, &list, &start, &place])
         }
     }
 }
@@ -346,15 +355,17 @@ pub(super) fn changed(event: &Seen, before: &Seen, what: &[What], clock: &Clock)
 /// C6, C6a: title "Design review cancelled".
 pub(super) fn cancelled(event: &Seen, clock: &Clock) -> (String, String) {
     let body = if event.series {
-        format!(
-            "{} cancelled {}. The other dates stay.",
-            event.who(),
-            clock.day(event)
+        let day = clock.day(event);
+        tr_args(
+            "%1 cancelled %2. The other dates stay.",
+            &[&event.who(), &day],
         )
     } else {
-        format!("{} cancelled {}.", event.who(), clock.start(event))
+        let start = clock.start(event);
+        tr_args("%1 cancelled %2.", &[&event.who(), &start])
     };
-    (format!("{} cancelled", title_or(&event.title)), body)
+    let title = title_or(&event.title);
+    (tr_args("%1 cancelled", &[&title]), body)
 }
 
 /// C8: "4 calendar updates" with "1 invitation, 2 changed, 1 cancelled.", after time away
@@ -368,13 +379,13 @@ pub(super) fn summary(found: &[&Found], away: bool) -> (String, String) {
         (
             invited,
             if invited == 1 {
-                "1 invitation".into()
+                tr("1 invitation")
             } else {
-                format!("{invited} invitations")
+                trn("%n invitations", invited as i64)
             },
         ),
-        (changed, format!("{changed} changed")),
-        (cancelled, format!("{cancelled} cancelled")),
+        (changed, trn("%n changed", changed as i64)),
+        (cancelled, trn("%n cancelled", cancelled as i64)),
     ]
     .into_iter()
     .filter(|(n, _)| *n > 0)
@@ -382,18 +393,18 @@ pub(super) fn summary(found: &[&Found], away: bool) -> (String, String) {
     .collect();
     let body = format!("{}.", parts.join(", "));
     let body = if away {
-        format!("While you were away: {body}")
+        tr_args("While you were away: %1", &[&body])
     } else {
         body
     };
-    (format!("{} calendar updates", found.len()), body)
+    (trn("%n calendar updates", found.len() as i64), body)
 }
 
-pub(super) fn title_or(title: &str) -> &str {
+pub(super) fn title_or(title: &str) -> String {
     if title.is_empty() {
-        "Untitled event"
+        tr("Untitled event")
     } else {
-        title
+        title.to_owned()
     }
 }
 

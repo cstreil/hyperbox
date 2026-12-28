@@ -199,6 +199,7 @@ pub use hyperbox_sync::{private_dir, safe_name};
 use tokio::task::AbortHandle;
 
 use crate::attachment_kind::{self, Kind};
+use crate::i18n::{tr, tr_args};
 use crate::service::service;
 
 /// Progress reaches QML at most this often.
@@ -244,7 +245,9 @@ impl qobject::AttachmentFiles {
                     message,
                     part,
                     QString::from("failed"),
-                    QString::from("Hyperbox does not open files that can run programs."),
+                    QString::from(
+                        tr("Hyperbox does not open files that can run programs.").as_str(),
+                    ),
                     0.0,
                 )
             });
@@ -1052,21 +1055,21 @@ fn reason(e: &Error) -> (&'static str, f64) {
 /// A sentence for people about a failed fetch or save (attachments.md, the save error toast).
 pub(crate) fn error_text(e: &Error, name: &str) -> String {
     match e {
-        Error::Offline(_) => "You are offline. Try again when you are connected.".into(),
-        Error::Auth(_) => "Sign in again to get this file.".into(),
-        Error::NotFound(_) => "The file is no longer on the server.".into(),
+        Error::Offline(_) => tr("You are offline. Try again when you are connected."),
+        Error::Auth(_) => tr("Sign in again to get this file."),
+        Error::NotFound(_) => tr("The file is no longer on the server."),
         Error::Storage(why) => {
             let why = why.to_ascii_lowercase();
             let name = safe_name(name);
             if why.contains("read-only") || why.contains("permission denied") {
-                format!("Could not save {name}: the folder is read-only.")
+                tr_args("Could not save %1: the folder is read-only.", &[&name])
             } else if why.contains("no space") || why.contains("quota") {
-                format!("Could not save {name}: the disk is full.")
+                tr_args("Could not save %1: the disk is full.", &[&name])
             } else {
-                format!("Could not save {name}.")
+                tr_args("Could not save %1.", &[&name])
             }
         }
-        _ => "Hyperbox could not get the file.".into(),
+        _ => tr("Hyperbox could not get the file."),
     }
 }
 

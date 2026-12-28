@@ -216,7 +216,8 @@ Item {
         steps: [
             { what: "the window is up", until: () => !!test.main && !!test.main.contentItem && !!test.shell(), then: () => { test.main.width = test.windowWidth; test.main.height = test.windowHeight } },
             { what: "its size", until: () => test.main.width === test.windowWidth && test.main.height === test.windowHeight },
-            { what: "the mail is there", until: () => !!test.shell().mailboxChosen, then: () => { test.main.openSettingsSection(qsTr("AI")) } },
+            { what: "the mail is there", until: () => !!test.shell().mailboxChosen, then: () => { test.main.showSettings(Qt.OtherFocusReason) } },
+            { what: "the settings page", until: () => !!test.pages(), then: () => { test.pages().openSection(qsTranslate("SettingsSections", "AI")) } },
             { what: "the accounts are read", until: () => !!test.pages() && JSON.parse(Agents.columnsJson).length > 0, then: () => test.seed() },
             { what: "the agents are made", until: () => test.view === "off" || test.view === "empty" || test.pages().aiAgents.length === 3 && test.keys === 3,
               then: () => { test.pages().closeAi(); test.open(); test.mark = Date.now() } },

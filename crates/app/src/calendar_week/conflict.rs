@@ -9,6 +9,8 @@ use jiff::{Timestamp, tz::TimeZone};
 use serde::Serialize;
 use std::collections::{BTreeSet, HashMap};
 
+use crate::i18n::{tr, tr_args, trn};
+
 /// One open conflict as the card and the week show it.
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -83,8 +85,11 @@ fn first_names(guests: &[&Guest]) -> String {
     match names.as_slice() {
         [] => String::new(),
         [one] => (*one).to_owned(),
-        [rest @ .., last] if names.len() <= 3 => format!("{} and {last}", rest.join(", ")),
-        _ => format!("the {} guests", names.len()),
+        [rest @ .., last] if names.len() <= 3 => {
+            let rest = rest.join(", ");
+            tr_args("%1 and %2", &[&rest, last])
+        }
+        _ => tr_args("the %1 guests", &[&names.len()]),
     }
 }
 
@@ -112,19 +117,20 @@ pub(super) fn view(
     tz: &TimeZone,
 ) -> View {
     let provider = if provider.is_empty() {
-        "The server"
+        tr("The server")
     } else {
-        provider
+        provider.to_owned()
     };
     let mut view = View {
         calendar: format!("c:{calendar}"),
         uid: uid.to_owned(),
         kind: "edit",
-        provider: provider.to_owned(),
+        provider: provider.clone(),
         title: String::new(),
-        head: format!("{provider} has a newer version"),
-        body: format!(
-            "It also changed in {provider} after your change. You see your version until you choose."
+        head: tr_args("%1 has a newer version", &[&provider]),
+        body: tr_args(
+            "It also changed in %1 after your change. You see your version until you choose.",
+            &[&provider],
         ),
         rows: Vec::new(),
         guests: 0,
@@ -139,21 +145,25 @@ pub(super) fn view(
             view.title.clone_from(&mine.event.title);
             let invited = invited(&mine);
             view.guests = invited.len();
-            view.head = format!("Deleted in {provider}");
+            view.head = tr_args("Deleted in %1", &[&provider]);
             view.body = match view.guests {
-                0 => format!(
-                    "You changed this event here, and it was deleted in {provider}. Keep mine adds it again."
+                0 => tr_args(
+                    "You changed this event here, and it was deleted in %1. Keep mine adds it again.",
+                    &[&provider],
                 ),
-                _ => format!(
-                    "You changed this event here, and it was deleted in {provider}. Keep mine adds it again and invites {} again.",
-                    first_names(&invited)
-                ),
+                _ => {
+                    let names = first_names(&invited);
+                    tr_args(
+                        "You changed this event here, and it was deleted in %1. Keep mine adds it again and invites %2 again.",
+                        &[&provider, &names],
+                    )
+                }
             };
             view.rows.push(Row {
-                label: "Event".into(),
-                mine: "Changed".into(),
+                label: tr("Event"),
+                mine: tr("Changed"),
                 mine_note: time(&mine.event.when, tz),
-                theirs: "Deleted".into(),
+                theirs: tr("Deleted"),
                 ..Row::default()
             });
         }
@@ -163,15 +173,18 @@ pub(super) fn view(
             };
             view.kind = "deletedHere";
             view.title.clone_from(&theirs.event.title);
-            view.body = format!("You deleted this event here, and it changed in {provider}.");
+            view.body = tr_args(
+                "You deleted this event here, and it changed in %1.",
+                &[&provider],
+            );
             for (label, value) in [
-                ("Time", time(&theirs.event.when, tz)),
-                ("Place", theirs.event.details.location.clone()),
+                (tr("Time"), time(&theirs.event.when, tz)),
+                (tr("Place"), theirs.event.details.location.clone()),
             ] {
                 if !value.is_empty() {
                     view.rows.push(Row {
-                        label: label.into(),
-                        mine: "Deleted".into(),
+                        label,
+                        mine: tr("Deleted"),
                         theirs: value,
                         ..Row::default()
                     });
@@ -213,15 +226,15 @@ pub(super) fn view(
             view.title.clone_from(&mine.event.title);
             if pick.is_some() {
                 view.kind = "occurrence";
-                view.body = format!(
-                    "This occurrence only: {}. The other events in the series do not change.",
-                    day(&mine.event.when, tz)
+                let day = day(&mine.event.when, tz);
+                view.body = tr_args(
+                    "This occurrence only: %1. The other events in the series do not change.",
+                    &[&day],
                 );
             } else if matches!(mine.kind, ItemKind::Master { .. }) {
                 view.kind = "series";
-                view.head = format!("{provider} has a newer version of the series");
-                view.body =
-                    "All events in the series. You see your version until you choose.".into();
+                view.head = tr_args("%1 has a newer version of the series", &[&provider]);
+                view.body = tr("All events in the series. You see your version until you choose.");
             }
             view.rows = rows(&mine, &theirs, tz);
         }
@@ -243,10 +256,10 @@ fn rows(mine: &CalendarItem, theirs: &CalendarItem, tz: &TimeZone) -> Vec<Row> {
         })
     };
     let mut rows: Vec<Row> = [
-        text("Title", a.title.clone(), b.title.clone(), false),
-        text("Time", time(&a.when, tz), time(&b.when, tz), false),
+        text(&tr("Title"), a.title.clone(), b.title.clone(), false),
+        text(&tr("Time"), time(&a.when, tz), time(&b.when, tz), false),
         text(
-            "Place",
+            &tr("Place"),
             a.details.location.clone(),
             b.details.location.clone(),
             false,
@@ -274,17 +287,17 @@ fn rows(mine: &CalendarItem, theirs: &CalendarItem, tz: &TimeZone) -> Vec<Row> {
             names.join(", ")
         };
         let count = |n: usize| match n {
-            1 => "1 guest".to_owned(),
-            n => format!("{n} guests"),
+            1 => tr("1 guest"),
+            n => trn("%n guests", n as i64),
         };
         let (added, dropped) = (named(&y, &x), named(&x, &y));
         rows.push(Row {
-            label: "Guests".into(),
+            label: tr("Guests"),
             mine: count(x.len()),
             theirs: count(y.len()),
             theirs_note: [
-                (!added.is_empty()).then(|| format!("Adds {added}")),
-                (!dropped.is_empty()).then(|| format!("Removes {dropped}")),
+                (!added.is_empty()).then(|| tr_args("Adds %1", &[&added])),
+                (!dropped.is_empty()).then(|| tr_args("Removes %1", &[&dropped])),
             ]
             .into_iter()
             .flatten()
@@ -293,15 +306,17 @@ fn rows(mine: &CalendarItem, theirs: &CalendarItem, tz: &TimeZone) -> Vec<Row> {
             ..Row::default()
         });
     }
-    let state = |c: bool| if c { "Cancelled" } else { "Planned" }.to_owned();
+    let state = |c: bool| {
+        if c { tr("Cancelled") } else { tr("Planned") }
+    };
     rows.extend(text(
-        "Notes",
+        &tr("Notes"),
         a.details.notes.clone(),
         b.details.notes.clone(),
         true,
     ));
     rows.extend(text(
-        "Status",
+        &tr("Status"),
         state(a.details.cancelled),
         state(b.details.cancelled),
         false,

@@ -1,5 +1,6 @@
 #include "i18n.h"
 
+#include <QtCore/QByteArray>
 #include <QtCore/QCoreApplication>
 #include <QtCore/QLocale>
 #include <QtCore/QSettings>
@@ -105,6 +106,14 @@ public:
 };
 
 QString s_effective = QStringLiteral("en");
+
+QString translateRust(const QString &source, int n)
+{
+    if (source.isEmpty() || !QCoreApplication::instance())
+        return source;
+    const QByteArray text = source.toUtf8();
+    return QCoreApplication::translate("Rust", text.constData(), nullptr, n);
+}
 }
 
 QString hyperbox_app_stored_language(const QString &settings_file)
@@ -154,4 +163,14 @@ void hyperbox_app_set_default_locale(const QString &locale_name)
 {
     if (!locale_name.isEmpty())
         QLocale::setDefault(QLocale(locale_name));
+}
+
+QString hyperbox_app_tr(const QString &source)
+{
+    return translateRust(source, -1);
+}
+
+QString hyperbox_app_trn(const QString &source, int n)
+{
+    return translateRust(source, n);
 }

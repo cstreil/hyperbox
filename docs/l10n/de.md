@@ -157,7 +157,10 @@ must not be confused with.
 | All day | Ganztägig | Toggle and label capitalized ("Ganztägig"); adjective lowercase after a date ("Mi., 3. Dez., ganztägig"). Not "Ganzer Tag". |
 | Agenda | Agenda | Die Agenda. The calendar's agenda view; keep "Agenda". Not "Terminliste". |
 | No events | Keine Termine | Empty state of the agenda view. |
+| Nothing on %1 | Nichts am %1 | Agenda gap for one day; `%1` is a formatted day. |
 | Nothing on %1 and %2 | Nichts am %1 und %2 | Agenda empty state for two days; `%1` and `%2` are formatted days. Keep both placeholders. |
+| Nothing on %1 to %2 | Nichts von %1 bis %2 | Agenda gap for a range of days; `%1` and `%2` are formatted days. Keep both placeholders. |
+| Nothing earlier is synced. / Nothing later is synced. | Frühere Termine werden nicht abgeglichen. / Spätere Termine werden nicht abgeglichen. | End lines at the ends of the synced agenda window. |
 | Day %1 of %2 | Tag %1 von %2 | Agenda pager; `%1` and `%2` are numbers. |
 | Invitation | Einladung | Message with an event file; "Answer invitations" = "Einladungen beantworten"; "Invitation details" = "Einladungsdetails". |
 | Going? | Nimmst du teil? | Invitation prompt; keep the question mark. |

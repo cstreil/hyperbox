@@ -140,7 +140,7 @@ pub fn destination_name(store: &dyn Store, thread: ThreadId, target: FolderId) -
         .folders(account.id)?
         .into_iter()
         .find(|f| f.id == target && destination(f, &account).is_some())
-        .map(|f| f.name)
+        .map(|f| crate::mailbox::folder_full_label(&f))
         .ok_or_else(|| Error::Rejected("Choose a folder in this account.".into()))
 }
 

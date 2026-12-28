@@ -66,6 +66,7 @@ Item {
         return null
     }
     function shell() { return find(main.contentItem, i => i.compose !== undefined && i.openGlobalMore !== undefined) }
+    function pages() { return find(main.contentItem, i => i.sectionPages !== undefined && i.openAccount !== undefined) }
     function named(name) { return find(main.contentItem, i => i.objectName === name) }
     // The view's state is on show.
     function shown() {
@@ -92,7 +93,8 @@ Item {
         steps: [
             { what: "the window is up", until: () => !!test.main && !!test.main.contentItem && !!test.shell(), then: () => { test.main.width = test.windowWidth; test.main.height = test.windowHeight } },
             { what: "its size", until: () => test.main.width === test.windowWidth && test.main.height === test.windowHeight },
-            { what: "the mail is there", until: () => !!test.shell().mailboxChosen, then: () => test.main.openSettingsSection(qsTr("AI")) },
+            { what: "the mail is there", until: () => !!test.shell().mailboxChosen, then: () => test.main.showSettings(Qt.OtherFocusReason) },
+            { what: "the settings page", until: () => !!test.pages(), then: () => test.pages().openSection(qsTranslate("SettingsSections", "AI")) },
             { what: "the state shows", until: () => test.shown(), then: () => test.mark = Date.now() },
             { what: "settled", until: () => test.since(1200), then: () => test.shoot() }
         ]

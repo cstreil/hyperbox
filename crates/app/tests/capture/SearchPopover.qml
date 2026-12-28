@@ -37,7 +37,7 @@ Item {
         return null
     }
     function shell() { return find(main.contentItem, i => i.compose !== undefined && i.go !== undefined) }
-    function field() { return find(main.contentItem, i => i.completionAccepted !== undefined && i.chips !== undefined) }
+    function field() { return find(main.contentItem, i => i.input !== undefined && i.chips !== undefined && i.text !== undefined) }
     function type(text) {
         const f = field()
         f.text = text
@@ -48,10 +48,16 @@ Item {
         windows: test.main ? [test.main] : []
         timeout: 20000
         steps: [
-            { what: "the mail is there", until: () => !!test.main && !!test.shell() && !!test.shell().mailboxChosen && !!test.field(),
+            { what: "the mail is there", until: () => !!test.main && !!test.shell() && !!test.shell().mailboxChosen,
               then: () => {
+                  if (test.state !== "rest") test.shell().listPane.openSearch()
+                  test.mark = Date.now()
+              } },
+            { what: "the search field", until: () => Date.now() - test.mark > 250 && (test.state === "rest" || !!test.field()),
+              then: () => {
+                  if (test.state === "rest") return
                   const f = test.field()
-                  if (test.state !== "rest") f.input.forceActiveFocus(Qt.ShortcutFocusReason)
+                  f.input.forceActiveFocus(Qt.ShortcutFocusReason)
                   if (test.state === "typing") test.type("li")
                   if (test.state === "picker") test.type("from:li")
                   if (test.state === "built") { f.chips = ["from:lina@example.com", "is:unread"]; f.names = { "lina@example.com": "Lina Haddad" } }

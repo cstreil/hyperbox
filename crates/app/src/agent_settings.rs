@@ -225,7 +225,7 @@ impl qobject::Agents {
             let thread = qt.clone();
             let result = tokio::task::spawn_blocking(move || work(&hub, &thread)).await;
             if let Ok(Err(e)) = result {
-                let text = e.to_string();
+                let text = crate::external_texts::error_text(&e);
                 let _ = qt.queue(move |a| a.failed(QString::from(text.as_str())));
             }
         });
@@ -263,7 +263,9 @@ impl qobject::Agents {
         let access = access.to_string();
         self.run(move |hub, _| {
             let access: Access = serde_json::from_str(&access).map_err(|_| {
-                hyperbox_core::contract::Error::Invalid("Could not read the access.".into())
+                hyperbox_core::contract::Error::Invalid(crate::i18n::tr(
+                    "Could not read the access.",
+                ))
             })?;
             hub.agents.set_access(agent as i64, &access)
         });
@@ -285,7 +287,7 @@ impl qobject::Agents {
         service().spawn(async move {
             let error = match hub().undo(activity as i64, None).await {
                 Ok(()) => String::new(),
-                Err(refusal) => refusal.0,
+                Err(refusal) => crate::external_texts::text(&refusal.0),
             };
             let _ = qt.queue(move |a| a.undone(activity, QString::from(error.as_str())));
         });

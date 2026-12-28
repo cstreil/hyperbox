@@ -179,7 +179,7 @@ Window {
                     name: {
                         const m = answered
                         const to = m?.to?.[0]
-                        const who = !m ? "" : m.from !== "You" ? m.from : to ? (to.name || to.email.split("@")[0]) : ""
+                        const who = !m ? "" : !m.own ? m.from : to ? (to.name || to.email.split("@")[0]) : ""
                         return who.split(" ")[0]
                     }
                     canReplyAll: answered?.can_reply_all === true

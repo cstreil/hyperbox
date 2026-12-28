@@ -421,7 +421,7 @@ fn answer(job: Job, cache: &mut IconCache, done: &impl Fn(Done) -> bool) -> bool
             let set = preview::icons(&sig, cache);
             let result = preview::mail_html(&sig, &set)
                 .ok_or_else(|| {
-                    "The signature is too large. Hyperbox takes at most 64 KB.".to_owned()
+                    crate::i18n::tr("The signature is too large. Hyperbox takes at most 64 KB.")
                 })
                 .map(|mail| {
                     let mut stored = sig.to_stored();
@@ -434,8 +434,8 @@ fn answer(job: Job, cache: &mut IconCache, done: &impl Fn(Done) -> bool) -> bool
         }
         Job::Logo { generation, path } => {
             let result = std::fs::read(&path)
-                .map_err(|_| "Hyperbox could not read this file.".to_owned())
-                .and_then(|bytes| logo::read(bytes).map_err(str::to_owned));
+                .map_err(|_| crate::i18n::tr("Hyperbox could not read this file."))
+                .and_then(|bytes| logo::read(bytes).map_err(crate::external_texts::text));
             done(Done::Logo(generation, result))
         }
         Job::Glyphs => done(Done::Glyphs(glyphs(cache))),
@@ -709,7 +709,7 @@ impl qobject::SignatureEditor {
         let (name, meta, image) = match (&logo, known) {
             (_, Some(k)) => (k.name, k.meta, k.data),
             (Some(l), None) => (
-                "Logo".to_owned(),
+                crate::i18n::tr("Logo"),
                 format!("{} × {}", l.width, l.height),
                 String::new(),
             ),
@@ -755,7 +755,7 @@ impl qobject::SignatureEditor {
                     logo.url,
                     KnownLogo {
                         data,
-                        name: "Logo".into(),
+                        name: crate::i18n::tr("Logo"),
                         meta,
                     },
                 );
@@ -1136,9 +1136,9 @@ impl qobject::SignatureEditor {
             }
             Err(()) => {
                 self.as_mut().set_logo_state(QString::from("failed"));
-                self.as_mut().set_logo_error(QString::from(
+                self.as_mut().set_logo_error(QString::from(crate::i18n::tr(
                     "Hyperbox could not upload the logo. Check your connection, then try again.",
-                ));
+                )));
                 if self.rust().save_waits {
                     self.as_mut().rust_mut().save_waits = false;
                     self.as_mut().set_saving(false);
@@ -1329,13 +1329,16 @@ impl qobject::SignatureEditor {
         };
         let read = result.and_then(|(answer, made, base)| {
             let next = read_answer_with(&answer.value, &base, &made).inspect_err(|e| {
-                self.as_mut()
-                    .log_line(&format!("Hyperbox did not use the answer: {e}."));
+                self.as_mut().log_line(&crate::i18n::tr_args(
+                    "Hyperbox did not use the answer: %1.",
+                    &[&crate::external_texts::text(&e.to_string())],
+                ));
             })?;
             Ok((next, made))
         });
         if read.is_ok() {
-            self.as_mut().log_line("Shown in the preview.");
+            self.as_mut()
+                .log_line(&crate::i18n::tr("Shown in the preview."));
         }
         let read = read.map(|(next, made)| {
             // The preview shows the new images from memory; Save uploads them.
@@ -1490,7 +1493,9 @@ impl qobject::SignatureEditor {
                         editor.as_mut().set_dirty(false);
                         editor.saved();
                     }
-                    Err(e) => editor.save_failed(QString::from(e.to_string().as_str())),
+                    Err(e) => editor.save_failed(QString::from(
+                        crate::external_texts::error_text(&e).as_str(),
+                    )),
                 }
             });
         });
@@ -1537,8 +1542,9 @@ pub(crate) fn mail_html(sig: &Signature) -> Option<String> {
 pub(crate) fn stored_with_mail(sig: &Signature) -> Result<(Value, Vec<Vec<u8>>), String> {
     let mut cache = IconCache::default();
     let set = preview::icons(sig, &mut cache);
-    let mail = preview::mail_html(sig, &set)
-        .ok_or_else(|| "The signature is too large. Hyperbox takes at most 64 KB.".to_owned())?;
+    let mail = preview::mail_html(sig, &set).ok_or_else(|| {
+        crate::i18n::tr("The signature is too large. Hyperbox takes at most 64 KB.")
+    })?;
     let mut stored = sig.to_stored();
     if let Some(o) = stored.as_object_mut() {
         o.insert(sender::MAIL_HTML.into(), Value::String(mail));

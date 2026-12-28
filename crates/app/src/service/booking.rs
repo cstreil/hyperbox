@@ -108,7 +108,7 @@ pub(crate) struct Refusal {
 impl From<Failure> for Refusal {
     fn from(f: Failure) -> Self {
         Self {
-            text: f.text().to_owned(),
+            text: crate::external_texts::text(f.text()),
             field: f.field.unwrap_or_default(),
             code: f.code.unwrap_or_default(),
         }
@@ -534,7 +534,9 @@ impl Bookings {
                 .store(BOOKING_ACCOUNT, SecretKind::BookingKey, key)
                 .await
                 .map_err(|_| {
-                    Refusal::text("Hyperbox could not save the booking key in your keyring.")
+                    Refusal::text(crate::i18n::tr(
+                        "Hyperbox could not save the booking key in your keyring.",
+                    ))
                 })?;
         }
         Ok(())
@@ -666,7 +668,7 @@ impl Bookings {
             "decline" => client.decline(id, value).await,
             "noShow" => client.update_booking(id, Some(value == "true"), None).await,
             "note" => client.update_booking(id, None, Some(value)).await,
-            _ => return Err(Refusal::text("Unknown booking action.")),
+            _ => return Err(Refusal::text(crate::i18n::tr("Unknown booking action."))),
         }?;
         let booking = match answer {
             Some(booking) => booking,
@@ -716,8 +718,13 @@ impl Bookings {
         let shown = path.display().to_string();
         tokio::task::spawn_blocking(move || std::fs::write(&path, bytes))
             .await
-            .map_err(|_| Refusal::text("The file was not saved."))?
-            .map_err(|e| Refusal::text(format!("The file was not saved: {}", e.kind())))?;
+            .map_err(|_| Refusal::text(crate::i18n::tr("The file was not saved.")))?
+            .map_err(|e| {
+                Refusal::text(crate::i18n::tr_args(
+                    "The file was not saved: %1",
+                    &[&e.kind()],
+                ))
+            })?;
         Ok(shown)
     }
 

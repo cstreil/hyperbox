@@ -17,6 +17,7 @@ use super::{
     Answer, Bookings, Consent, Kind, MODE, Mode, Offline, Reach, Refusal, Turning, service,
     source_kind, system_zone,
 };
+use crate::i18n::tr;
 
 impl Bookings {
     /// Whether `slug` is free. A taken link comes with up to three free ones: the host's name's
@@ -24,14 +25,14 @@ impl Bookings {
     pub async fn slug_check(&self, slug: &str, name: &str) -> Answer<SlugCheck> {
         let slug = slug.trim().to_lowercase();
         if slug.is_empty() {
-            return Err(Refusal::text("Enter a link name."));
+            return Err(Refusal::text(tr("Enter a link name.")));
         }
         if !slug
             .bytes()
             .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
         {
             return Err(Refusal {
-                text: "Use letters, numbers and dashes.".into(),
+                text: tr("Use letters, numbers and dashes."),
                 field: "slug".into(),
                 code: "invalid".into(),
             });
@@ -138,7 +139,7 @@ impl Bookings {
     pub async fn save_setup(&self, mut setup: local::Setup) -> Answer<()> {
         let mut state = self.state.lock().await;
         let Some(old) = state.local.data.setup.as_ref() else {
-            return Err(Refusal::text("Booking is already on."));
+            return Err(Refusal::text(tr("Booking is already on.")));
         };
         setup.done = old.done.clone();
         setup.schedule.id = old.schedule.id.clone();
@@ -167,7 +168,7 @@ impl Bookings {
             .data
             .setup
             .clone()
-            .ok_or_else(|| Refusal::text("Set up booking first."))?;
+            .ok_or_else(|| Refusal::text(tr("Set up booking first.")))?;
         match self.finish(setup, consent).await {
             Ok(host) => Ok(host),
             Err((step, refusal)) => {

@@ -6,6 +6,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use super::*;
 use crate::compose::{Field, references, sender, usable_id, valid_address};
+use crate::i18n::{tr, tr_args};
 use crate::outbox::DraftView;
 use hyperbox_core::contract::Result;
 use hyperbox_core::contract::model::{Address, Draft, FolderRole, MessageBody, MessageMeta};
@@ -309,9 +310,12 @@ impl Worker {
             Err(e) => {
                 self.failures.insert(key.clone());
                 let text = if e.to_string().to_ascii_lowercase().contains("disk is full") {
-                    "Draft not saved: the disk is full.".to_string()
+                    tr("Draft not saved: the disk is full.")
                 } else {
-                    format!("Draft not saved: {e}")
+                    tr_args(
+                        "Draft not saved: %1",
+                        &[&crate::external_texts::error_text(&e)],
+                    )
                 };
                 let _ = qt.queue(move |c| {
                     c.draft_failed(
@@ -361,7 +365,13 @@ fn opened(qt: &CxxQtThread<qobject::Composer>, asked: String, result: Result<Str
         match result {
             Ok(json) => c.draft_opened(QString::from(json.as_str()), asked),
             Err(e) => c.draft_open_failed(
-                QString::from(format!("Hyperbox could not open the draft: {e}").as_str()),
+                QString::from(
+                    tr_args(
+                        "Hyperbox could not open the draft: %1",
+                        &[&crate::external_texts::error_text(&e)],
+                    )
+                    .as_str(),
+                ),
                 asked,
             ),
         }
@@ -393,15 +403,15 @@ impl qobject::Composer {
             |reply| self.queue_outbox(OutboxAction::Editor(Action::Barrier(reply))),
             FLUSH_WAIT,
         ) {
-            Ok(()) => "",
+            Ok(()) => String::new(),
             Err(Unsaved::Saving) => {
-                "Hyperbox is still saving your draft. Wait a moment, then try again."
+                tr("Hyperbox is still saving your draft. Wait a moment, then try again.")
             }
             Err(Unsaved::Failed) => {
-                "Hyperbox could not save a draft. Open it to see why, then try again."
+                tr("Hyperbox could not save a draft. Open it to see why, then try again.")
             }
         };
-        QString::from(problem)
+        QString::from(problem.as_str())
     }
 
     pub(super) fn open_server_draft(&self, message: f64) {

@@ -140,7 +140,9 @@ impl qobject::ThreadListModel {
                     Some(Ok(())) => ("done", String::new()),
                     Some(Err(Error::Offline(_))) => ("offline", String::new()),
                     Some(Err(Error::Auth(_))) => ("auth", String::new()),
-                    Some(Err(Error::Rejected(s) | Error::Invalid(s))) => ("unsupported", s.clone()),
+                    Some(Err(Error::Rejected(s) | Error::Invalid(s))) => {
+                        ("unsupported", crate::external_texts::text(s))
+                    }
                     Some(Err(Error::Server {
                         retry_after: Some(_),
                         ..
@@ -509,7 +511,8 @@ impl qobject::ThreadListModel {
                     }
                     Err(error) => {
                         model.as_mut().rust_mut().applied = number;
-                        model.as_mut().rust_mut().local_error = Some(error.to_string());
+                        model.as_mut().rust_mut().local_error =
+                            Some(crate::external_texts::error_text(&error));
                         model.as_mut().update_loading();
                     }
                 }

@@ -8,6 +8,7 @@ use hyperbox_core::contract::{Error, Result};
 use hyperbox_sync::{Engine, OutboxEnd, OutboxId, OutboxOutcome, OutboxPreview};
 
 use crate::compose::Kind;
+use crate::i18n::tr;
 use crate::outbox::{pending_id, pending_meta, pending_outbox};
 
 /// What a message id from QML names.
@@ -125,14 +126,14 @@ pub async fn to_send(
         return Ok(original);
     };
     if forwarded.body.missing && !(taken.quote_in_text && taken.files_added) {
-        return Err(Error::Invalid(
-            "The original message is not downloaded yet. Wait, then send again.".into(),
-        ));
+        return Err(Error::Invalid(tr(
+            "The original message is not downloaded yet. Wait, then send again.",
+        )));
     }
     if !forwarded.meta.attachments.is_empty() && !taken.files_added {
-        return Err(Error::Invalid(
-            "The original’s attachments are not added yet. Wait, then send again.".into(),
-        ));
+        return Err(Error::Invalid(tr(
+            "The original’s attachments are not added yet. Wait, then send again.",
+        )));
     }
     Ok(original)
 }

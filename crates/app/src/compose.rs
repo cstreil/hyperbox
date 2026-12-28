@@ -28,8 +28,10 @@ pub use contacts::{Contacts, Person};
 use std::collections::HashSet;
 
 use hyperbox_core::contract::model::{Address, Draft, MessageBody, MessageMeta, Timestamp};
+use hyperbox_core::language::Language;
 use serde::{Deserialize, Serialize};
 
+use crate::i18n::{effective_language, tr, tr_args};
 use rich::{QUOTE_STYLE, Rich, escape};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -363,10 +365,10 @@ impl Request {
         offset: i32,
     ) -> Result<Draft, String> {
         if self.recipients.is_empty() {
-            return Err("Add a recipient to send.".into());
+            return Err(tr("Add a recipient to send."));
         }
         if let Some(bad) = self.recipients.iter().find(|r| !valid_address(&r.email)) {
-            return Err(format!("“{}” is not a valid address.", bad.name));
+            return Err(tr_args("“%1” is not a valid address.", &[&bad.name]));
         }
         let list = |field| -> Vec<Address> {
             self.recipients
@@ -388,7 +390,7 @@ impl Request {
                 draft.references = references(meta);
             }
             (Kind::Forward, Some(_)) | (Kind::New, _) => {}
-            _ => return Err("The original message is gone.".into()),
+            _ => return Err(tr("The original message is gone.")),
         }
         let body = self.body(original, offset);
         draft.text = body.text;
@@ -445,11 +447,10 @@ impl Request {
         match (self.kind, original) {
             _ if self.quote_in_text => {}
             (kind, Some((meta, body))) if kind.is_reply() => {
-                let date = format_date(meta.date, offset);
-                let from = mailbox(&meta.from);
+                let line = attribution(meta, offset);
                 let quote = original_text(body).filter(|t| !t.trim().is_empty());
                 if let Some(quote) = &quote {
-                    text = format!("{text}\n\nOn {date}, {from} wrote:\n{}", quoted(quote));
+                    text = format!("{text}\n\n{line}\n{}", quoted(quote));
                 }
                 // The quote comes after the person's text, never around it: the original's
                 // styles stay inside the quote.
@@ -458,10 +459,9 @@ impl Request {
                     .or_else(|| quote.map(|q| Rich::from_text(&q).mail_html()));
                 if let (Some((typed, gap)), Some(cited)) = (&typed_html, cited) {
                     html = Some(format!(
-                        "{typed}{gap}<div dir=\"auto\">On {}, {} wrote:</div>\
+                        "{typed}{gap}<div dir=\"auto\">{}</div>\
                          <blockquote type=\"cite\" style=\"{QUOTE_STYLE}\">{cited}</blockquote>",
-                        escape(&date),
-                        escape(&from)
+                        escape(&line)
                     ));
                 }
             }
@@ -623,13 +623,12 @@ pub(crate) fn selection_quote(meta: &MessageMeta, selected: &str, offset: i32) -
     })
 }
 
-/// "On Tue, 10 Nov 2026 at 09:41, Lina Haddad <lina@example.com> wrote:"
+/// "On Tue, 10 Nov 2026 at 09:41, Lina Haddad <lina@example.com> wrote:", or in German
+/// "Am Di., 10. Nov. 2026 um 09:41 schrieb Lina Haddad <lina@example.com>:".
 fn attribution(meta: &MessageMeta, offset: i32) -> String {
-    format!(
-        "On {}, {} wrote:",
-        format_date(meta.date, offset),
-        mailbox(&meta.from)
-    )
+    let date = format_date(meta.date, offset);
+    let from = mailbox(&meta.from);
+    tr_args("On %1, %2 wrote:", &[&date, &from])
 }
 
 /// A composition's body parts (`Request::body`).
@@ -807,23 +806,41 @@ fn mailbox(address: &Address) -> String {
     }
 }
 
-/// `Tue, 10 Nov 2026 at 09:41` in the time zone `offset` seconds from UTC.
+/// `Tue, 10 Nov 2026 at 09:41` in the time zone `offset` seconds from UTC, with German names
+/// and order ("Di., 10. Nov. 2026 um 09:41") in the German app.
 fn format_date(secs: Timestamp, offset: i32) -> String {
     const DAYS: [&str; 7] = ["Thu", "Fri", "Sat", "Sun", "Mon", "Tue", "Wed"];
     const MONTHS: [&str; 12] = [
         "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
     ];
+    const DE_DAYS: [&str; 7] = ["Do.", "Fr.", "Sa.", "So.", "Mo.", "Di.", "Mi."];
+    const DE_MONTHS: [&str; 12] = [
+        "Jan.", "Feb.", "März", "Apr.", "Mai", "Juni", "Juli", "Aug.", "Sep.", "Okt.", "Nov.",
+        "Dez.",
+    ];
     let local = secs + i64::from(offset);
     let days = local.div_euclid(86_400);
     let minutes = local.rem_euclid(86_400) / 60;
     let (y, m, d) = civil_from_days(days);
-    format!(
-        "{}, {d} {} {y} at {:02}:{:02}",
-        DAYS[days.rem_euclid(7) as usize],
-        MONTHS[(m - 1) as usize],
-        minutes / 60,
-        minutes % 60
-    )
+    let day = days.rem_euclid(7) as usize;
+    let month = (m - 1) as usize;
+    if effective_language() == Language::German {
+        format!(
+            "{}, {d}. {} {y} um {:02}:{:02}",
+            DE_DAYS[day],
+            DE_MONTHS[month],
+            minutes / 60,
+            minutes % 60
+        )
+    } else {
+        format!(
+            "{}, {d} {} {y} at {:02}:{:02}",
+            DAYS[day],
+            MONTHS[month],
+            minutes / 60,
+            minutes % 60
+        )
+    }
 }
 
 /// Year, month (1 … 12) and day of the days since 1970-01-01 (H. Hinnant's algorithm).

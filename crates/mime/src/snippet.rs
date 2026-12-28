@@ -75,18 +75,26 @@ fn one_line(text: &str) -> String {
     out
 }
 
-/// A reply header ("On Mon, 9 Nov 2026, Lina wrote:"): a line that ends with "wrote:" and
-/// starts with "On ", follows a line that does, or comes before a quoted line. "Here is what
-/// Lina wrote:" in a person's own text is not one.
+/// A reply header ("On Mon, 9 Nov 2026, Lina wrote:", or Hyperbox's German "Am Di., 10. Nov.
+/// 2026 um 09:41 schrieb Lina <lina@example.com>:"). A German line counts only with an address
+/// in it or before a quoted line, so "Am Montag schrieb mir der Vermieter Folgendes:" stays
+/// the person's text.
 fn attribution(lines: &[&str], n: usize) -> bool {
-    lines[n].ends_with("wrote:")
-        && (lines[n].starts_with("On ")
+    let line = lines[n];
+    let next_quote = lines[n + 1..]
+        .iter()
+        .find(|line| !line.is_empty())
+        .is_some_and(|next| next.starts_with('>'));
+    let english = line.ends_with("wrote:")
+        && (line.starts_with("On ")
             || n.checked_sub(1)
                 .is_some_and(|prev| lines[prev].starts_with("On "))
-            || lines[n + 1..]
-                .iter()
-                .find(|line| !line.is_empty())
-                .is_some_and(|next| next.starts_with('>')))
+            || next_quote);
+    let german = line.starts_with("Am ")
+        && line.contains(" schrieb ")
+        && line.ends_with(':')
+        && (line.contains('@') || next_quote);
+    english || german
 }
 
 /// A line after which the rest is not new text from the sender.
@@ -330,6 +338,17 @@ mod tests {
         assert_eq!(text("> old\nnew text"), "new text");
         // The quoted line can come after a blank line.
         assert_eq!(text("Ok.\nLina wrote:\n\n> Is 9 good?"), "Ok.");
+    }
+
+    #[test]
+    fn skips_a_german_quoted_reply() {
+        let body = "Passt.\n\nAm Di., 10. Nov. 2026 um 09:41 schrieb Lina Haddad <lina@example.com>:\n> Geht es um 9?\n";
+        assert_eq!(text(body), "Passt.");
+        let own = "Am Montag schrieb mir der Vermieter Folgendes:\nDie Heizung bleibt aus.";
+        assert_eq!(
+            text(own),
+            "Am Montag schrieb mir der Vermieter Folgendes: Die Heizung bleibt aus."
+        );
     }
 
     #[test]

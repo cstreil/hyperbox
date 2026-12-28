@@ -16,6 +16,7 @@ use serde::Deserialize;
 
 use super::snippets::placeholders;
 use super::{Field, Kind, Request};
+use crate::i18n::{tr, tr_args};
 
 /// More people than this in To and Cc asks first.
 pub const MANY_PEOPLE: usize = 25;
@@ -159,7 +160,7 @@ fn outside(internal: &[String]) -> String {
     match internal {
         [] => String::new(),
         [one] => one.clone(),
-        [rest @ .., last] => format!("{} or {last}", rest.join(", ")),
+        [rest @ .., last] => tr_args("%1 or %2", &[&rest.join(", "), last]),
     }
 }
 
@@ -169,13 +170,15 @@ pub fn problems(check: &Check) -> Vec<String> {
     let mut out = Vec::new();
     let written = request.written();
     if check.files == 0 && mentions_attachment(&written) {
-        out.push("Your text mentions a file, but nothing is attached.".to_string());
+        out.push(tr("Your text mentions a file, but nothing is attached."));
     }
     if request.kind == Kind::New && request.subject.trim().is_empty() {
-        out.push("This message has no subject.".to_string());
+        out.push(tr("This message has no subject."));
     }
     if request.kind == Kind::ReplyAll && check.in_bcc {
-        out.push("You were in Bcc. Replying to all tells everyone you got it.".to_string());
+        out.push(tr(
+            "You were in Bcc. Replying to all tells everyone you got it.",
+        ));
     }
     let people = request
         .recipients
@@ -183,7 +186,7 @@ pub fn problems(check: &Check) -> Vec<String> {
         .filter(|r| r.field != Field::Bcc)
         .count();
     if people > MANY_PEOPLE {
-        out.push(format!("This goes to {people} people."));
+        out.push(tr_args("This goes to %1 people.", &[&people.to_string()]));
     }
     let external = request
         .recipients
@@ -192,18 +195,21 @@ pub fn problems(check: &Check) -> Vec<String> {
         .count();
     match external {
         0 => {}
-        1 => out.push(format!("1 person is outside {}.", outside(&check.internal))),
-        n => out.push(format!(
-            "{n} people are outside {}.",
-            outside(&check.internal)
+        1 => out.push(tr_args(
+            "1 person is outside %1.",
+            &[&outside(&check.internal)],
+        )),
+        n => out.push(tr_args(
+            "%1 people are outside %2.",
+            &[&n.to_string(), &outside(&check.internal)],
         )),
     }
     match placeholders(&own_text(&written)).as_slice() {
         [] => {}
-        [one] => out.push(format!("A placeholder is still in the text: {one}")),
-        many => out.push(format!(
-            "Placeholders are still in the text: {}",
-            many.join(", ")
+        [one] => out.push(tr_args("A placeholder is still in the text: %1", &[one])),
+        many => out.push(tr_args(
+            "Placeholders are still in the text: %1",
+            &[&many.join(", ")],
         )),
     }
     out

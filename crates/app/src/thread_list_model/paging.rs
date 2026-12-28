@@ -14,6 +14,7 @@ use hyperbox_sync::AccountState;
 
 use super::rows::{Row, rows};
 use super::{PAGE, display, qobject};
+use crate::i18n::tr;
 use crate::mailbox::Mailbox;
 use crate::service::service;
 
@@ -50,9 +51,9 @@ impl FolderWindow {
         self.busy = false;
         match result {
             Ok(next) if next.is_some() && next == self.next => {
-                self.error = Some(Error::Invalid(
-                    "The server returned the same folder page twice.".into(),
-                ));
+                self.error = Some(Error::Invalid(tr(
+                    "The server returned the same folder page twice.",
+                )));
             }
             Ok(next) => {
                 self.ended = next.is_none();
@@ -332,7 +333,7 @@ impl qobject::ThreadListModel {
                     .filter(|(_, f)| f.next.is_none())
                     .filter_map(|(account, f)| Some((account, f.error.as_ref()?)))
                     .min_by_key(|(account, _)| *account)
-                    .map(|(_, e)| e.to_string())
+                    .map(|(_, e)| crate::external_texts::error_text(e))
             })
             .unwrap_or_default();
         let error = QString::from(error.as_str());
@@ -501,7 +502,8 @@ impl qobject::ThreadListModel {
                 match page {
                     Ok(page) => model.append(page),
                     Err(e) => {
-                        model.as_mut().rust_mut().local_error = Some(e.to_string());
+                        model.as_mut().rust_mut().local_error =
+                            Some(crate::external_texts::error_text(&e));
                         model.as_mut().rust_mut().fill_to = 0;
                         model.update_loading();
                     }

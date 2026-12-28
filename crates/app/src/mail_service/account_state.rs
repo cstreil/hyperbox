@@ -13,6 +13,7 @@ use hyperbox_sync::{AccountState, Service as EngineService, SyncPhase};
 use serde_json::{Value, json};
 
 use crate::compose::sender;
+use crate::i18n::{tr, tr_args};
 use crate::service::{Service, SyncWindow};
 
 /// The Accounts for the account dots and Settings, as JSON (see `accountsJson`).
@@ -259,7 +260,7 @@ fn account_state(
         {
             (
                 "blocked",
-                format!("{name} stopped syncing: Bridge has a new certificate."),
+                tr_args("%1 stopped syncing: Bridge has a new certificate.", &[name]),
                 None,
             )
         }
@@ -269,7 +270,10 @@ fn account_state(
         {
             (
                 "blocked",
-                format!("{name} mail is paused. Hyperbox needs your approval or your admin’s."),
+                tr_args(
+                    "%1 mail is paused. Hyperbox needs your approval or your admin’s.",
+                    &[name],
+                ),
                 None,
             )
         }
@@ -280,32 +284,36 @@ fn account_state(
             ..
         })) => (
             "busy",
-            format!("{name} asked Hyperbox to wait."),
+            tr_args("%1 asked Hyperbox to wait.", &[name]),
             Some(*secs),
         ),
         Some(AccountState::Offline(Error::Server { .. })) => {
-            ("busy", format!("{name} is busy."), None)
+            ("busy", tr_args("%1 is busy.", &[name]), None)
         }
         Some(AccountState::Offline(_)) => (
             "offline",
-            "Offline. Changes will sync when you reconnect.".to_owned(),
+            tr("Offline. Changes will sync when you reconnect."),
             None,
         ),
         Some(AccountState::SignInNeeded) => (
             "signIn",
             match account.profile {
-                ProfileId::Microsoft if imap_off => {
-                    format!("{name} stopped syncing. IMAP may be off in Outlook settings.")
-                }
-                ProfileId::Fastmail => {
-                    format!("{name} stopped syncing. Your plan may not allow mail apps.")
-                }
-                _ => format!("Sign in to {name} again."),
+                ProfileId::Microsoft if imap_off => tr_args(
+                    "%1 stopped syncing. IMAP may be off in Outlook settings.",
+                    &[name],
+                ),
+                ProfileId::Fastmail => tr_args(
+                    "%1 stopped syncing. Your plan may not allow mail apps.",
+                    &[name],
+                ),
+                _ => tr_args("Sign in to %1 again.", &[name]),
             },
             None,
         ),
-        Some(AccountState::Failed(_)) => ("failed", format!("{name} could not sync."), None),
-        Some(AccountState::Blocked { reason, .. }) => ("blocked", reason.to_string(), None),
+        Some(AccountState::Failed(_)) => ("failed", tr_args("%1 could not sync.", &[name]), None),
+        Some(AccountState::Blocked { reason, .. }) => {
+            ("blocked", crate::external_texts::blocked(*reason), None)
+        }
     };
     let fix = match (kind, account.profile) {
         ("signIn", ProfileId::Microsoft) if imap_off => "outlookImap",

@@ -290,6 +290,7 @@ pub mod qobject {
     impl cxx_qt::Threading for CalendarWeekModel {}
 }
 
+use crate::i18n::{tr, tr_args};
 use crate::service::{
     calendar::{ConsentError, Refresh, connected},
     service,
@@ -307,8 +308,6 @@ use tokio::sync::oneshot;
 /// How long "Use <Provider>'s" can be undone: the toast's life (owner 2026-11-19).
 const UNDO_TIME: std::time::Duration = std::time::Duration::from_secs(6);
 
-const WRITE_PERMISSION: &str = "Google Calendar needs permission to save your changes.";
-
 fn account_id(key: &str) -> Option<AccountId> {
     key.strip_prefix("a:")?.parse().ok().map(AccountId)
 }
@@ -322,12 +321,12 @@ pub(crate) fn user_text(error: &Error) -> String {
         | Error::Rejected(m)
         | Error::NotFound(m)
         | Error::Invalid(m)
-        | Error::Server { message: m, .. } => m.clone(),
+        | Error::Server { message: m, .. } => crate::external_texts::text(m),
         Error::Storage(_) | Error::Parse(_) => {
-            "Hyperbox could not read or save its calendar data. Try again.".into()
+            tr("Hyperbox could not read or save its calendar data. Try again.")
         }
-        Error::CursorExpired(_) => "Google Calendar must refresh this week again.".into(),
-        Error::SendUnconfirmed | Error::Blocked { .. } => error.to_string(),
+        Error::CursorExpired(_) => tr("Google Calendar must refresh this week again."),
+        Error::SendUnconfirmed | Error::Blocked { .. } => crate::external_texts::error_text(error),
     }
 }
 
@@ -338,27 +337,27 @@ fn refresh_state(result: hyperbox_core::contract::Result<Refresh>) -> (&'static 
         Ok(Refresh::Synced { failed }) if failed.is_empty() => ("synced", String::new(), 0),
         Ok(Refresh::Synced { failed }) => (
             "partial",
-            format!(
-                "Some calendars could not be refreshed: {}. Their saved events are shown.",
-                failed.join(", ")
+            tr_args(
+                "Some calendars could not be refreshed: %1. Their saved events are shown.",
+                &[&failed.join(", ")],
             ),
             0,
         ),
         Ok(Refresh::Superseded) => ("superseded", String::new(), 0),
-        Err(Error::Auth(_)) => (
-            "expired",
-            "Google Calendar needs permission again.".into(),
-            0,
-        ),
+        Err(Error::Auth(_)) => ("expired", tr("Google Calendar needs permission again."), 0),
         Err(Error::Offline(_)) => (
             "offline",
-            "Google Calendar is offline. Your saved events are available.".into(),
+            tr("Google Calendar is offline. Your saved events are available."),
             0,
         ),
         Err(Error::Server {
             message,
             retry_after,
-        }) => ("retrying", message, retry_after.unwrap_or(0)),
+        }) => (
+            "retrying",
+            crate::external_texts::text(&message),
+            retry_after.unwrap_or(0),
+        ),
         Err(error) => ("failed", user_text(&error), 0),
     }
 }
@@ -387,20 +386,20 @@ fn caldav_status(
         Ok(()) => ("connected", String::new()),
         Err(Error::Auth(_)) if typed => (
             "password",
-            "This app password did not open the calendar. Check it and try again.".into(),
+            tr("This app password did not open the calendar. Check it and try again."),
         ),
         Err(Error::Auth(_)) => ("password", String::new()),
         Err(Error::Offline(_)) => (
             "connectFailed",
-            "Hyperbox is offline. Connect to the internet to continue.".into(),
+            tr("Hyperbox is offline. Connect to the internet to continue."),
         ),
         Err(Error::Server { .. }) => (
             "connectFailed",
-            format!("{provider} did not answer. Try again in a moment."),
+            tr_args("%1 did not answer. Try again in a moment.", &[&provider]),
         ),
         Err(Error::Storage(_)) => (
             "connectFailed",
-            "Hyperbox could not save the calendar. Try again.".into(),
+            tr("Hyperbox could not save the calendar. Try again."),
         ),
         Err(_) => ("noCalendar", String::new()),
     }
@@ -631,7 +630,7 @@ impl qobject::CalendarWeekModel {
         let id = request.to_string();
         self.write_event(id.clone(), async move {
             let edit = serde_json::from_str(&draft)
-                .map_err(|_| Error::Invalid("Invalid event details.".into()))?;
+                .map_err(|_| Error::Invalid(tr("Invalid event details.")))?;
             mutations::update(edit, id).await
         });
     }
@@ -752,10 +751,12 @@ impl qobject::CalendarWeekModel {
         service().spawn(async move {
             let error = match work.await {
                 Ok(()) => String::new(),
-                Err(Error::Invalid(m) | Error::Rejected(m) | Error::NotFound(m)) => m,
+                Err(Error::Invalid(m) | Error::Rejected(m) | Error::NotFound(m)) => {
+                    crate::external_texts::text(&m)
+                }
                 Err(e) => {
                     log::error!("a calendar change was not saved: {e}");
-                    "Could not save this change. Try again.".into()
+                    tr("Could not save this change. Try again.")
                 }
             };
             let _ = qt.queue(move |model| {
@@ -879,6 +880,7 @@ impl qobject::CalendarWeekModel {
             }
             CalendarOutcome::Failed { requests, message } => {
                 if let Some(first) = requests.first() {
+                    let message = crate::external_texts::text(&message);
                     self.as_mut().event_action_failed(
                         QString::from(first.as_str()),
                         QString::from(message.as_str()),
@@ -887,6 +889,7 @@ impl qobject::CalendarWeekModel {
             }
             CalendarOutcome::Conflict { requests, message } => {
                 if let Some(first) = requests.first() {
+                    let message = crate::external_texts::text(&message);
                     self.as_mut().event_changed_elsewhere(
                         QString::from(first.as_str()),
                         QString::from(message.as_str()),
@@ -895,6 +898,7 @@ impl qobject::CalendarWeekModel {
             }
             // The change stays queued and shown: nothing to read again.
             CalendarOutcome::Waiting { request, message } => {
+                let message = crate::external_texts::text(&message);
                 self.as_mut().event_action_failed(
                     QString::from(request.as_str()),
                     QString::from(message.as_str()),
@@ -906,10 +910,17 @@ impl qobject::CalendarWeekModel {
                 if self.consent.is_none() && self.requested.contains(&request) {
                     self.as_mut().allow_writes(account, Some(request));
                 } else {
+                    let message = tr_args(
+                        "%1 %2.",
+                        &[
+                            &tr("Google Calendar needs permission to save your changes."),
+                            &crate::external_texts::text(&message),
+                        ],
+                    );
                     self.as_mut().calendar_status(
                         QString::from(format!("a:{}", account.0).as_str()),
                         QString::from("consentFailed"),
-                        QString::from(format!("{WRITE_PERMISSION} {message}.").as_str()),
+                        QString::from(message.as_str()),
                     );
                 }
                 return false;
@@ -975,7 +986,10 @@ impl qobject::CalendarWeekModel {
                         model.as_mut().rust_mut().needs_writes.remove(&id);
                         ("connected", String::new())
                     }
-                    Ok(false) => ("consentFailed", WRITE_PERMISSION.to_owned()),
+                    Ok(false) => (
+                        "consentFailed",
+                        tr("Google Calendar needs permission to save your changes."),
+                    ),
                     Err(e) => {
                         log::warn!("calendar write permission failed: {e}");
                         ("consentFailed", e.text())
@@ -1068,8 +1082,9 @@ impl qobject::CalendarWeekModel {
                 .account(id)
                 .map(|a| hyperbox_providers::of_account(&a).name)
                 .filter(|name| !name.is_empty())
-                .unwrap_or("The server");
-            let (state, text) = caldav_status(result, typed, provider);
+                .map(str::to_owned)
+                .unwrap_or_else(|| tr("The server"));
+            let (state, text) = caldav_status(result, typed, &provider);
             let _ = qt.queue(move |mut model| {
                 model.as_mut().rust_mut().connecting.remove(&id);
                 model.calendar_status(
@@ -1270,7 +1285,7 @@ impl qobject::CalendarWeekModel {
                         log::warn!("calendar week could not be read: {e}");
                         (
                             QString::from("{}"),
-                            QString::from("Could not load this week."),
+                            QString::from(tr("Could not load this week.").as_str()),
                         )
                     }
                 };

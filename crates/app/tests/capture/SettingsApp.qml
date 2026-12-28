@@ -67,25 +67,25 @@ Item {
     function shell() { return find(main.contentItem, i => i.compose !== undefined && i.openGlobalMore !== undefined) }
     function pages() { return find(main.contentItem, i => i.sectionPages !== undefined && i.openAccount !== undefined) }
     function open() {
-        if (page === "home") {
-            main.showSettings(Qt.OtherFocusReason)
-        } else if (page === "switch") {
-            main.openSettingsSection(qsTr("General"))
+        const p = pages()
+        if (!p || page === "home") return
+        if (page === "switch") {
+            p.openSection(p.sections[0])
         } else if (page === "account") {
-            main.openSettingsSection(qsTr("Accounts"))
-            Qt.callLater(() => pages().openAccount(JSON.parse(MailService.accountsJson)[Number(state || 0)].id))
+            p.openSection(qsTranslate("SettingsSections", "Accounts"))
+            Qt.callLater(() => p.openAccount(JSON.parse(MailService.accountsJson)[Number(state || 0)].id))
         } else {
             if (page === "booking" && state !== "") Booking.useDemo(state)
-            if (page === "privacy" && state === "blocked") Qt.callLater(() => pages().privacy.blockRemoteImages = true)
-            if (state === "note") Qt.callLater(() => pages().windowChosen = "90")
+            if (page === "privacy" && state === "blocked") Qt.callLater(() => p.privacy.blockRemoteImages = true)
+            if (state === "note") Qt.callLater(() => p.windowChosen = "90")
             if (state.startsWith("mac")) Qt.callLater(() => test.useMac(state))
-            const sections = ({ general: qsTr("General"), appearance: qsTr("Appearance"), accounts: qsTr("Accounts"),
-                notifications: qsTr("Notifications"), privacy: qsTr("Privacy"), booking: qsTr("Booking"),
-                ai: qsTr("AI"), keyboard: qsTr("Keyboard"), advanced: qsTr("Advanced"), about: qsTr("About") })
-            main.openSettingsSection(page === "importexport" ? qsTr("Import and export") : sections[page] ?? page.charAt(0).toUpperCase() + page.slice(1))
+            const section = ({ general: "General", appearance: "Appearance", keyboard: "Keyboard", accounts: "Accounts",
+                importexport: "Import and export", notifications: "Notifications", privacy: "Privacy", booking: "Booking",
+                ai: "AI", advanced: "Advanced", about: "About" })[page] ?? "General"
+            p.openSection(qsTranslate("SettingsSections", section))
             if (page === "importexport") Qt.callLater(() => test.move())
             if (page === "general" && state === "language") Qt.callLater(() => {
-                pages().appearance.language = "de"
+                p.appearance.language = "de"
                 Scroll.reveal(find(main.contentItem, i => i.objectName === "languageSelect"))
             })
         }
@@ -209,7 +209,8 @@ Item {
         steps: [
             { what: "the window is up", until: () => !!test.main && !!test.main.contentItem && !!test.shell(), then: () => { test.main.width = test.windowWidth; test.main.height = test.windowHeight } },
             { what: "its size", until: () => test.main.width === test.windowWidth && test.main.height === test.windowHeight },
-            { what: "the mail is there", until: () => !!test.shell().mailboxChosen, then: () => { test.open(); test.mark = Date.now() } },
+            { what: "the mail is there", until: () => !!test.shell().mailboxChosen, then: () => { test.main.showSettings(Qt.OtherFocusReason); test.mark = Date.now() } },
+            { what: "the settings page", until: () => !!test.pages(), then: () => { test.open(); test.mark = Date.now() } },
             { what: "settled", until: () => test.since(1200), then: () => {
                 if (test.usage() || test.text() || test.place() || test.faces()) return test.mark = Date.now()
                 if (test.page !== "switch") return test.shoot()

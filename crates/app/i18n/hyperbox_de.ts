@@ -712,7 +712,7 @@
         <name>AccountStyleChoice</name>
         <message>
             <source>A colored dot by the time</source>
-            <translation>Ein farbiger Punkt bei der Uhrzeit</translation>
+            <translation>Farbiger Punkt bei der Uhrzeit</translation>
         </message>
         <message>
             <source>A colored line at the left</source>
@@ -744,11 +744,11 @@
         </message>
         <message>
             <source>The account’s avatar by the time</source>
-            <translation>Der Avatar des Kontos bei der Uhrzeit</translation>
+            <translation>Avatar des Kontos bei der Uhrzeit</translation>
         </message>
         <message>
             <source>The account’s icon by the time</source>
-            <translation>Das Symbol des Kontos bei der Uhrzeit</translation>
+            <translation>Symbol des Kontos bei der Uhrzeit</translation>
         </message>
     </context>
     <context>
@@ -1385,7 +1385,7 @@
         </message>
         <message>
             <source>Hyperbox found no settings for %1. Your provider’s help pages list them.</source>
-            <translation>Hyperbox hat keine Einstellungen für %1 gefunden. Die Hilfeseiten deines Anbieters nennen sie.</translation>
+            <translation>Hyperbox hat keine Einstellungen für %1 gefunden. Die Hilfeseiten deines Anbieters führen sie auf.</translation>
         </message>
         <message>
             <source>Hyperbox keeps your password in the system keyring, but no keyring is running. Start one, for example GNOME Keyring or KeePassXC.</source>
@@ -2118,7 +2118,7 @@
         </message>
         <message>
             <source>Asks you if it has guests</source>
-            <translation>Fragt dich, wenn Gäste dabei sind</translation>
+            <translation>Fragt dich bei Gästen</translation>
         </message>
         <message>
             <source>Calendar</source>
@@ -4826,7 +4826,7 @@
         </message>
         <message>
             <source>a new link for each booking</source>
-            <translation>ein neuer Link für jede Buchung</translation>
+            <translation>neuer Link pro Buchung</translation>
         </message>
     </context>
     <context>
@@ -6192,6 +6192,101 @@
         </message>
     </context>
     <context>
+        <name>CalendarAgenda</name>
+        <message>
+            <source>Agenda</source>
+            <translation>Agenda</translation>
+        </message>
+        <message>
+            <source>Loading events…</source>
+            <translation>Termine werden geladen…</translation>
+        </message>
+    </context>
+    <context>
+        <name>CalendarAgendaDayHeader</name>
+        <message>
+            <source>Today</source>
+            <translation>Heute</translation>
+        </message>
+        <message>
+            <source>Tomorrow</source>
+            <translation>Morgen</translation>
+        </message>
+    </context>
+    <context>
+        <name>CalendarAgendaRow</name>
+        <message>
+            <source>%1 invites you</source>
+            <translation>%1 lädt dich ein</translation>
+        </message>
+        <message>
+            <source>Booking</source>
+            <translation>Buchung</translation>
+        </message>
+        <message>
+            <source>Cancelled</source>
+            <translation>Abgesagt</translation>
+        </message>
+        <message>
+            <source>Day %1 of %2</source>
+            <translation>Tag %1 von %2</translation>
+        </message>
+        <message>
+            <source>Declined</source>
+            <translation>Abgesagt</translation>
+        </message>
+        <message>
+            <source>Not answered</source>
+            <translation>Keine Antwort</translation>
+        </message>
+        <message>
+            <source>Reply</source>
+            <translation>Antworten</translation>
+        </message>
+        <message>
+            <source>Tentative</source>
+            <translation>Vielleicht</translation>
+        </message>
+        <message>
+            <source>Waiting to sync</source>
+            <translation>Wartet auf Abgleich</translation>
+        </message>
+        <message>
+            <source>changed in two places</source>
+            <translation>an zwei Stellen geändert</translation>
+        </message>
+    </context>
+    <context>
+        <name>CalendarAgendaRows</name>
+        <message>
+            <source>Nothing on %1</source>
+            <translation>Nichts am %1</translation>
+        </message>
+        <message>
+            <source>Nothing on %1 and %2</source>
+            <translation>Nichts am %1 und %2</translation>
+        </message>
+        <message>
+            <source>Nothing on %1 to %2</source>
+            <translation>Nichts von %1 bis %2</translation>
+        </message>
+    </context>
+    <context>
+        <name>CalendarAgendaSlot</name>
+        <message>
+            <source>No events</source>
+            <translation>Keine Termine</translation>
+        </message>
+        <message>
+            <source>Nothing earlier is synced.</source>
+            <translation>Frühere Termine werden nicht abgeglichen.</translation>
+        </message>
+        <message>
+            <source>Nothing later is synced.</source>
+            <translation>Spätere Termine werden nicht abgeglichen.</translation>
+        </message>
+    </context>
+    <context>
         <name>CalendarColorMenu</name>
         <message>
             <source>%1’s color</source>
@@ -6268,6 +6363,14 @@
     </context>
     <context>
         <name>CalendarCommands</name>
+        <message>
+            <source>Agenda</source>
+            <translation>Agenda</translation>
+        </message>
+        <message>
+            <source>Agenda view</source>
+            <translation>Agenda-Ansicht</translation>
+        </message>
         <message>
             <source>Back to the calendar</source>
             <translation>Zurück zum Kalender</translation>
@@ -7188,6 +7291,10 @@
     <context>
         <name>CalendarToolbar</name>
         <message>
+            <source>Agenda</source>
+            <translation>Agenda</translation>
+        </message>
+        <message>
             <source>Calendar view</source>
             <translation>Kalenderansicht</translation>
         </message>
@@ -7237,7 +7344,7 @@
         </message>
         <message>
             <source>Search this view</source>
-            <translation>In dieser Ansicht suchen</translation>
+            <translation>Suchen</translation>
         </message>
         <message>
             <source>Show all calendars</source>
@@ -7307,6 +7414,10 @@
             <translation>Nur diesen Termin bearbeiten</translation>
         </message>
         <message>
+            <source>Event list width %1 pixels</source>
+            <translation>Breite der Terminliste: %1 Pixel</translation>
+        </message>
+        <message>
             <source>Hyperbox could not keep your version of “%1”. %2 refused the change.</source>
             <translation>Hyperbox konnte deine Version von „%1“ nicht behalten. %2 hat die Änderung abgelehnt.</translation>
         </message>
@@ -7353,6 +7464,10 @@
         <message>
             <source>Removed “%1”</source>
             <translation>„%1“ entfernt</translation>
+        </message>
+        <message>
+            <source>Resize event list</source>
+            <translation>Breite der Terminliste ändern</translation>
         </message>
         <message>
             <source>Resize sidebar</source>
@@ -8125,6 +8240,181 @@
         <name>EventDetailsCard</name>
         <message>
             <source>%1 (you)</source>
+            <translation type="vanished">%1 (du)</translation>
+        </message>
+        <message>
+            <source>%1 guests</source>
+            <translation type="vanished">%1 Gäste</translation>
+        </message>
+        <message>
+            <source>%1 refused your version. Use theirs, or edit the event to make a new version.</source>
+            <translation type="vanished">%1 hat deine Version abgelehnt. Übernimm deren Version, oder bearbeite den Termin und erstelle eine neue Version.</translation>
+        </message>
+        <message>
+            <source>%1 · All day</source>
+            <translation type="vanished">%1 · ganztägig</translation>
+        </message>
+        <message>
+            <source>1 guest</source>
+            <translation type="vanished">1 Gast</translation>
+        </message>
+        <message>
+            <source>Accepted</source>
+            <translation type="vanished">Zugesagt</translation>
+        </message>
+        <message>
+            <source>Awaiting response</source>
+            <translation type="vanished">Keine Antwort</translation>
+        </message>
+        <message>
+            <source>Cancel</source>
+            <translation type="vanished">Abbrechen</translation>
+        </message>
+        <message>
+            <source>Cancelled</source>
+            <translation type="vanished">Abgesagt</translation>
+        </message>
+        <message>
+            <source>Close event details</source>
+            <translation>Termindetails schließen</translation>
+        </message>
+        <message>
+            <source>Collapsed</source>
+            <translation type="vanished">Eingeklappt</translation>
+        </message>
+        <message>
+            <source>Copy link</source>
+            <translation type="vanished">Link kopieren</translation>
+        </message>
+        <message>
+            <source>Could not open the meeting.</source>
+            <translation type="vanished">Hyperbox konnte das Meeting nicht öffnen.</translation>
+        </message>
+        <message>
+            <source>Creating Google Meet link…</source>
+            <translation type="vanished">Google-Meet-Link wird erstellt…</translation>
+        </message>
+        <message>
+            <source>Declined</source>
+            <translation type="vanished">Abgesagt</translation>
+        </message>
+        <message>
+            <source>Delete event</source>
+            <translation>Termin löschen</translation>
+        </message>
+        <message>
+            <source>Edit event</source>
+            <translation>Termin bearbeiten</translation>
+        </message>
+        <message>
+            <source>Edit this occurrence</source>
+            <translation>Nur diesen Termin bearbeiten</translation>
+        </message>
+        <message>
+            <source>Expanded</source>
+            <translation type="vanished">Ausgeklappt</translation>
+        </message>
+        <message>
+            <source>Google could not create the Meet link.</source>
+            <translation type="vanished">Google konnte den Meet-Link nicht erstellen.</translation>
+        </message>
+        <message>
+            <source>Invitation details</source>
+            <translation type="vanished">Einladungsdetails</translation>
+        </message>
+        <message>
+            <source>Join %1</source>
+            <translation type="vanished">%1 beitreten</translation>
+        </message>
+        <message>
+            <source>Join meeting</source>
+            <translation type="vanished">Meeting beitreten</translation>
+        </message>
+        <message>
+            <source>Keep mine</source>
+            <translation type="vanished">Meine Version behalten</translation>
+        </message>
+        <message>
+            <source>Keeping your version…</source>
+            <translation type="vanished">Deine Version wird behalten…</translation>
+        </message>
+        <message>
+            <source>Maybe</source>
+            <translation type="vanished">Vielleicht</translation>
+        </message>
+        <message>
+            <source>Meeting link copied.</source>
+            <translation type="vanished">Meeting-Link kopiert.</translation>
+        </message>
+        <message>
+            <source>Mine</source>
+            <translation type="vanished">Meine Version</translation>
+        </message>
+        <message>
+            <source>No</source>
+            <translation type="vanished">Nein</translation>
+        </message>
+        <message>
+            <source>Organizer</source>
+            <translation type="vanished">Organisator</translation>
+        </message>
+        <message>
+            <source>Remove from my calendar</source>
+            <translation>Aus meinem Kalender entfernen</translation>
+        </message>
+        <message>
+            <source>Respond %1</source>
+            <translation type="vanished">Mit %1 antworten</translation>
+        </message>
+        <message>
+            <source>Send</source>
+            <translation type="vanished">Senden</translation>
+        </message>
+        <message>
+            <source>Send to %1 guests?</source>
+            <translation type="vanished">An %1 Gäste senden?</translation>
+        </message>
+        <message>
+            <source>Send to 1 guest?</source>
+            <translation type="vanished">An 1 Gast senden?</translation>
+        </message>
+        <message>
+            <source>Tentative</source>
+            <translation type="vanished">Vielleicht</translation>
+        </message>
+        <message>
+            <source>Theirs</source>
+            <translation type="vanished">Deren Version</translation>
+        </message>
+        <message>
+            <source>Today</source>
+            <translation type="vanished">Heute</translation>
+        </message>
+        <message>
+            <source>Use %1’s</source>
+            <translation type="vanished">Version von %1 übernehmen</translation>
+        </message>
+        <message>
+            <source>Using their version…</source>
+            <translation type="vanished">Version wird übernommen…</translation>
+        </message>
+        <message>
+            <source>What is different</source>
+            <translation type="vanished">Was anders ist</translation>
+        </message>
+        <message>
+            <source>Yes</source>
+            <translation type="vanished">Ja</translation>
+        </message>
+        <message>
+            <source>Your response</source>
+            <translation type="vanished">Deine Antwort</translation>
+        </message>
+    </context>
+    <context>
+        <name>EventDetailsContent</name>
+        <message>
+            <source>%1 (you)</source>
             <translation>%1 (du)</translation>
         </message>
         <message>
@@ -8138,6 +8428,10 @@
         <message>
             <source>%1 · All day</source>
             <translation>%1 · ganztägig</translation>
+        </message>
+        <message>
+            <source>%1, %2 to %3</source>
+            <translation>%1, %2 bis %3</translation>
         </message>
         <message>
             <source>1 guest</source>
@@ -8160,10 +8454,6 @@
             <translation>Abgesagt</translation>
         </message>
         <message>
-            <source>Close event details</source>
-            <translation>Termindetails schließen</translation>
-        </message>
-        <message>
             <source>Collapsed</source>
             <translation>Eingeklappt</translation>
         </message>
@@ -8182,18 +8472,6 @@
         <message>
             <source>Declined</source>
             <translation>Abgesagt</translation>
-        </message>
-        <message>
-            <source>Delete event</source>
-            <translation>Termin löschen</translation>
-        </message>
-        <message>
-            <source>Edit event</source>
-            <translation>Termin bearbeiten</translation>
-        </message>
-        <message>
-            <source>Edit this occurrence</source>
-            <translation>Nur diesen Termin bearbeiten</translation>
         </message>
         <message>
             <source>Expanded</source>
@@ -8240,12 +8518,12 @@
             <translation>Nein</translation>
         </message>
         <message>
-            <source>Organizer</source>
-            <translation>Organisator</translation>
+            <source>No answer yet</source>
+            <translation>Noch keine Antwort</translation>
         </message>
         <message>
-            <source>Remove from my calendar</source>
-            <translation>Aus meinem Kalender entfernen</translation>
+            <source>Organizer</source>
+            <translation>Organisator</translation>
         </message>
         <message>
             <source>Respond %1</source>
@@ -8286,6 +8564,61 @@
         <message>
             <source>What is different</source>
             <translation>Was anders ist</translation>
+        </message>
+        <message>
+            <source>Yes</source>
+            <translation>Ja</translation>
+        </message>
+        <message>
+            <source>Your response</source>
+            <translation>Deine Antwort</translation>
+        </message>
+    </context>
+    <context>
+        <name>EventDetailsPane</name>
+        <message>
+            <source>Delete event</source>
+            <translation>Termin löschen</translation>
+        </message>
+        <message>
+            <source>Edit event</source>
+            <translation>Termin bearbeiten</translation>
+        </message>
+        <message>
+            <source>Edit this occurrence</source>
+            <translation>Nur diesen Termin bearbeiten</translation>
+        </message>
+        <message>
+            <source>Event actions</source>
+            <translation>Termin-Aktionen</translation>
+        </message>
+        <message>
+            <source>Going?</source>
+            <translation>Nimmst du teil?</translation>
+        </message>
+        <message>
+            <source>Maybe</source>
+            <translation>Vielleicht</translation>
+        </message>
+        <message>
+            <source>More actions</source>
+            <translation>Weitere Aktionen</translation>
+        </message>
+        <message>
+            <source>No</source>
+            <translation>Nein</translation>
+        </message>
+        <message>
+            <source>Remove from my calendar</source>
+            <translation>Aus meinem Kalender entfernen</translation>
+        </message>
+        <message>
+            <source>Respond %1</source>
+            <translation>Mit %1 antworten</translation>
+        </message>
+        <message>
+            <source>Select an event to see its details</source>
+            <translation>Wähle einen Termin aus, um seine Details zu sehen</translation>
         </message>
         <message>
             <source>Yes</source>
@@ -9873,6 +10206,10 @@
         <message>
             <source>Actual size</source>
             <translation>Originalgröße</translation>
+        </message>
+        <message>
+            <source>Agenda</source>
+            <translation>Agenda</translation>
         </message>
         <message>
             <source>Also in the previewer.</source>
@@ -13244,6 +13581,1930 @@
         </message>
     </context>
     <context>
+        <name>Rust</name>
+        <message>
+            <source>"%1" is not a date. Use a date like %2.</source>
+            <translation>„%1“ ist kein Datum. Gib ein Datum wie %2 ein.</translation>
+        </message>
+        <message>
+            <source>"%1" is not known. Use %2.</source>
+            <translation>„%1“ ist unbekannt. Verwende %2.</translation>
+        </message>
+        <message>
+            <source>%1 %2.</source>
+            <translation>%1 %2.</translation>
+        </message>
+        <message>
+            <source>%1 Your version is kept.</source>
+            <translation>%1 Deine Version bleibt.</translation>
+        </message>
+        <message>
+            <source>%1 added</source>
+            <translation>%1 hinzugefügt</translation>
+        </message>
+        <message>
+            <source>%1 and %2</source>
+            <translation>%1 und %2</translation>
+        </message>
+        <message>
+            <source>%1 answered (%2 characters).</source>
+            <translation>%1 hat geantwortet (%2 Zeichen).</translation>
+        </message>
+        <message>
+            <source>%1 asked Hyperbox to wait.</source>
+            <translation>%1 hat Hyperbox warten lassen.</translation>
+        </message>
+        <message>
+            <source>%1 asks to book %2</source>
+            <translation>%1 möchte %2 buchen</translation>
+        </message>
+        <message>
+            <source>%1 booked %2</source>
+            <translation>%1 hat %2 gebucht</translation>
+        </message>
+        <message>
+            <source>%1 canceled %2</source>
+            <translation>%1 hat %2 abgesagt</translation>
+        </message>
+        <message>
+            <source>%1 cancelled</source>
+            <translation>%1 abgesagt</translation>
+        </message>
+        <message>
+            <source>%1 cancelled %2.</source>
+            <translation>%1 hat %2 abgesagt.</translation>
+        </message>
+        <message>
+            <source>%1 cancelled %2. The other dates stay.</source>
+            <translation>%1 hat %2 abgesagt. Die anderen Termine bleiben.</translation>
+        </message>
+        <message>
+            <source>%1 changed the %2:
+%3%4.</source>
+            <translation>%1 hat %2 geändert:
+%3%4.</translation>
+        </message>
+        <message>
+            <source>%1 changed the place to %2.</source>
+            <translation>%1 hat den Ort auf %2 geändert.</translation>
+        </message>
+        <message>
+            <source>%1 changed the place to %2.
+It was %3.</source>
+            <translation>%1 hat den Ort auf %2 geändert.
+Vorher war es %3.</translation>
+        </message>
+        <message>
+            <source>%1 changed the video link.</source>
+            <translation>%1 hat den Videolink geändert.</translation>
+        </message>
+        <message>
+            <source>%1 could not sync.</source>
+            <translation>%1 konnte nicht abgleichen.</translation>
+        </message>
+        <message>
+            <source>%1 did not answer. Try again in a moment.</source>
+            <translation>%1 hat nicht geantwortet. Versuche es gleich noch einmal.</translation>
+        </message>
+        <message>
+            <source>%1 did not give Hyperbox access to your mail. Try again, and allow access to your mail and your email address.</source>
+            <translation>%1 hat Hyperbox keinen Zugriff auf deine Mail gegeben. Versuche es erneut und erlaube den Zugriff auf deine Mail und deine E-Mail-Adresse.</translation>
+        </message>
+        <message>
+            <source>%1 does not accept the Hyperbox %1 client. Check %2 in the client file, then try again.</source>
+            <translation>%1 akzeptiert den Hyperbox-%1-Client nicht. Prüfe %2 in der Client-Datei und versuche es dann erneut.</translation>
+        </message>
+        <message>
+            <source>%1 ended: %2.</source>
+            <translation>%1 beendet: %2.</translation>
+        </message>
+        <message>
+            <source>%1 gave no %2 Hyperbox can use. Try again.</source>
+            <translation>%1 hat keine %2 geliefert, die Hyperbox verwenden kann. Versuche es erneut.</translation>
+        </message>
+        <message>
+            <source>%1 has a newer version</source>
+            <translation>Von %1 gibt es eine neuere Version</translation>
+        </message>
+        <message>
+            <source>%1 has a newer version of the series</source>
+            <translation>Von %1 gibt es eine neuere Version der Serie</translation>
+        </message>
+        <message>
+            <source>%1 has hooks or plugins turned on. Hyperbox does not run them. Disable plugins with `agy plugin disable` and remove hooks from `hooks.json`, then try again.</source>
+            <translation>%1 hat Hooks oder Plugins eingeschaltet. Hyperbox führt sie nicht aus. Deaktiviere Plugins mit `agy plugin disable` und entferne Hooks aus `hooks.json`, dann versuche es erneut.</translation>
+        </message>
+        <message>
+            <source>%1 has hooks or plugins turned on. Hyperbox does not run them. Turn them off, then try again.</source>
+            <translation>%1 hat Hooks oder Plugins eingeschaltet. Hyperbox führt sie nicht aus. Schalte sie aus und versuche es dann erneut.</translation>
+        </message>
+        <message>
+            <source>%1 invited you · %2</source>
+            <translation>%1 lädt dich ein · %2</translation>
+        </message>
+        <message>
+            <source>%1 is busy.</source>
+            <translation>%1 ist ausgelastet.</translation>
+        </message>
+        <message>
+            <source>%1 is not signed in. Sign in to it in a terminal, then try again.</source>
+            <translation>%1 ist nicht angemeldet. Melde dich in einem Terminal an und versuche es dann erneut.</translation>
+        </message>
+        <message>
+            <source>%1 is signed in again</source>
+            <translation>%1 ist wieder angemeldet</translation>
+        </message>
+        <message>
+            <source>%1 is syncing again</source>
+            <translation>%1 wird wieder abgeglichen</translation>
+        </message>
+        <message>
+            <source>%1 is too large to zip. Zip it yourself or share a link to it</source>
+            <translation>%1 ist zu groß zum Zippen. Zippe es selbst oder teile einen Link dazu</translation>
+        </message>
+        <message>
+            <source>%1 is too old for Hyperbox. Update it, then try again.</source>
+            <translation>%1 ist zu alt für Hyperbox. Aktualisiere es und versuche es dann erneut.</translation>
+        </message>
+        <message>
+            <source>%1 mail is paused. Hyperbox needs your approval or your admin’s.</source>
+            <translation>Die Mail von %1 ist pausiert. Hyperbox braucht deine Freigabe oder die deiner Administration.</translation>
+        </message>
+        <message>
+            <source>%1 moved %2</source>
+            <translation>%1 hat %2 verschoben</translation>
+        </message>
+        <message>
+            <source>%1 moved it to %2.
+%3</source>
+            <translation>%1 hat den Termin auf %2 verschoben.
+%3</translation>
+        </message>
+        <message>
+            <source>%1 or %2</source>
+            <translation>%1 oder %2</translation>
+        </message>
+        <message>
+            <source>%1 people are outside %2.</source>
+            <translation>%1 Personen sind außerhalb von %2.</translation>
+        </message>
+        <message>
+            <source>%1 reached its usage limit. Try again later.</source>
+            <translation>%1 hat sein Nutzungslimit erreicht. Versuche es später erneut.</translation>
+        </message>
+        <message>
+            <source>%1 removed the place.</source>
+            <translation>%1 hat den Ort entfernt.</translation>
+        </message>
+        <message>
+            <source>%1 sign-in is not set up. Put the Hyperbox %1 client in %2, then try again.</source>
+            <translation>%1-Anmeldung ist nicht eingerichtet. Lege den Hyperbox-%1-Client in %2 ab und versuche es dann erneut.</translation>
+        </message>
+        <message>
+            <source>%1 started.</source>
+            <translation>%1 gestartet.</translation>
+        </message>
+        <message>
+            <source>%1 stopped syncing</source>
+            <translation>Abgleich mit %1 beendet</translation>
+        </message>
+        <message>
+            <source>%1 stopped syncing. IMAP may be off in Outlook settings.</source>
+            <translation>Abgleich mit %1 beendet. IMAP ist in den Outlook-Einstellungen möglicherweise ausgeschaltet.</translation>
+        </message>
+        <message>
+            <source>%1 stopped syncing. Your plan may not allow mail apps.</source>
+            <translation>Abgleich mit %1 beendet. Dein Tarif erlaubt möglicherweise keine Mail-Apps.</translation>
+        </message>
+        <message>
+            <source>%1 stopped syncing: Bridge has a new certificate.</source>
+            <translation>Abgleich mit %1 beendet: Bridge hat ein neues Zertifikat.</translation>
+        </message>
+        <message>
+            <source>%1 stopped with an error. Try again.</source>
+            <translation>%1 wurde mit einem Fehler beendet. Versuche es erneut.</translation>
+        </message>
+        <message>
+            <source>%1 took too long to answer. Try again.</source>
+            <translation>%1 hat zu lange für eine Antwort gebraucht. Versuche es erneut.</translation>
+        </message>
+        <message numerus="yes">
+            <source>%n calendar updates</source>
+            <translation>
+                <numerusform>%n Kalender-Update</numerusform>
+                <numerusform>%n Kalender-Updates</numerusform>
+            </translation>
+        </message>
+        <message numerus="yes">
+            <source>%n cancelled</source>
+            <translation>
+                <numerusform>%n Absage</numerusform>
+                <numerusform>%n Absagen</numerusform>
+            </translation>
+        </message>
+        <message numerus="yes">
+            <source>%n changed</source>
+            <translation>
+                <numerusform>%n Änderung</numerusform>
+                <numerusform>%n Änderungen</numerusform>
+            </translation>
+        </message>
+        <message numerus="yes">
+            <source>%n events started</source>
+            <translation>
+                <numerusform>%n Termin gestartet</numerusform>
+                <numerusform>%n Termine gestartet</numerusform>
+            </translation>
+        </message>
+        <message numerus="yes">
+            <source>%n guests</source>
+            <translation>
+                <numerusform>%n Gast</numerusform>
+                <numerusform>%n Gäste</numerusform>
+            </translation>
+        </message>
+        <message numerus="yes">
+            <source>%n invitations</source>
+            <translation>
+                <numerusform>%n Einladung</numerusform>
+                <numerusform>%n Einladungen</numerusform>
+            </translation>
+        </message>
+        <message numerus="yes">
+            <source>%n new messages</source>
+            <translation>
+                <numerusform>%n neue Nachricht</numerusform>
+                <numerusform>%n neue Nachrichten</numerusform>
+            </translation>
+        </message>
+        <message numerus="yes">
+            <source>%n new messages from people</source>
+            <translation>
+                <numerusform>%n neue Nachricht von einer Person</numerusform>
+                <numerusform>%n neue Nachrichten von Personen</numerusform>
+            </translation>
+        </message>
+        <message numerus="yes">
+            <source>(%n other new messages)</source>
+            <translation>
+                <numerusform>(%n weitere neue Nachricht)</numerusform>
+                <numerusform>(%n weitere neue Nachrichten)</numerusform>
+            </translation>
+        </message>
+        <message>
+            <source>(1 other new message)</source>
+            <translation>(1 weitere neue Nachricht)</translation>
+        </message>
+        <message>
+            <source>1 guest</source>
+            <translation>1 Gast</translation>
+        </message>
+        <message>
+            <source>1 invitation</source>
+            <translation>1 Einladung</translation>
+        </message>
+        <message>
+            <source>1 new message</source>
+            <translation>1 neue Nachricht</translation>
+        </message>
+        <message>
+            <source>1 new message from a person</source>
+            <translation>1 neue Nachricht von einer Person</translation>
+        </message>
+        <message>
+            <source>1 person is outside %1.</source>
+            <translation>1 Person ist außerhalb von %1.</translation>
+        </message>
+        <message>
+            <source>A Hyperbox theme</source>
+            <translation>Ein Hyperbox-Theme</translation>
+        </message>
+        <message>
+            <source>A KDE color scheme</source>
+            <translation>Ein KDE-Farbschema</translation>
+        </message>
+        <message>
+            <source>A base16 scheme</source>
+            <translation>Ein base16-Schema</translation>
+        </message>
+        <message>
+            <source>A base24 scheme</source>
+            <translation>Ein base24-Schema</translation>
+        </message>
+        <message>
+            <source>A calendar repeated a page</source>
+            <translation>Ein Kalender hat eine Seite wiederholt</translation>
+        </message>
+        <message>
+            <source>A folder page contained a change outside its window.</source>
+            <translation>Eine Ordnerseite enthielt eine Änderung außerhalb ihres Bereichs.</translation>
+        </message>
+        <message>
+            <source>A named time zone is needed for repeating events.</source>
+            <translation>Für wiederkehrende Termine braucht es eine benannte Zeitzone.</translation>
+        </message>
+        <message>
+            <source>A placeholder is still in the text: %1</source>
+            <translation>Im Text steht noch ein Platzhalter: %1</translation>
+        </message>
+        <message>
+            <source>A qt6ct color scheme</source>
+            <translation>Ein qt6ct-Farbschema</translation>
+        </message>
+        <message>
+            <source>A selected attachment is missing from the draft.</source>
+            <translation>Ein ausgewählter Anhang fehlt im Entwurf.</translation>
+        </message>
+        <message>
+            <source>A stored event of this series is damaged.</source>
+            <translation>Ein gespeicherter Termin dieser Serie ist beschädigt.</translation>
+        </message>
+        <message>
+            <source>Account order contains a duplicate account.</source>
+            <translation>Die Kontoreihenfolge enthält ein Konto doppelt.</translation>
+        </message>
+        <message>
+            <source>Account order is not valid.</source>
+            <translation>Die Kontoreihenfolge ist ungültig.</translation>
+        </message>
+        <message>
+            <source>Account order must include every account.</source>
+            <translation>Die Kontoreihenfolge muss alle Konten enthalten.</translation>
+        </message>
+        <message>
+            <source>Add a recipient to send.</source>
+            <translation>Füge einen Empfänger hinzu, um zu senden.</translation>
+        </message>
+        <message>
+            <source>Adds %1</source>
+            <translation>Fügt %1 hinzu</translation>
+        </message>
+        <message>
+            <source>All events in the series. You see your version until you choose.</source>
+            <translation>Alle Termine der Serie. Bis du dich entscheidest, siehst du deine Version.</translation>
+        </message>
+        <message>
+            <source>An IMAP message must stay in a folder. Choose a folder to move it to.</source>
+            <translation>Eine IMAP-Nachricht muss in einem Ordner bleiben. Wähle einen Ordner zum Verschieben.</translation>
+        </message>
+        <message>
+            <source>An event type uses this schedule.</source>
+            <translation>Eine Terminart verwendet diesen Zeitplan.</translation>
+        </message>
+        <message>
+            <source>An expanded message is no longer available.</source>
+            <translation>Eine erweiterte Nachricht ist nicht mehr verfügbar.</translation>
+        </message>
+        <message>
+            <source>Answer this invitation in the provider's own calendar app.</source>
+            <translation>Beantworte diese Einladung in der Kalender-App des Anbieters.</translation>
+        </message>
+        <message>
+            <source>Archive</source>
+            <translation>Archiv</translation>
+        </message>
+        <message>
+            <source>Booking cannot reach the service. Your links still work.</source>
+            <translation>Buchung kann den Dienst nicht erreichen. Deine Links funktionieren weiter.</translation>
+        </message>
+        <message>
+            <source>Booking cannot reach your calendar</source>
+            <translation>Buchung kann deinen Kalender nicht erreichen</translation>
+        </message>
+        <message>
+            <source>Booking cannot use the calendar of %1 yet.</source>
+            <translation>Buchung kann den Kalender von %1 noch nicht verwenden.</translation>
+        </message>
+        <message>
+            <source>Booking is already on.</source>
+            <translation>Buchung ist bereits eingeschaltet.</translation>
+        </message>
+        <message>
+            <source>Booking needs the system keyring.</source>
+            <translation>Buchung braucht den Schlüsselbund des Systems.</translation>
+        </message>
+        <message>
+            <source>Booking needs you to sign in again.</source>
+            <translation>Für Buchung musst du dich erneut anmelden.</translation>
+        </message>
+        <message>
+            <source>Booking was not turned on.</source>
+            <translation>Buchung wurde nicht eingeschaltet.</translation>
+        </message>
+        <message>
+            <source>By %1</source>
+            <translation>Von %1</translation>
+        </message>
+        <message>
+            <source>Calendar access was declined.</source>
+            <translation>Der Kalenderzugriff wurde abgelehnt.</translation>
+        </message>
+        <message>
+            <source>Calendar connection unavailable.</source>
+            <translation>Kalenderverbindung nicht verfügbar.</translation>
+        </message>
+        <message>
+            <source>Calendar connections are unavailable in this mode.</source>
+            <translation>Kalenderverbindungen sind in diesem Modus nicht verfügbar.</translation>
+        </message>
+        <message>
+            <source>Calendar sync is offline.</source>
+            <translation>Der Kalenderabgleich ist offline.</translation>
+        </message>
+        <message>
+            <source>Cancelled</source>
+            <translation>Abgesagt</translation>
+        </message>
+        <message>
+            <source>Change the following occurrences of this series in the provider's own calendar app.</source>
+            <translation>Ändere die folgenden Termine dieser Serie in der Kalender-App des Anbieters.</translation>
+        </message>
+        <message>
+            <source>Change the whole series in the provider's own calendar app.</source>
+            <translation>Ändere die ganze Serie in der Kalender-App des Anbieters.</translation>
+        </message>
+        <message>
+            <source>Changed</source>
+            <translation>Geändert</translation>
+        </message>
+        <message>
+            <source>Choose a calendar that you can edit.</source>
+            <translation>Wähle einen Kalender, den du bearbeiten kannst.</translation>
+        </message>
+        <message>
+            <source>Choose a folder in this account.</source>
+            <translation>Wähle einen Ordner in diesem Konto.</translation>
+        </message>
+        <message>
+            <source>Choose a local file.</source>
+            <translation>Wähle eine lokale Datei.</translation>
+        </message>
+        <message>
+            <source>Choose a regular file.</source>
+            <translation>Wähle eine normale Datei.</translation>
+        </message>
+        <message>
+            <source>Choose a valid event scope.</source>
+            <translation>Wähle einen gültigen Geltungsbereich.</translation>
+        </message>
+        <message>
+            <source>Choose an account for the draft.</source>
+            <translation>Wähle ein Konto für den Entwurf.</translation>
+        </message>
+        <message>
+            <source>Choose an account to send from.</source>
+            <translation>Wähle ein Konto zum Senden.</translation>
+        </message>
+        <message>
+            <source>Choose an answer.</source>
+            <translation>Wähle eine Antwort.</translation>
+        </message>
+        <message>
+            <source>Choose an end after the start.</source>
+            <translation>Wähle ein Ende nach dem Start.</translation>
+        </message>
+        <message>
+            <source>Choose an image smaller than 10 MB.</source>
+            <translation>Wähle ein Bild kleiner als 10 MB.</translation>
+        </message>
+        <message>
+            <source>Choose where to save the file.</source>
+            <translation>Wähle, wo die Datei gespeichert werden soll.</translation>
+        </message>
+        <message>
+            <source>Connect Google Calendar before saving events.</source>
+            <translation>Verbinde zuerst Google Calendar, bevor du Termine speicherst.</translation>
+        </message>
+        <message>
+            <source>Connect this account and try again.</source>
+            <translation>Verbinde dieses Konto und versuche es erneut.</translation>
+        </message>
+        <message>
+            <source>Connect this calendar first.</source>
+            <translation>Verbinde zuerst diesen Kalender.</translation>
+        </message>
+        <message>
+            <source>Connect to the internet to forward this message as an attachment.</source>
+            <translation>Verbinde dich mit dem Internet, um diese Nachricht als Anhang weiterzuleiten.</translation>
+        </message>
+        <message>
+            <source>Could not apply a change: %1</source>
+            <translation>Änderung konnte nicht angewendet werden: %1</translation>
+        </message>
+        <message>
+            <source>Could not load this week.</source>
+            <translation>Diese Woche konnte nicht geladen werden.</translation>
+        </message>
+        <message>
+            <source>Could not open the attachment.</source>
+            <translation>Der Anhang konnte nicht geöffnet werden.</translation>
+        </message>
+        <message>
+            <source>Could not read the access.</source>
+            <translation>Die Zugriffsdaten konnten nicht gelesen werden.</translation>
+        </message>
+        <message>
+            <source>Could not read the attachment.</source>
+            <translation>Der Anhang konnte nicht gelesen werden.</translation>
+        </message>
+        <message>
+            <source>Could not read the draft.</source>
+            <translation>Der Entwurf konnte nicht gelesen werden.</translation>
+        </message>
+        <message>
+            <source>Could not read the files.</source>
+            <translation>Die Dateien konnten nicht gelesen werden.</translation>
+        </message>
+        <message>
+            <source>Could not read the message.</source>
+            <translation>Die Nachricht konnte nicht gelesen werden.</translation>
+        </message>
+        <message>
+            <source>Could not read the signature.</source>
+            <translation>Die Signatur konnte nicht gelesen werden.</translation>
+        </message>
+        <message>
+            <source>Could not save %1.</source>
+            <translation>%1 konnte nicht gespeichert werden.</translation>
+        </message>
+        <message>
+            <source>Could not save %1: the disk is full.</source>
+            <translation>%1 konnte nicht gespeichert werden: Der Datenträger ist voll.</translation>
+        </message>
+        <message>
+            <source>Could not save %1: the folder is read-only.</source>
+            <translation>%1 konnte nicht gespeichert werden: Der Ordner ist schreibgeschützt.</translation>
+        </message>
+        <message>
+            <source>Could not save this change. Try again.</source>
+            <translation>Diese Änderung konnte nicht gespeichert werden. Versuche es erneut.</translation>
+        </message>
+        <message>
+            <source>Deleted</source>
+            <translation>Gelöscht</translation>
+        </message>
+        <message>
+            <source>Deleted in %1</source>
+            <translation>In %1 gelöscht</translation>
+        </message>
+        <message>
+            <source>Delivery was not confirmed. Check Sent before you retry.</source>
+            <translation>Die Zustellung wurde nicht bestätigt. Prüfe „Gesendet“, bevor du es erneut versuchst.</translation>
+        </message>
+        <message>
+            <source>Desktop notifications work.</source>
+            <translation>Desktop-Benachrichtigungen funktionieren.</translation>
+        </message>
+        <message>
+            <source>Draft not saved: %1</source>
+            <translation>Entwurf nicht gespeichert: %1</translation>
+        </message>
+        <message>
+            <source>Draft not saved: the disk is full.</source>
+            <translation>Entwurf nicht gespeichert: Der Datenträger ist voll.</translation>
+        </message>
+        <message>
+            <source>Draft sync is unavailable for this account.</source>
+            <translation>Der Abgleich der Entwürfe ist für dieses Konto nicht verfügbar.</translation>
+        </message>
+        <message>
+            <source>Drafts</source>
+            <translation>Entwürfe</translation>
+        </message>
+        <message>
+            <source>Enter a link name.</source>
+            <translation>Gib einen Namen für den Link ein.</translation>
+        </message>
+        <message>
+            <source>Enter a name.</source>
+            <translation>Gib einen Namen ein.</translation>
+        </message>
+        <message>
+            <source>Enter a title for the event.</source>
+            <translation>Gib einen Titel für den Termin ein.</translation>
+        </message>
+        <message>
+            <source>Enter a valid email address for each guest.</source>
+            <translation>Gib für jeden Gast eine gültige E-Mail-Adresse ein.</translation>
+        </message>
+        <message>
+            <source>Enter an event title.</source>
+            <translation>Gib einen Termintitel ein.</translation>
+        </message>
+        <message>
+            <source>Enter valid guest addresses.</source>
+            <translation>Gib gültige E-Mail-Adressen der Gäste ein.</translation>
+        </message>
+        <message>
+            <source>Event</source>
+            <translation>Termin</translation>
+        </message>
+        <message>
+            <source>Fastmail does not accept this device's Hyperbox client. Try again.</source>
+            <translation>Fastmail akzeptiert den Hyperbox-Client auf diesem Gerät nicht. Versuche es erneut.</translation>
+        </message>
+        <message>
+            <source>Folder paging is unavailable.</source>
+            <translation>Das Blättern in Ordnern ist nicht verfügbar.</translation>
+        </message>
+        <message>
+            <source>Forums</source>
+            <translation>Foren</translation>
+        </message>
+        <message>
+            <source>GTK 4 colors</source>
+            <translation>GTK-4-Farben</translation>
+        </message>
+        <message>
+            <source>Gmail asks to sign in again</source>
+            <translation>Gmail verlangt eine erneute Anmeldung</translation>
+        </message>
+        <message>
+            <source>Gmail cannot search for is:automated.</source>
+            <translation>Gmail kann nicht nach is:automated suchen.</translation>
+        </message>
+        <message>
+            <source>Gmail cannot search for this literal.</source>
+            <translation>Gmail kann nicht nach diesem genauen Begriff suchen.</translation>
+        </message>
+        <message>
+            <source>Gmail · %1: Google refused this calendar sign-in.</source>
+            <translation>Gmail · %1: Google hat diese Kalenderanmeldung abgelehnt.</translation>
+        </message>
+        <message>
+            <source>Google Calendar is offline. Your saved events are available.</source>
+            <translation>Google Calendar ist offline. Deine gespeicherten Termine sind verfügbar.</translation>
+        </message>
+        <message>
+            <source>Google Calendar must refresh this week again.</source>
+            <translation>Google Calendar muss diese Woche erneut aktualisiert werden.</translation>
+        </message>
+        <message>
+            <source>Google Calendar needs permission again.</source>
+            <translation>Google Calendar braucht erneut Zugriff.</translation>
+        </message>
+        <message>
+            <source>Google Calendar needs permission to save your changes.</source>
+            <translation>Google Calendar braucht Zugriff, um deine Änderungen zu speichern.</translation>
+        </message>
+        <message>
+            <source>Google asks every 7 days while Hyperbox is in testing.</source>
+            <translation>Google fragt alle 7 Tage, solange Hyperbox im Testbetrieb ist.</translation>
+        </message>
+        <message>
+            <source>Google did not give Hyperbox access to Gmail. Sign in again, and allow access to Gmail and your email address.</source>
+            <translation>Google hat Hyperbox keinen Zugriff auf Gmail gegeben. Melde dich erneut an und erlaube den Zugriff auf Gmail und deine E-Mail-Adresse.</translation>
+        </message>
+        <message>
+            <source>Google did not give Hyperbox access to mail. Sign in again, and check “Select all”.</source>
+            <translation>Google hat Hyperbox keinen Zugriff auf Mail gegeben. Melde dich erneut an und setze das Häkchen bei „Alle auswählen“.</translation>
+        </message>
+        <message>
+            <source>Google did not give Hyperbox permission to add events.</source>
+            <translation>Google hat Hyperbox nicht erlaubt, Termine hinzuzufügen.</translation>
+        </message>
+        <message>
+            <source>Google sign-in timed out. Try connecting again.</source>
+            <translation>Die Google-Anmeldung hat zu lange gedauert. Versuche dich erneut zu verbinden.</translation>
+        </message>
+        <message>
+            <source>Google’s sign-in page is open. Approve access there and you will come straight back here.</source>
+            <translation>Die Anmeldeseite von Google ist geöffnet. Erlaube dort den Zugriff, dann kommst du direkt hierher zurück.</translation>
+        </message>
+        <message>
+            <source>Guests</source>
+            <translation>Gäste</translation>
+        </message>
+        <message>
+            <source>Hyperbox attached %1 as %2</source>
+            <translation>Hyperbox hat %1 als %2 angehängt</translation>
+        </message>
+        <message>
+            <source>Hyperbox can add its files once the message is in Sent.</source>
+            <translation>Hyperbox kann die Dateien hinzufügen, sobald die Nachricht in „Gesendet“ steht.</translation>
+        </message>
+        <message>
+            <source>Hyperbox can attach it once it is in Sent</source>
+            <translation>Hyperbox kann ihn hinzufügen, sobald er in „Gesendet“ steht</translation>
+        </message>
+        <message>
+            <source>Hyperbox cannot add a video meeting to an event in this calendar.</source>
+            <translation>Hyperbox kann diesem Kalender keinen Videoanruf zu einem Termin hinzufügen.</translation>
+        </message>
+        <message>
+            <source>Hyperbox cannot change events of this calendar yet.</source>
+            <translation>Hyperbox kann Termine dieses Kalenders noch nicht ändern.</translation>
+        </message>
+        <message>
+            <source>Hyperbox cannot fetch photos in the demo. Choose an image from your computer.</source>
+            <translation>Hyperbox kann im Demo-Modus keine Fotos holen. Wähle ein Bild von deinem Computer.</translation>
+        </message>
+        <message>
+            <source>Hyperbox cannot open Microsoft mail: %1</source>
+            <translation>Hyperbox kann Microsoft-Mail nicht öffnen: %1</translation>
+        </message>
+        <message>
+            <source>Hyperbox cannot read %1 (%2). Fix the file, then try again.</source>
+            <translation>Hyperbox kann %1 nicht lesen (%2). Korrigiere die Datei und versuche es dann erneut.</translation>
+        </message>
+        <message>
+            <source>Hyperbox cannot read this invitation.</source>
+            <translation>Hyperbox kann diese Einladung nicht lesen.</translation>
+        </message>
+        <message>
+            <source>Hyperbox cannot send changes to this calendar yet. Your change is kept on this computer.</source>
+            <translation>Hyperbox kann noch keine Änderungen an diesem Kalender senden. Deine Änderung bleibt auf diesem Computer.</translation>
+        </message>
+        <message>
+            <source>Hyperbox cannot send through Microsoft: %1</source>
+            <translation>Hyperbox kann nicht über Microsoft senden: %1</translation>
+        </message>
+        <message>
+            <source>Hyperbox cannot sign in to Fastmail in the browser yet.</source>
+            <translation>Hyperbox kann sich noch nicht in Fastmail im Browser anmelden.</translation>
+        </message>
+        <message>
+            <source>Hyperbox cannot start %1. Install it, or correct its command in Settings › AI.</source>
+            <translation>Hyperbox kann %1 nicht starten. Installiere es oder korrigiere den Befehl unter Einstellungen › KI.</translation>
+        </message>
+        <message>
+            <source>Hyperbox cannot write an answer to this invitation.</source>
+            <translation>Hyperbox kann keine Antwort auf diese Einladung schreiben.</translation>
+        </message>
+        <message>
+            <source>Hyperbox cannot write this event.</source>
+            <translation>Hyperbox kann diesen Termin nicht schreiben.</translation>
+        </message>
+        <message>
+            <source>Hyperbox could not change your keyring.</source>
+            <translation>Hyperbox konnte deinen Schlüsselbund nicht ändern.</translation>
+        </message>
+        <message>
+            <source>Hyperbox could not download the images of the original message. The reply is sent without them.</source>
+            <translation>Hyperbox konnte die Bilder der Originalnachricht nicht herunterladen. Die Antwort wird ohne sie gesendet.</translation>
+        </message>
+        <message>
+            <source>Hyperbox could not download the message. Try again.</source>
+            <translation>Hyperbox konnte die Nachricht nicht herunterladen. Versuche es erneut.</translation>
+        </message>
+        <message>
+            <source>Hyperbox could not download the original message. Connect to the internet to forward it.</source>
+            <translation>Hyperbox konnte die Originalnachricht nicht herunterladen. Verbinde dich mit dem Internet, um sie weiterzuleiten.</translation>
+        </message>
+        <message>
+            <source>Hyperbox could not download the original message. It tries again.</source>
+            <translation>Hyperbox konnte die Originalnachricht nicht herunterladen. Hyperbox versucht es erneut.</translation>
+        </message>
+        <message>
+            <source>Hyperbox could not download the original message. Sign in to its account to forward it.</source>
+            <translation>Hyperbox konnte die Originalnachricht nicht herunterladen. Melde dich im Konto der Nachricht an, um sie weiterzuleiten.</translation>
+        </message>
+        <message>
+            <source>Hyperbox could not download the original message. The reply is sent without it.</source>
+            <translation>Hyperbox konnte die Originalnachricht nicht herunterladen. Die Antwort wird ohne sie gesendet.</translation>
+        </message>
+        <message>
+            <source>Hyperbox could not find the original message.</source>
+            <translation>Hyperbox konnte die Originalnachricht nicht finden.</translation>
+        </message>
+        <message>
+            <source>Hyperbox could not finish the sign-in. Try again.</source>
+            <translation>Hyperbox konnte die Anmeldung nicht abschließen. Versuche es erneut.</translation>
+        </message>
+        <message>
+            <source>Hyperbox could not get the file.</source>
+            <translation>Hyperbox konnte die Datei nicht abrufen.</translation>
+        </message>
+        <message>
+            <source>Hyperbox could not make the run's folder.</source>
+            <translation>Hyperbox konnte den Ordner für den KI-Durchlauf nicht erstellen.</translation>
+        </message>
+        <message>
+            <source>Hyperbox could not open the draft: %1</source>
+            <translation>Hyperbox konnte den Entwurf nicht öffnen: %1</translation>
+        </message>
+        <message>
+            <source>Hyperbox could not process the selected image.</source>
+            <translation>Hyperbox konnte das ausgewählte Bild nicht verarbeiten.</translation>
+        </message>
+        <message>
+            <source>Hyperbox could not reach Gravatar.</source>
+            <translation>Hyperbox konnte Gravatar nicht erreichen.</translation>
+        </message>
+        <message>
+            <source>Hyperbox could not read or save its calendar data. Try again.</source>
+            <translation>Hyperbox konnte die Kalenderdaten nicht lesen oder speichern. Versuche es erneut.</translation>
+        </message>
+        <message>
+            <source>Hyperbox could not read the answer.</source>
+            <translation>Hyperbox konnte die Antwort nicht lesen.</translation>
+        </message>
+        <message>
+            <source>Hyperbox could not read the photo from Gravatar.</source>
+            <translation>Hyperbox konnte das Foto von Gravatar nicht lesen.</translation>
+        </message>
+        <message>
+            <source>Hyperbox could not read the selected image.</source>
+            <translation>Hyperbox konnte das ausgewählte Bild nicht lesen.</translation>
+        </message>
+        <message>
+            <source>Hyperbox could not read this file.</source>
+            <translation>Hyperbox konnte diese Datei nicht lesen.</translation>
+        </message>
+        <message>
+            <source>Hyperbox could not read this image.</source>
+            <translation>Hyperbox konnte dieses Bild nicht lesen.</translation>
+        </message>
+        <message>
+            <source>Hyperbox could not read this request.</source>
+            <translation>Hyperbox konnte diese Anfrage nicht lesen.</translation>
+        </message>
+        <message>
+            <source>Hyperbox could not read your keyring.</source>
+            <translation>Hyperbox konnte deinen Schlüsselbund nicht lesen.</translation>
+        </message>
+        <message>
+            <source>Hyperbox could not save a draft. Open it to see why, then try again.</source>
+            <translation>Hyperbox konnte keinen Entwurf speichern. Öffne ihn, um die Ursache zu sehen, und versuche es dann erneut.</translation>
+        </message>
+        <message>
+            <source>Hyperbox could not save the account photo.</source>
+            <translation>Hyperbox konnte das Kontofoto nicht speichern.</translation>
+        </message>
+        <message>
+            <source>Hyperbox could not save the booking key in your keyring.</source>
+            <translation>Hyperbox konnte den Buchungsschlüssel nicht im Schlüsselbund speichern.</translation>
+        </message>
+        <message>
+            <source>Hyperbox could not save the calendar. Try again.</source>
+            <translation>Hyperbox konnte den Kalender nicht speichern. Versuche es erneut.</translation>
+        </message>
+        <message>
+            <source>Hyperbox could not start the network client.</source>
+            <translation>Hyperbox konnte den Netzwerkclient nicht starten.</translation>
+        </message>
+        <message>
+            <source>Hyperbox could not upload the logo. Check your connection, then try again.</source>
+            <translation>Hyperbox konnte das Logo nicht hochladen. Prüfe deine Verbindung und versuche es dann erneut.</translation>
+        </message>
+        <message>
+            <source>Hyperbox could not write this booking change.</source>
+            <translation>Hyperbox konnte diese Buchungsänderung nicht schreiben.</translation>
+        </message>
+        <message>
+            <source>Hyperbox did not use the answer: %1.</source>
+            <translation>Hyperbox hat die Antwort nicht verwendet: %1.</translation>
+        </message>
+        <message>
+            <source>Hyperbox does not know yet who sends this calendar's invitations.</source>
+            <translation>Hyperbox weiß noch nicht, wer die Einladungen dieses Kalenders sendet.</translation>
+        </message>
+        <message>
+            <source>Hyperbox does not open files that can run programs.</source>
+            <translation>Hyperbox öffnet keine Dateien, die Programme ausführen können.</translation>
+        </message>
+        <message>
+            <source>Hyperbox found no photo for this address. Choose an image from your computer.</source>
+            <translation>Hyperbox hat für diese Adresse kein Foto gefunden. Wähle ein Bild von deinem Computer.</translation>
+        </message>
+        <message>
+            <source>Hyperbox is offline. Choose an image from your computer.</source>
+            <translation>Hyperbox ist offline. Wähle ein Bild von deinem Computer.</translation>
+        </message>
+        <message>
+            <source>Hyperbox is offline. Connect to the internet to continue.</source>
+            <translation>Hyperbox ist offline. Verbinde dich mit dem Internet, um fortzufahren.</translation>
+        </message>
+        <message>
+            <source>Hyperbox is still running</source>
+            <translation>Hyperbox läuft noch</translation>
+        </message>
+        <message>
+            <source>Hyperbox is still saving your draft. Wait a moment, then try again.</source>
+            <translation>Hyperbox speichert deinen Entwurf noch. Warte einen Moment und versuche es dann erneut.</translation>
+        </message>
+        <message>
+            <source>Hyperbox keeps your password in the system keyring, but no keyring is running. Start one, for example GNOME Keyring or KeePassXC.</source>
+            <translation>Hyperbox speichert dein Passwort im Schlüsselbund deines Systems, aber es läuft kein Schlüsselbund. Starte einen, zum Beispiel GNOME Keyring oder KeePassXC.</translation>
+        </message>
+        <message>
+            <source>Hyperbox supports PNG, JPEG and WebP images.</source>
+            <translation>Hyperbox unterstützt PNG-, JPEG- und WebP-Bilder.</translation>
+        </message>
+        <message>
+            <source>Hyperbox test</source>
+            <translation>Hyperbox-Test</translation>
+        </message>
+        <message numerus="yes">
+            <source>In %n minutes</source>
+            <translation>
+                <numerusform>In %n Minute</numerusform>
+                <numerusform>In %n Minuten</numerusform>
+            </translation>
+        </message>
+        <message>
+            <source>In 1 minute</source>
+            <translation>In 1 Minute</translation>
+        </message>
+        <message>
+            <source>Inbox</source>
+            <translation>Posteingang</translation>
+        </message>
+        <message>
+            <source>Invalid draft attachment ID.</source>
+            <translation>Ungültige Anhangs-ID im Entwurf.</translation>
+        </message>
+        <message>
+            <source>Invalid event details.</source>
+            <translation>Ungültige Termindetails.</translation>
+        </message>
+        <message>
+            <source>It also changed in %1 after your change. You see your version until you choose.</source>
+            <translation>Es hat sich nach deiner Änderung auch in %1 geändert. Bis du dich entscheidest, siehst du deine Version.</translation>
+        </message>
+        <message>
+            <source>It has already left.</source>
+            <translation>Sie ist bereits unterwegs.</translation>
+        </message>
+        <message>
+            <source>It is not a Hyperbox theme.</source>
+            <translation>Es ist kein Hyperbox-Theme.</translation>
+        </message>
+        <message>
+            <source>It is not a theme.</source>
+            <translation>Es ist kein Theme.</translation>
+        </message>
+        <message>
+            <source>It is sending now.</source>
+            <translation>Sie wird gerade gesendet.</translation>
+        </message>
+        <message>
+            <source>It keeps getting mail and sending from the Outbox. Quit from the menu to stop it.</source>
+            <translation>Hyperbox holt weiter Mails und sendet aus dem Postausgang. Beende Hyperbox über das Menü, um es zu stoppen.</translation>
+        </message>
+        <message>
+            <source>It was at %1.</source>
+            <translation>Es war um %1.</translation>
+        </message>
+        <message>
+            <source>It was on %1.</source>
+            <translation>Es war am %1.</translation>
+        </message>
+        <message>
+            <source>Join</source>
+            <translation>Beitreten</translation>
+        </message>
+        <message>
+            <source>Logo</source>
+            <translation>Logo</translation>
+        </message>
+        <message>
+            <source>Made by you</source>
+            <translation>Von dir erstellt</translation>
+        </message>
+        <message>
+            <source>Marked as unread from here</source>
+            <translation>Ab hier als ungelesen markiert</translation>
+        </message>
+        <message>
+            <source>Maybe</source>
+            <translation>Vielleicht</translation>
+        </message>
+        <message>
+            <source>Microsoft repeated a page of the mail list. Retrying later.</source>
+            <translation>Microsoft hat eine Seite der Mailliste wiederholt. Hyperbox versucht es später erneut.</translation>
+        </message>
+        <message>
+            <source>Microsoft’s sign-in page is open. Sign in there and you will come straight back here.</source>
+            <translation>Die Anmeldeseite von Microsoft ist geöffnet. Melde dich dort an, dann kommst du direkt hierher zurück.</translation>
+        </message>
+        <message>
+            <source>Moved to %1</source>
+            <translation>Nach %1 verschoben</translation>
+        </message>
+        <message>
+            <source>No</source>
+            <translation>Nein</translation>
+        </message>
+        <message>
+            <source>No %1 sign-in is saved for this account.</source>
+            <translation>Für dieses Konto ist keine %1-Anmeldung gespeichert.</translation>
+        </message>
+        <message>
+            <source>No answer from the booking service. Check your connection, then try again.</source>
+            <translation>Keine Antwort vom Buchungsdienst. Prüfe deine Verbindung und versuche es dann erneut.</translation>
+        </message>
+        <message>
+            <source>No calendar was found.</source>
+            <translation>Kein Kalender gefunden.</translation>
+        </message>
+        <message>
+            <source>No certificate to trust.</source>
+            <translation>Kein Zertifikat zum Vertrauen.</translation>
+        </message>
+        <message>
+            <source>No password is saved for this account.</source>
+            <translation>Für dieses Konto ist kein Passwort gespeichert.</translation>
+        </message>
+        <message>
+            <source>No reply to “%1”</source>
+            <translation>Keine Antwort auf „%1“</translation>
+        </message>
+        <message>
+            <source>No subject</source>
+            <translation>Kein Betreff</translation>
+        </message>
+        <message>
+            <source>No such call.</source>
+            <translation>Kein solcher Aufruf.</translation>
+        </message>
+        <message>
+            <source>Not a schedule.</source>
+            <translation>Kein Zeitplan.</translation>
+        </message>
+        <message>
+            <source>Notes</source>
+            <translation>Notizen</translation>
+        </message>
+        <message>
+            <source>Nothing to reply to.</source>
+            <translation>Keine Nachricht zum Antworten.</translation>
+        </message>
+        <message>
+            <source>Now</source>
+            <translation>Jetzt</translation>
+        </message>
+        <message>
+            <source>Offline. Changes will sync when you reconnect.</source>
+            <translation>Offline. Änderungen werden abgeglichen, sobald du wieder verbunden bist.</translation>
+        </message>
+        <message>
+            <source>On %1, %2 wrote:</source>
+            <translation>Am %1 schrieb %2:</translation>
+        </message>
+        <message>
+            <source>Open a message in Drafts.</source>
+            <translation>Öffne eine Nachricht in „Entwürfe“.</translation>
+        </message>
+        <message>
+            <source>Open the invitation on your own calendar.</source>
+            <translation>Öffne die Einladung in deinem eigenen Kalender.</translation>
+        </message>
+        <message>
+            <source>Other users can read %1. Run chmod 600 on it, then try again.</source>
+            <translation>Andere können %1 lesen. Führe chmod 600 dafür aus und versuche es dann erneut.</translation>
+        </message>
+        <message>
+            <source>Pasted theme</source>
+            <translation>Eingefügtes Theme</translation>
+        </message>
+        <message>
+            <source>Pick one calendar to add bookings to.</source>
+            <translation>Wähle einen Kalender für Buchungen.</translation>
+        </message>
+        <message>
+            <source>Place</source>
+            <translation>Ort</translation>
+        </message>
+        <message>
+            <source>Placeholders are still in the text: %1</source>
+            <translation>Im Text stehen noch Platzhalter: %1</translation>
+        </message>
+        <message>
+            <source>Planned</source>
+            <translation>Geplant</translation>
+        </message>
+        <message>
+            <source>Promotions</source>
+            <translation>Werbung</translation>
+        </message>
+        <message>
+            <source>Refresh this calendar before changing a series.</source>
+            <translation>Aktualisiere diesen Kalender, bevor du eine Serie änderst.</translation>
+        </message>
+        <message>
+            <source>Refresh this occurrence before changing the series.</source>
+            <translation>Aktualisiere diesen Termin, bevor du die Serie änderst.</translation>
+        </message>
+        <message>
+            <source>Remove or replace the unreadable file before sending.</source>
+            <translation>Entferne die unlesbare Datei oder ersetze sie, bevor du sendest.</translation>
+        </message>
+        <message>
+            <source>Removes %1</source>
+            <translation>Entfernt %1</translation>
+        </message>
+        <message>
+            <source>Repeated calendar page</source>
+            <translation>Wiederholte Kalenderseite</translation>
+        </message>
+        <message>
+            <source>Same time as “%1”</source>
+            <translation>Gleiche Zeit wie „%1“</translation>
+        </message>
+        <message>
+            <source>Save the draft before sending.</source>
+            <translation>Speichere den Entwurf, bevor du sendest.</translation>
+        </message>
+        <message>
+            <source>Select a Google account to connect its calendar.</source>
+            <translation>Wähle ein Google-Konto aus, um dessen Kalender zu verbinden.</translation>
+        </message>
+        <message>
+            <source>Select a calendar event or calendar.</source>
+            <translation>Wähle einen Termin oder einen Kalender aus.</translation>
+        </message>
+        <message>
+            <source>Select the account before searching Gmail.</source>
+            <translation>Wähle das Konto aus, bevor du Gmail durchsuchst.</translation>
+        </message>
+        <message>
+            <source>Sent</source>
+            <translation>Gesendet</translation>
+        </message>
+        <message>
+            <source>Set up booking first.</source>
+            <translation>Richte zuerst Buchung ein.</translation>
+        </message>
+        <message>
+            <source>Shown in the preview.</source>
+            <translation>In der Vorschau angezeigt.</translation>
+        </message>
+        <message>
+            <source>Sign in again in Settings › Booking.</source>
+            <translation>Melde dich unter Einstellungen › Buchung erneut an.</translation>
+        </message>
+        <message>
+            <source>Sign in again to get new mail.</source>
+            <translation>Melde dich erneut an, um neue Mails zu holen.</translation>
+        </message>
+        <message>
+            <source>Sign in again to get this file.</source>
+            <translation>Melde dich erneut an, um diese Datei zu holen.</translation>
+        </message>
+        <message>
+            <source>Sign in again.</source>
+            <translation>Melde dich erneut an.</translation>
+        </message>
+        <message>
+            <source>Sign in to %1 again.</source>
+            <translation>Melde dich erneut bei %1 an.</translation>
+        </message>
+        <message>
+            <source>Sign in to refresh this folder.</source>
+            <translation>Melde dich an, um diesen Ordner zu aktualisieren.</translation>
+        </message>
+        <message>
+            <source>Sign in to search this account.</source>
+            <translation>Melde dich an, um dieses Konto zu durchsuchen.</translation>
+        </message>
+        <message>
+            <source>Sign in with Microsoft first.</source>
+            <translation>Melde dich zuerst mit Microsoft an.</translation>
+        </message>
+        <message>
+            <source>Sign-in cancelled.</source>
+            <translation>Anmeldung abgebrochen.</translation>
+        </message>
+        <message>
+            <source>Social</source>
+            <translation>Soziales</translation>
+        </message>
+        <message>
+            <source>Some calendars could not be refreshed: %1. Their saved events are shown.</source>
+            <translation>Einige Kalender konnten nicht aktualisiert werden: %1. Ihre gespeicherten Termine werden angezeigt.</translation>
+        </message>
+        <message>
+            <source>Spam</source>
+            <translation>Spam</translation>
+        </message>
+        <message>
+            <source>Starred</source>
+            <translation>Markiert</translation>
+        </message>
+        <message numerus="yes">
+            <source>Started %n hours ago</source>
+            <translation>
+                <numerusform>Vor %n Stunde gestartet</numerusform>
+                <numerusform>Vor %n Stunden gestartet</numerusform>
+            </translation>
+        </message>
+        <message numerus="yes">
+            <source>Started %n minutes ago</source>
+            <translation>
+                <numerusform>Vor %n Minute gestartet</numerusform>
+                <numerusform>Vor %n Minuten gestartet</numerusform>
+            </translation>
+        </message>
+        <message>
+            <source>Started 1 hour ago</source>
+            <translation>Vor 1 Stunde gestartet</translation>
+        </message>
+        <message>
+            <source>Started 1 minute ago</source>
+            <translation>Vor 1 Minute gestartet</translation>
+        </message>
+        <message>
+            <source>Status</source>
+            <translation>Status</translation>
+        </message>
+        <message>
+            <source>The AI service is busy. Try again in a minute.</source>
+            <translation>Der KI-Dienst ist ausgelastet. Versuche es in einer Minute erneut.</translation>
+        </message>
+        <message>
+            <source>The Hyperbox window did not answer. Try again in a moment.</source>
+            <translation>Das Hyperbox-Fenster hat nicht geantwortet. Versuche es gleich noch einmal.</translation>
+        </message>
+        <message>
+            <source>The Hyperbox window is not ready yet. Try again in a moment.</source>
+            <translation>Das Hyperbox-Fenster ist noch nicht bereit. Versuche es gleich noch einmal.</translation>
+        </message>
+        <message>
+            <source>The account syncs already.</source>
+            <translation>Für dieses Konto läuft bereits ein Abgleich.</translation>
+        </message>
+        <message>
+            <source>The address is not valid.</source>
+            <translation>Die Adresse ist ungültig.</translation>
+        </message>
+        <message>
+            <source>The admin of your %1 blocks apps that %2 has not verified.</source>
+            <translation>Die Administration von %1 blockiert Apps, die %2 nicht verifiziert hat.</translation>
+        </message>
+        <message>
+            <source>The archive folder you chose is not on the server. Choose another in Settings › Accounts.</source>
+            <translation>Der gewählte Archivordner ist nicht auf dem Server. Wähle einen anderen unter Einstellungen › Konten.</translation>
+        </message>
+        <message>
+            <source>The attachment cache is not open.</source>
+            <translation>Der Cache für Anhänge ist nicht geöffnet.</translation>
+        </message>
+        <message>
+            <source>The attachment cache is open already.</source>
+            <translation>Der Cache für Anhänge ist bereits geöffnet.</translation>
+        </message>
+        <message>
+            <source>The booking service address is not valid.</source>
+            <translation>Die Adresse des Buchungsdienstes ist ungültig.</translation>
+        </message>
+        <message>
+            <source>The booking service cannot reach your calendar now.</source>
+            <translation>Der Buchungsdienst kann deinen Kalender gerade nicht erreichen.</translation>
+        </message>
+        <message>
+            <source>The booking service is busy. Hyperbox tries again soon.</source>
+            <translation>Der Buchungsdienst ist ausgelastet. Hyperbox versucht es gleich noch einmal.</translation>
+        </message>
+        <message>
+            <source>The booking service refused this change.</source>
+            <translation>Der Buchungsdienst hat diese Änderung abgelehnt.</translation>
+        </message>
+        <message>
+            <source>The booking service sent an answer Hyperbox cannot read.</source>
+            <translation>Der Buchungsdienst hat eine Antwort gesendet, die Hyperbox nicht lesen kann.</translation>
+        </message>
+        <message>
+            <source>The calendar did not accept this change.</source>
+            <translation>Der Kalender hat diese Änderung nicht akzeptiert.</translation>
+        </message>
+        <message>
+            <source>The calendar sign-in expired.</source>
+            <translation>Die Kalenderanmeldung ist abgelaufen.</translation>
+        </message>
+        <message>
+            <source>The color list is not valid.</source>
+            <translation>Die Farbliste ist ungültig.</translation>
+        </message>
+        <message>
+            <source>The color list is too short.</source>
+            <translation>Die Farbliste ist zu kurz.</translation>
+        </message>
+        <message>
+            <source>The composer closed.</source>
+            <translation>Das Verfasserfenster wurde geschlossen.</translation>
+        </message>
+        <message>
+            <source>The deleted messages are gone.</source>
+            <translation>Die gelöschten Nachrichten sind weg.</translation>
+        </message>
+        <message>
+            <source>The demo cannot add accounts.</source>
+            <translation>Die Demo kann keine Konten hinzufügen.</translation>
+        </message>
+        <message>
+            <source>The demo cannot connect calendars.</source>
+            <translation>Die Demo kann keine Kalender verbinden.</translation>
+        </message>
+        <message>
+            <source>The draft changed before it could enter the Outbox.</source>
+            <translation>Der Entwurf hat sich geändert, bevor er in den Postausgang gelangen konnte.</translation>
+        </message>
+        <message>
+            <source>The draft is in the Outbox or has already been removed.</source>
+            <translation>Der Entwurf ist im Postausgang oder wurde bereits entfernt.</translation>
+        </message>
+        <message>
+            <source>The draft was not saved. Try saving before sending.</source>
+            <translation>Der Entwurf wurde nicht gespeichert. Versuche, vor dem Senden zu speichern.</translation>
+        </message>
+        <message>
+            <source>The event changed again while Hyperbox wrote it.</source>
+            <translation>Der Termin hat sich geändert, während Hyperbox ihn gespeichert hat.</translation>
+        </message>
+        <message>
+            <source>The file has no %1.</source>
+            <translation>Die Datei hat keine %1.</translation>
+        </message>
+        <message>
+            <source>The file is larger than 64 KB.</source>
+            <translation>Die Datei ist größer als 64 KB.</translation>
+        </message>
+        <message>
+            <source>The file is no longer on the server.</source>
+            <translation>Die Datei ist nicht mehr auf dem Server.</translation>
+        </message>
+        <message>
+            <source>The file was not saved.</source>
+            <translation>Die Datei wurde nicht gespeichert.</translation>
+        </message>
+        <message>
+            <source>The file was not saved: %1</source>
+            <translation>Die Datei wurde nicht gespeichert: %1</translation>
+        </message>
+        <message>
+            <source>The folder is not in this account.</source>
+            <translation>Der Ordner ist nicht in diesem Konto.</translation>
+        </message>
+        <message>
+            <source>The folder of the deleted message is gone. Move the message from Trash.</source>
+            <translation>Der Ordner der gelöschten Nachricht ist weg. Verschiebe die Nachricht aus dem Papierkorb.</translation>
+        </message>
+        <message>
+            <source>The logo is too large. Use an image of at most 1 MB.</source>
+            <translation>Das Logo ist zu groß. Verwende ein Bild mit höchstens 1 MB.</translation>
+        </message>
+        <message>
+            <source>The logo is too large. Use an image of at most 2048 px on each side.</source>
+            <translation>Das Logo ist zu groß. Verwende ein Bild mit höchstens 2048 px pro Seite.</translation>
+        </message>
+        <message>
+            <source>The mail list for the move is not complete.</source>
+            <translation>Die Mailliste für das Verschieben ist nicht vollständig.</translation>
+        </message>
+        <message>
+            <source>The mail password is not in the keyring.</source>
+            <translation>Das Mail-Passwort ist nicht im Schlüsselbund.</translation>
+        </message>
+        <message>
+            <source>The mail server on this computer shows a new certificate.</source>
+            <translation>Der Mailserver auf diesem Computer zeigt ein neues Zertifikat.</translation>
+        </message>
+        <message>
+            <source>The message did not download in time.</source>
+            <translation>Die Nachricht wurde nicht rechtzeitig heruntergeladen.</translation>
+        </message>
+        <message>
+            <source>The message has no such attachment.</source>
+            <translation>Die Nachricht hat keinen solchen Anhang.</translation>
+        </message>
+        <message>
+            <source>The message is already being sent.</source>
+            <translation>Die Nachricht wird bereits gesendet.</translation>
+        </message>
+        <message>
+            <source>The message is being sent and cannot be stopped now.</source>
+            <translation>Die Nachricht wird gerade gesendet und kann jetzt nicht mehr gestoppt werden.</translation>
+        </message>
+        <message>
+            <source>The organizer</source>
+            <translation>Der Organisator</translation>
+        </message>
+        <message>
+            <source>The organizer cancelled this event.</source>
+            <translation>Der Organisator hat diesen Termin abgesagt.</translation>
+        </message>
+        <message>
+            <source>The original message is gone.</source>
+            <translation>Die Originalnachricht ist nicht mehr verfügbar.</translation>
+        </message>
+        <message>
+            <source>The original message is not downloaded yet. Wait, then send again.</source>
+            <translation>Die Originalnachricht ist noch nicht heruntergeladen. Warte und sende dann erneut.</translation>
+        </message>
+        <message>
+            <source>The original’s attachments are not added yet. Wait, then send again.</source>
+            <translation>Die Anhänge der Originalnachricht sind noch nicht hinzugefügt. Warte und sende dann erneut.</translation>
+        </message>
+        <message>
+            <source>The provider is busy; %1 tries again (try %2).</source>
+            <translation>Der Anbieter ist ausgelastet; %1 versucht es erneut (Versuch %2).</translation>
+        </message>
+        <message>
+            <source>The queue has an attachment without a message.</source>
+            <translation>In der Warteschlange liegt ein Anhang ohne Nachricht.</translation>
+        </message>
+        <message>
+            <source>The reply is not in the account it is sent from.</source>
+            <translation>Die Antwort ist nicht in dem Konto, aus dem sie gesendet wird.</translation>
+        </message>
+        <message>
+            <source>The saved attachment could not be found.</source>
+            <translation>Der gespeicherte Anhang konnte nicht gefunden werden.</translation>
+        </message>
+        <message>
+            <source>The search has %1 words. Use %2 words or fewer.</source>
+            <translation>Die Suche hat %1 Wörter. Verwende %2 Wörter oder weniger.</translation>
+        </message>
+        <message>
+            <source>The send is no longer active.</source>
+            <translation>Der Sendevorgang ist nicht mehr aktiv.</translation>
+        </message>
+        <message>
+            <source>The server</source>
+            <translation>Der Server</translation>
+        </message>
+        <message>
+            <source>The server repeated a sync page. Retrying shortly.</source>
+            <translation>Der Server hat eine Abgleichseite wiederholt. Hyperbox versucht es gleich noch einmal.</translation>
+        </message>
+        <message>
+            <source>The server returned the same folder page twice.</source>
+            <translation>Der Server hat dieselbe Ordnerseite zweimal gesendet.</translation>
+        </message>
+        <message>
+            <source>The sign-in took too long. Try again.</source>
+            <translation>Die Anmeldung hat zu lange gedauert. Versuche es erneut.</translation>
+        </message>
+        <message>
+            <source>The sign-in took too long. Try again. If Google said “Access blocked”, add Gmail with an app password.</source>
+            <translation>Die Anmeldung hat zu lange gedauert. Versuche es erneut. Wenn Google „Zugriff blockiert“ anzeigt, füge Gmail mit einem App-Passwort hinzu.</translation>
+        </message>
+        <message>
+            <source>The signature is too large. Hyperbox takes at most 64 KB.</source>
+            <translation>Die Signatur ist zu groß. Hyperbox erlaubt höchstens 64 KB.</translation>
+        </message>
+        <message>
+            <source>The sync engine is shut down.</source>
+            <translation>Die Abgleich-Engine wurde beendet.</translation>
+        </message>
+        <message>
+            <source>The theme has no dark or light version.</source>
+            <translation>Das Theme hat keine dunkle oder helle Version.</translation>
+        </message>
+        <message>
+            <source>The thread is at the top of the Inbox again.</source>
+            <translation>Der Thread steht wieder ganz oben im Posteingang.</translation>
+        </message>
+        <message>
+            <source>The work on the file stopped.</source>
+            <translation>Die Arbeit an der Datei wurde abgebrochen.</translation>
+        </message>
+        <message>
+            <source>There is no account color %1.</source>
+            <translation>Es gibt keine Kontofarbe %1.</translation>
+        </message>
+        <message>
+            <source>There is no icon named %1.</source>
+            <translation>Es gibt kein Symbol mit dem Namen %1.</translation>
+        </message>
+        <message>
+            <source>This account cannot connect a calendar.</source>
+            <translation>Dieses Konto kann keinen Kalender verbinden.</translation>
+        </message>
+        <message>
+            <source>This account does not sign in with a password.</source>
+            <translation>Dieses Konto meldet sich nicht mit einem Passwort an.</translation>
+        </message>
+        <message>
+            <source>This account does not support server search.</source>
+            <translation>Dieses Konto unterstützt keine Serversuche.</translation>
+        </message>
+        <message>
+            <source>This account does not sync.</source>
+            <translation>Dieses Konto wird nicht abgeglichen.</translation>
+        </message>
+        <message>
+            <source>This account has no Archive folder. Choose one in Settings › Accounts.</source>
+            <translation>Dieses Konto hat keinen Archivordner. Wähle einen unter Einstellungen › Konten.</translation>
+        </message>
+        <message>
+            <source>This account has no Inbox folder.</source>
+            <translation>Dieses Konto hat keinen Posteingang.</translation>
+        </message>
+        <message>
+            <source>This account is already in Hyperbox.</source>
+            <translation>Dieses Konto ist bereits in Hyperbox.</translation>
+        </message>
+        <message>
+            <source>This account is already removed.</source>
+            <translation>Dieses Konto wurde bereits entfernt.</translation>
+        </message>
+        <message>
+            <source>This account is no longer available.</source>
+            <translation>Dieses Konto ist nicht mehr verfügbar.</translation>
+        </message>
+        <message>
+            <source>This account is not connected.</source>
+            <translation>Dieses Konto ist nicht verbunden.</translation>
+        </message>
+        <message>
+            <source>This account is removed.</source>
+            <translation>Dieses Konto wurde entfernt.</translation>
+        </message>
+        <message>
+            <source>This account was removed.</source>
+            <translation>Dieses Konto wurde entfernt.</translation>
+        </message>
+        <message>
+            <source>This action is unavailable for this event.</source>
+            <translation>Diese Aktion ist für diesen Termin nicht verfügbar.</translation>
+        </message>
+        <message>
+            <source>This address has no signature.</source>
+            <translation>Diese Adresse hat keine Signatur.</translation>
+        </message>
+        <message>
+            <source>This address is not in the account.</source>
+            <translation>Diese Adresse gehört nicht zu diesem Konto.</translation>
+        </message>
+        <message>
+            <source>This app password did not open the calendar. Check it and try again.</source>
+            <translation>Dieses App-Passwort hat den Kalender nicht geöffnet. Prüfe es und versuche es erneut.</translation>
+        </message>
+        <message>
+            <source>This booking item is gone.</source>
+            <translation>Dieser Buchungseintrag ist nicht mehr verfügbar.</translation>
+        </message>
+        <message>
+            <source>This change names the whole series instead of one occurrence. Open the event again and repeat the change.</source>
+            <translation>Diese Änderung nennt die ganze Serie statt eines Einzeltermins. Öffne den Termin erneut und wiederhole die Änderung.</translation>
+        </message>
+        <message>
+            <source>This draft attachment is no longer available.</source>
+            <translation>Dieser Anhang im Entwurf ist nicht mehr verfügbar.</translation>
+        </message>
+        <message>
+            <source>This draft is already in the Outbox.</source>
+            <translation>Dieser Entwurf ist bereits im Postausgang.</translation>
+        </message>
+        <message>
+            <source>This draft is no longer available.</source>
+            <translation>Dieser Entwurf ist nicht mehr verfügbar.</translation>
+        </message>
+        <message>
+            <source>This event changed on another device. Your version is kept.</source>
+            <translation>Dieser Termin wurde auf einem anderen Gerät geändert. Deine Version bleibt.</translation>
+        </message>
+        <message>
+            <source>This event changed. Reopen it before continuing.</source>
+            <translation>Dieser Termin wurde geändert. Öffne ihn erneut, bevor du fortfährst.</translation>
+        </message>
+        <message>
+            <source>This event changed. Reopen it before editing.</source>
+            <translation>Dieser Termin wurde geändert. Öffne ihn erneut, bevor du ihn bearbeitest.</translation>
+        </message>
+        <message>
+            <source>This event holds a time or a rule that cannot be written.</source>
+            <translation>Dieser Termin enthält eine Zeit oder eine Regel, die nicht geschrieben werden kann.</translation>
+        </message>
+        <message>
+            <source>This event is no longer available.</source>
+            <translation>Dieser Termin ist nicht mehr verfügbar.</translation>
+        </message>
+        <message>
+            <source>This event was deleted on another device.</source>
+            <translation>Dieser Termin wurde auf einem anderen Gerät gelöscht.</translation>
+        </message>
+        <message>
+            <source>This folder is not on the server any more.</source>
+            <translation>Dieser Ordner ist nicht mehr auf dem Server.</translation>
+        </message>
+        <message>
+            <source>This goes to %1 people.</source>
+            <translation>Diese Nachricht geht an %1 Personen.</translation>
+        </message>
+        <message>
+            <source>This invitation is gone.</source>
+            <translation>Diese Einladung ist nicht mehr verfügbar.</translation>
+        </message>
+        <message>
+            <source>This is the account’s own address.</source>
+            <translation>Das ist die eigene Adresse des Kontos.</translation>
+        </message>
+        <message>
+            <source>This message has no subject.</source>
+            <translation>Diese Nachricht hat keinen Betreff.</translation>
+        </message>
+        <message>
+            <source>This message is no longer in this thread.</source>
+            <translation>Diese Nachricht ist nicht mehr in diesem Thread.</translation>
+        </message>
+        <message>
+            <source>This message is no longer on the server.</source>
+            <translation>Diese Nachricht ist nicht mehr auf dem Server.</translation>
+        </message>
+        <message>
+            <source>This occurrence only: %1. The other events in the series do not change.</source>
+            <translation>Nur dieser Termin: %1. Die anderen Termine der Serie ändern sich nicht.</translation>
+        </message>
+        <message>
+            <source>This sync window is not valid.</source>
+            <translation>Dieser Abgleichzeitraum ist ungültig.</translation>
+        </message>
+        <message>
+            <source>This thread is gone.</source>
+            <translation>Dieser Thread ist nicht mehr verfügbar.</translation>
+        </message>
+        <message>
+            <source>This thread is no longer available.</source>
+            <translation>Dieser Thread ist nicht mehr verfügbar.</translation>
+        </message>
+        <message>
+            <source>This week is outside the supported date range.</source>
+            <translation>Diese Woche liegt außerhalb des unterstützten Datumsbereichs.</translation>
+        </message>
+        <message>
+            <source>Time</source>
+            <translation>Uhrzeit</translation>
+        </message>
+        <message>
+            <source>Title</source>
+            <translation>Titel</translation>
+        </message>
+        <message>
+            <source>To %1</source>
+            <translation>An %1</translation>
+        </message>
+        <message>
+            <source>Today</source>
+            <translation>Heute</translation>
+        </message>
+        <message>
+            <source>Too large to zip</source>
+            <translation>Zu groß zum Zippen</translation>
+        </message>
+        <message>
+            <source>Trash</source>
+            <translation>Papierkorb</translation>
+        </message>
+        <message>
+            <source>Turn on Gravatar photos in General settings to fetch a photo, or choose an image from your computer.</source>
+            <translation>Schalte Gravatar-Fotos unter Einstellungen › Allgemein ein, um ein Foto zu holen, oder wähle ein Bild von deinem Computer.</translation>
+        </message>
+        <message>
+            <source>Type a value after "%1:".</source>
+            <translation>Gib einen Wert nach „%1:“ ein.</translation>
+        </message>
+        <message>
+            <source>Unknown booking action.</source>
+            <translation>Unbekannte Buchungsaktion.</translation>
+        </message>
+        <message>
+            <source>Unknown booking call.</source>
+            <translation>Unbekannter Buchungsaufruf.</translation>
+        </message>
+        <message>
+            <source>Unknown draft attachment.</source>
+            <translation>Unbekannter Anhang im Entwurf.</translation>
+        </message>
+        <message>
+            <source>Untitled event</source>
+            <translation>Unbenannter Termin</translation>
+        </message>
+        <message>
+            <source>Untitled theme</source>
+            <translation>Unbenanntes Theme</translation>
+        </message>
+        <message>
+            <source>Updates</source>
+            <translation>Updates</translation>
+        </message>
+        <message>
+            <source>Use a PNG, JPEG or GIF image for the logo.</source>
+            <translation>Verwende ein PNG-, JPEG- oder GIF-Bild als Logo.</translation>
+        </message>
+        <message>
+            <source>Use letters, numbers and dashes.</source>
+            <translation>Verwende Buchstaben, Zahlen und Bindestriche.</translation>
+        </message>
+        <message>
+            <source>Waiting for Google…</source>
+            <translation>Warten auf Google…</translation>
+        </message>
+        <message>
+            <source>Waiting for Microsoft…</source>
+            <translation>Warten auf Microsoft…</translation>
+        </message>
+        <message>
+            <source>While you were away: %1</source>
+            <translation>Während du weg warst: %1</translation>
+        </message>
+        <message>
+            <source>While you were offline.</source>
+            <translation>Während du offline warst.</translation>
+        </message>
+        <message>
+            <source>Yes</source>
+            <translation>Ja</translation>
+        </message>
+        <message>
+            <source>You</source>
+            <translation>Du</translation>
+        </message>
+        <message>
+            <source>You are not a guest of this event.</source>
+            <translation>Du bist nicht Gast dieses Termins.</translation>
+        </message>
+        <message>
+            <source>You are offline. Connect to the internet.</source>
+            <translation>Du bist offline. Verbinde dich mit dem Internet.</translation>
+        </message>
+        <message>
+            <source>You are offline. Try again when you are connected.</source>
+            <translation>Du bist offline. Versuche es erneut, wenn du wieder verbunden bist.</translation>
+        </message>
+        <message>
+            <source>You changed this event here, and it was deleted in %1. Keep mine adds it again and invites %2 again.</source>
+            <translation>Du hast diesen Termin hier geändert, und in %1 wurde er gelöscht. Mit „Meine Version behalten“ wird er wieder hinzugefügt und lädt %2 erneut ein.</translation>
+        </message>
+        <message>
+            <source>You changed this event here, and it was deleted in %1. Keep mine adds it again.</source>
+            <translation>Du hast diesen Termin hier geändert, und in %1 wurde er gelöscht. Mit „Meine Version behalten“ wird er wieder hinzugefügt.</translation>
+        </message>
+        <message>
+            <source>You chose %1. On the Google page, choose %2.</source>
+            <translation>Du hast %1 gewählt. Wähle auf der Google-Seite %2.</translation>
+        </message>
+        <message>
+            <source>You deleted this event here, and it changed in %1.</source>
+            <translation>Du hast diesen Termin hier gelöscht, und in %1 wurde er geändert.</translation>
+        </message>
+        <message>
+            <source>You signed in as %1. Sign in with %2 to fix this account.</source>
+            <translation>Du hast dich als %1 angemeldet. Melde dich mit %2 an, um dieses Konto zu reparieren.</translation>
+        </message>
+        <message>
+            <source>You were in Bcc. Replying to all tells everyone you got it.</source>
+            <translation>Du warst in Bcc. Bei „Allen antworten“ erfahren alle, dass du die Nachricht erhalten hast.</translation>
+        </message>
+        <message>
+            <source>Your answer to “%1” was not sent</source>
+            <translation>Deine Antwort auf „%1“ wurde nicht gesendet</translation>
+        </message>
+        <message>
+            <source>Your organization turned off sending mail over SMTP.</source>
+            <translation>Deine Organisation hat das Senden von Mail über SMTP ausgeschaltet.</translation>
+        </message>
+        <message>
+            <source>Your organization's admin must allow Hyperbox first.</source>
+            <translation>Die Administration deiner Organisation muss Hyperbox zuerst freigeben.</translation>
+        </message>
+        <message>
+            <source>Your text mentions a file, but nothing is attached.</source>
+            <translation>Dein Text erwähnt eine Datei, aber es ist nichts angehängt.</translation>
+        </message>
+        <message>
+            <source>a meeting</source>
+            <translation>einen Termin</translation>
+        </message>
+        <message numerus="yes">
+            <source>and %n more</source>
+            <translation>
+                <numerusform>und %n weiterer Termin</numerusform>
+                <numerusform>und %n weitere Termine</numerusform>
+            </translation>
+        </message>
+        <message>
+            <source>base00 color</source>
+            <translation>base00-Farbe</translation>
+        </message>
+        <message>
+            <source>base05 color</source>
+            <translation>base05-Farbe</translation>
+        </message>
+        <message>
+            <source>base08 color</source>
+            <translation>base08-Farbe</translation>
+        </message>
+        <message>
+            <source>base0D color</source>
+            <translation>base0D-Farbe</translation>
+        </message>
+        <message>
+            <source>cannot parse message: %1</source>
+            <translation>Nachricht kann nicht analysiert werden: %1</translation>
+        </message>
+        <message>
+            <source>distribution package</source>
+            <translation>Distributionspaket</translation>
+        </message>
+        <message>
+            <source>matugen colors</source>
+            <translation>matugen-Farben</translation>
+        </message>
+        <message>
+            <source>not found: %1</source>
+            <translation>nicht gefunden: %1</translation>
+        </message>
+        <message>
+            <source>offline: %1</source>
+            <translation>Offline: %1</translation>
+        </message>
+        <message>
+            <source>organization</source>
+            <translation>Organisation</translation>
+        </message>
+        <message>
+            <source>place</source>
+            <translation>den Ort</translation>
+        </message>
+        <message>
+            <source>pywal colors</source>
+            <translation>pywal-Farben</translation>
+        </message>
+        <message>
+            <source>refused by the server: %1</source>
+            <translation>vom Server abgelehnt: %1</translation>
+        </message>
+        <message>
+            <source>reply</source>
+            <translation>Antwort</translation>
+        </message>
+        <message>
+            <source>server error: %1</source>
+            <translation>Serverfehler: %1</translation>
+        </message>
+        <message>
+            <source>sign-in failed: %1</source>
+            <translation>Anmeldung fehlgeschlagen: %1</translation>
+        </message>
+        <message>
+            <source>sign-ins need a file with a password</source>
+            <translation>Anmeldungen brauchen eine Datei mit Passwort.</translation>
+        </message>
+        <message>
+            <source>signature</source>
+            <translation>Signatur</translation>
+        </message>
+        <message>
+            <source>storage: %1</source>
+            <translation>Speicherfehler: %1</translation>
+        </message>
+        <message>
+            <source>sync must start again: %1</source>
+            <translation>Abgleich muss neu gestartet werden: %1</translation>
+        </message>
+        <message>
+            <source>the %1 guests</source>
+            <translation>die %1 Gäste</translation>
+        </message>
+        <message>
+            <source>the disk is full</source>
+            <translation>Der Datenträger ist voll.</translation>
+        </message>
+        <message>
+            <source>the file is damaged: %1</source>
+            <translation>Die Datei ist beschädigt: %1</translation>
+        </message>
+        <message>
+            <source>time</source>
+            <translation>die Zeit</translation>
+        </message>
+        <message>
+            <source>to %1</source>
+            <translation>an %1</translation>
+        </message>
+        <message>
+            <source>today</source>
+            <translation>heute</translation>
+        </message>
+        <message>
+            <source>video link</source>
+            <translation>den Videolink</translation>
+        </message>
+        <message>
+            <source>window color</source>
+            <translation>Fensterfarbe</translation>
+        </message>
+        <message>
+            <source>you</source>
+            <translation>dich</translation>
+        </message>
+        <message>
+            <source>“%1” is not a valid address.</source>
+            <translation>„%1“ ist keine gültige Adresse.</translation>
+        </message>
+        <message>
+            <source>“%1” needs attention</source>
+            <translation>„%1“ braucht Aufmerksamkeit</translation>
+        </message>
+        <message>
+            <source>“%1” was not sent</source>
+            <translation>„%1“ wurde nicht gesendet</translation>
+        </message>
+    </context>
+    <context>
         <name>SearchAssist</name>
         <message>
             <source>Filter by</source>
@@ -14233,7 +16494,7 @@
         </message>
         <message>
             <source>Lighter ground in dark</source>
-            <translation>Hellerer Untergrund im Dunkelmodus</translation>
+            <translation>Hellerer Untergrund im Dunkeln</translation>
         </message>
         <message>
             <source>Load remote images</source>

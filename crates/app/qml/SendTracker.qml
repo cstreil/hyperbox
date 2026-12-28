@@ -417,7 +417,7 @@ Item {
             else if ((r.copyId ?? -1) >= 0) covered.add(r.copyId)
             else if (r.sentDate > 0) unmatched.push(r)
         }
-        const candidates = messages.filter(m => m.from === "You" && !m.draft && !covered.has(m.id)).sort((a, b) => a.date - b.date)
+        const candidates = messages.filter(m => m.own && !m.draft && !covered.has(m.id)).sort((a, b) => a.date - b.date)
         for (const r of unmatched.sort((a, b) => a.sentDate - b.sentDate)) {
             const at = candidates.findIndex(m => !(r.baseIds ?? []).includes(m.id) && Math.abs(m.date - r.sentDate) <= 300)
             if (at >= 0) seen[r.key] = candidates.splice(at, 1)[0]

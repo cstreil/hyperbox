@@ -432,7 +432,10 @@ impl cxx_qt::Initialize for qobject::MailService {
                 let membership_changed = event.is_none();
                 let sent = match event {
                     Some(Event::ActionFailed { error, .. }) => {
-                        let text = format!("Could not apply a change: {error}");
+                        let text = crate::i18n::tr_args(
+                            "Could not apply a change: %1",
+                            &[&crate::external_texts::error_text(&error)],
+                        );
                         qt.queue(move |service| service.notice(QString::from(text.as_str())))
                     }
                     // Refresh on changes to either the configured accounts or their sync states.
@@ -588,9 +591,9 @@ impl qobject::MailService {
                 let context = match result {
                     Ok(context) => context,
                     Err(e) => {
-                        service
-                            .as_mut()
-                            .notice(QString::from(e.to_string().as_str()));
+                        service.as_mut().notice(QString::from(
+                            crate::external_texts::error_text(&e).as_str(),
+                        ));
                         Value::Null
                     }
                 };
@@ -610,7 +613,9 @@ impl qobject::MailService {
             let remove = (source > 0.0 && source != destination).then_some(FolderId(source as i64));
             commands::move_to(&s.engine, id, vec![target], remove.into_iter().collect()).await?;
             let _ = qt.queue(move |service| {
-                service.action_completed(QString::from(format!("Moved to {name}").as_str()))
+                service.action_completed(QString::from(
+                    crate::i18n::tr_args("Moved to %1", &[&name]).as_str(),
+                ))
             });
             Ok(())
         });
@@ -648,7 +653,8 @@ impl qobject::MailService {
                     .await?;
             }
             let _ = qt.queue(|service| {
-                service.action_completed(QString::from("Marked as unread from here"))
+                service
+                    .action_completed(QString::from(crate::i18n::tr("Marked as unread from here")))
             });
             Ok(())
         });
@@ -693,7 +699,7 @@ impl qobject::MailService {
                     })
                 }
                 Err(e) => {
-                    let text = e.to_string();
+                    let text = crate::external_texts::error_text(&e);
                     qt.queue(move |service| {
                         service.account_removed(account, QString::from(text.as_str()))
                     })
@@ -711,7 +717,7 @@ impl qobject::MailService {
         s.spawn(async move {
             let error = match s.update_account(id, &name, tone).await {
                 Ok(()) => String::new(),
-                Err(e) => e.to_string(),
+                Err(e) => crate::external_texts::error_text(&e),
             };
             let _ = qt.queue(move |service| {
                 service.account_updated(account, QString::from(error.as_str()));
@@ -736,7 +742,7 @@ impl qobject::MailService {
                 .await
             {
                 Ok(()) => (true, String::new()),
-                Err(e) => (false, e.to_string()),
+                Err(e) => (false, crate::external_texts::error_text(&e)),
             };
             let _ = qt.queue(move |service| {
                 service.account_avatar_result(account, ok, QString::from(message.as_str()));
@@ -767,10 +773,11 @@ impl qobject::MailService {
                 Ok(true) => (true, String::new()),
                 Ok(false) => (
                     false,
-                    "Hyperbox found no photo for this address. Choose an image from your computer."
-                        .into(),
+                    crate::i18n::tr(
+                        "Hyperbox found no photo for this address. Choose an image from your computer.",
+                    ),
                 ),
-                Err(e) => (false, e.to_string()),
+                Err(e) => (false, crate::external_texts::error_text(&e)),
             };
             let _ = qt.queue(move |service| {
                 service.account_avatar_result(account, ok, QString::from(message.as_str()));
@@ -824,7 +831,11 @@ impl qobject::MailService {
         let qt = self.qt_thread();
         let work = change(service());
         service().spawn(async move {
-            let error = work.await.err().map(|e| e.to_string()).unwrap_or_default();
+            let error = work
+                .await
+                .err()
+                .map(|e| crate::external_texts::error_text(&e))
+                .unwrap_or_default();
             let _ = qt.queue(move |service| {
                 service.account_updated(account, QString::from(error.as_str()));
             });
@@ -861,7 +872,9 @@ impl qobject::MailService {
             match stored {
                 Ok(serde_json::Value::Null) => s.remove_signature(id, &address).await,
                 Ok(stored) => s.save_stored_signature(id, &address, stored).await,
-                Err(_) => Err(Error::Invalid("Could not read the signature.".into())),
+                Err(_) => Err(Error::Invalid(crate::i18n::tr(
+                    "Could not read the signature.",
+                ))),
             }
         });
     }
@@ -898,9 +911,11 @@ impl qobject::MailService {
         s.spawn(async move {
             let error = match window {
                 Some(window) => s.set_sync_window(window).await.err(),
-                None => Some(Error::Invalid("This sync window is not valid.".into())),
+                None => Some(Error::Invalid(crate::i18n::tr(
+                    "This sync window is not valid.",
+                ))),
             }
-            .map_or_else(String::new, |e| e.to_string());
+            .map_or_else(String::new, |e| crate::external_texts::error_text(&e));
             let _ = qt.queue(move |service| {
                 service.sync_window_saved(QString::from(error.as_str()));
             });
@@ -916,7 +931,7 @@ impl qobject::MailService {
                 Ok(order) => s.reorder_accounts(&order).await.err(),
                 Err(e) => Some(e),
             }
-            .map_or_else(String::new, |e| e.to_string());
+            .map_or_else(String::new, |e| crate::external_texts::error_text(&e));
             let _ = qt.queue(move |service| {
                 service.account_order_saved(QString::from(error.as_str()));
             });
@@ -937,7 +952,7 @@ impl qobject::MailService {
         let s = service();
         s.spawn_change(async move {
             if let Err(e) = action(s, id).await {
-                let text = e.to_string();
+                let text = crate::external_texts::error_text(&e);
                 let _ = qt.queue(move |service| service.notice(QString::from(text.as_str())));
             }
         });

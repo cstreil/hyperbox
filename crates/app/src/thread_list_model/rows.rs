@@ -149,7 +149,7 @@ pub(super) fn rows(s: &Service, threads: Vec<ThreadRow>) -> Vec<Row> {
                 .senders
                 .iter()
                 .find(|a| own.is_none_or(|own| !a.email.eq_ignore_ascii_case(own)));
-            let from = sender.map_or_else(|| "You".to_string(), view::display_name);
+            let from = sender.map_or_else(|| crate::i18n::tr("You"), view::display_name);
             let sender_email = sender
                 .or_else(|| thread.senders.first())
                 .map(|a| a.email.clone())

@@ -8,6 +8,9 @@ use hyperbox_core::contract::query::{Clause, FolderRef, Query, Term};
 use serde::Serialize;
 use serde_json::Value;
 
+use crate::i18n::{effective_language, tr};
+use hyperbox_core::language::Language;
+
 /// A mailbox the list can show, in one Account or in all of them.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub enum Mailbox {
@@ -190,6 +193,53 @@ const CATEGORIES: [&str; 4] = [
     "CATEGORY_FORUMS",
 ];
 
+/// The translated label of a built-in mailbox row.
+fn mailbox_label(key: &str, fallback: &str) -> String {
+    match key {
+        "inbox" => tr("Inbox"),
+        "starred" => tr("Starred"),
+        "sent" => tr("Sent"),
+        "drafts" => tr("Drafts"),
+        "archive" => tr("Archive"),
+        "spam" => tr("Spam"),
+        "trash" => tr("Trash"),
+        _ => tr(fallback),
+    }
+}
+
+/// The translated label of a built-in Folder (mailbox role or Gmail category), else `None`.
+/// The English app keeps the server's own Folder name, such as "Deleted Items".
+fn built_in_label(f: &Folder) -> Option<String> {
+    if effective_language() == Language::English {
+        return None;
+    }
+    match f.role {
+        Some(FolderRole::Inbox) => Some(tr("Inbox")),
+        Some(FolderRole::Sent) => Some(tr("Sent")),
+        Some(FolderRole::Drafts) => Some(tr("Drafts")),
+        Some(FolderRole::Archive) => Some(tr("Archive")),
+        Some(FolderRole::Trash) => Some(tr("Trash")),
+        Some(FolderRole::Spam) => Some(tr("Spam")),
+        _ => match f.remote_id.as_str() {
+            "CATEGORY_PROMOTIONS" => Some(tr("Promotions")),
+            "CATEGORY_SOCIAL" => Some(tr("Social")),
+            "CATEGORY_UPDATES" => Some(tr("Updates")),
+            "CATEGORY_FORUMS" => Some(tr("Forums")),
+            _ => None,
+        },
+    }
+}
+
+/// A Folder's label in the sidebar: its last path part, or its built-in name.
+pub(crate) fn folder_label(f: &Folder) -> String {
+    built_in_label(f).unwrap_or_else(|| f.name.rsplit('/').next().unwrap_or(&f.name).to_owned())
+}
+
+/// A Folder's full label in a thread header: its path, or its built-in name.
+pub(crate) fn folder_full_label(f: &Folder) -> String {
+    built_in_label(f).unwrap_or_else(|| f.name.clone())
+}
+
 /// The sidebar rows of an Account: its mailboxes, its Gmail categories, then the [`tree`] of
 /// its own Folders.
 pub fn rows(folders: &[Folder]) -> Vec<Row> {
@@ -198,7 +248,7 @@ pub fn rows(folders: &[Folder]) -> Vec<Row> {
         .map(|&(key, label, icon, counted)| Row {
             key,
             folder: String::new(),
-            label: label.into(),
+            label: mailbox_label(key, label),
             icon,
             depth: 0,
             counted,
@@ -257,7 +307,7 @@ fn folder_row(f: &Folder, depth: usize, counted: Counted) -> Row {
     Row {
         key: "",
         folder: f.name.clone(),
-        label: f.name.rsplit('/').next().unwrap_or(&f.name).to_owned(),
+        label: folder_label(f),
         icon: "folder",
         depth,
         counted,
@@ -357,6 +407,16 @@ mod tests {
 
         accounts[0].settings = with_unified(&accounts[0].settings, true);
         assert_eq!(accounts[0].settings, serde_json::json!({ "sync_days": 30 }));
+    }
+
+    #[test]
+    fn english_keeps_the_servers_folder_name() {
+        let trash = folder(1, "TRASH", "Deleted Items", Some(FolderRole::Trash));
+        assert_eq!(folder_full_label(&trash), "Deleted Items");
+        assert_eq!(folder_label(&trash), "Deleted Items");
+        assert_eq!(rows(&[trash])[6].label, "Trash");
+        let category = folder(2, "CATEGORY_PROMOTIONS", "Werbung", None);
+        assert_eq!(folder_full_label(&category), "Werbung");
     }
 
     #[test]

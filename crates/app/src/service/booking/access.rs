@@ -12,6 +12,7 @@ use tokio::sync::oneshot;
 
 use super::defaults::calendar_kind;
 use super::{Answer, Bookings, Consent, Kind, Refusal, service};
+use crate::i18n::{tr, tr_args};
 use crate::service::calendar::ConsentError;
 
 impl Bookings {
@@ -78,7 +79,7 @@ const NO_ANSWER: &str =
 pub(super) fn step_refusal(failure: Failure) -> Refusal {
     if failure.retries() {
         Refusal {
-            text: NO_ANSWER.into(),
+            text: tr(NO_ANSWER),
             field: String::new(),
             code: "unreachable".into(),
         }
@@ -114,7 +115,10 @@ fn refused_text(credential: &Credential) -> String {
     let account = match credential {
         Credential::Google { account, .. } | Credential::CalDav { account, .. } => account,
     };
-    format!("Gmail · {account}: Google refused this calendar sign-in.")
+    tr_args(
+        "Gmail · %1: Google refused this calendar sign-in.",
+        &[account],
+    )
 }
 
 /// The accounts' calendar access as booking gives it to the service: the app's keyring and
@@ -156,10 +160,10 @@ impl Access for Keyring {
             let secrets = service()
                 .secrets
                 .clone()
-                .ok_or_else(|| Refusal::text("Booking needs the system keyring."))?;
+                .ok_or_else(|| Refusal::text(tr("Booking needs the system keyring.")))?;
             grants::forget(secrets.as_ref(), id, grant)
                 .await
-                .map_err(|_| Refusal::text("Hyperbox could not change your keyring."))
+                .map_err(|_| Refusal::text(tr("Hyperbox could not change your keyring.")))
         })
     }
 
@@ -178,7 +182,7 @@ impl Keyring {
         let s = service();
         let account = s
             .account(id)
-            .ok_or_else(|| Refusal::text("This account was removed."))?;
+            .ok_or_else(|| Refusal::text(tr("This account was removed.")))?;
         if s.is_demo() {
             return Ok(match calendar_kind(&account) {
                 Some(Kind::CalDav { url, user, .. }) => Credential::CalDav {
@@ -197,7 +201,7 @@ impl Keyring {
         let secrets = s
             .secrets
             .clone()
-            .ok_or_else(|| Refusal::text("Booking needs the system keyring."))?;
+            .ok_or_else(|| Refusal::text(tr("Booking needs the system keyring.")))?;
         match calendar_kind(&account) {
             Some(Kind::Google { own_read_grant }) => {
                 let client = crate::service::calendar::oauth()
@@ -207,7 +211,7 @@ impl Keyring {
                     .grant(id, SecretKind::CalendarWriteRefreshToken, client, consent)
                     .await?
                     .ok_or_else(|| {
-                        Refusal::text("Google did not give Hyperbox permission to add events.")
+                        Refusal::text(tr("Google did not give Hyperbox permission to add events."))
                     })?;
                 // Only a grant of its own: the mail grant never leaves this computer.
                 let read_refresh_token = if own_read_grant {
@@ -228,7 +232,7 @@ impl Keyring {
                     .await
                     .ok()
                     .flatten()
-                    .ok_or_else(|| Refusal::text("No password is saved for this account."))?;
+                    .ok_or_else(|| Refusal::text(tr("No password is saved for this account.")))?;
                 Ok(Credential::CalDav {
                     account: account.address.clone(),
                     url,
@@ -236,9 +240,9 @@ impl Keyring {
                     password,
                 })
             }
-            None => Err(Refusal::text(format!(
-                "Booking cannot use the calendar of {} yet.",
-                account.address
+            None => Err(Refusal::text(tr_args(
+                "Booking cannot use the calendar of %1 yet.",
+                &[&account.address],
             ))),
         }
     }
@@ -254,9 +258,9 @@ impl Keyring {
         let secrets = service()
             .secrets
             .clone()
-            .ok_or_else(|| Refusal::text("Booking needs the system keyring."))?;
+            .ok_or_else(|| Refusal::text(tr("Booking needs the system keyring.")))?;
         let load = || grants::load(secrets.as_ref(), id, kind, client);
-        let unread = |_| Refusal::text("Hyperbox could not read your keyring.");
+        let unread = |_| Refusal::text(tr("Hyperbox could not read your keyring."));
         if let Some(grant) = load().await.map_err(unread)? {
             return Ok(Some(grant));
         }
@@ -284,7 +288,7 @@ impl Keyring {
         match result {
             Ok(true) => Ok(()),
             Ok(false) => Err(Refusal {
-                text: "Booking was not turned on.".into(),
+                text: tr("Booking was not turned on."),
                 field: String::new(),
                 code: "cancelled".into(),
             }),

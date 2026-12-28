@@ -8,6 +8,7 @@ use hyperbox_migrate::file::{AccountRow, Holder, SignIn};
 use hyperbox_sync::DEFAULT_POLL;
 
 use super::{Service, adding, free_tone};
+use crate::i18n::tr;
 use crate::migrate::file::accounts;
 
 /// What became of one account of a file.
@@ -61,9 +62,9 @@ impl Service {
         let secrets = self
             .secrets
             .clone()
-            .ok_or_else(|| Error::Invalid("The demo cannot add accounts.".into()))?;
+            .ok_or_else(|| Error::Invalid(tr("The demo cannot add accounts.")))?;
         if !accounts::usable(row) {
-            return Err(Error::Invalid("The address is not valid.".into()));
+            return Err(Error::Invalid(tr("The address is not valid.")));
         }
         let own: Vec<(SecretKind, &str)> = (sign_ins.iter())
             .filter(|s| s.holder == Holder::Account(row.key) && !s.secret.is_empty())

@@ -17,6 +17,8 @@ use hyperbox_core::contract::{
 use hyperbox_gmail::calendar::BASE_URL;
 use hyperbox_store::calendar::FailedCalendar;
 use jiff::{ToSpan, civil::Date, tz::TimeZone};
+
+use crate::i18n::{tr, tr_args};
 use std::collections::HashSet;
 use std::fmt;
 use tokio::sync::oneshot;
@@ -53,10 +55,11 @@ impl ConsentError {
     /// What happened and the next step, for the person.
     pub(crate) fn text(&self) -> String {
         match self {
-            ConsentError::WrongAccount { expected, got } => {
-                format!("You chose {got}. On the Google page, choose {expected}.")
-            }
-            ConsentError::Failed(e) => e.to_string(),
+            ConsentError::WrongAccount { expected, got } => tr_args(
+                "You chose %1. On the Google page, choose %2.",
+                &[got, expected],
+            ),
+            ConsentError::Failed(e) => crate::external_texts::error_text(e),
         }
     }
 }
@@ -128,7 +131,7 @@ pub(crate) fn google_client_available() -> bool {
 }
 
 fn week(start: &str) -> Result<CalendarRange> {
-    let invalid = |_| Error::Invalid("This week is outside the supported date range.".into());
+    let invalid = |_| Error::Invalid(tr("This week is outside the supported date range."));
     let first: Date = start.parse().map_err(invalid)?;
     let end = first.checked_add(7.days()).map_err(invalid)?;
     let zone = TimeZone::system();
@@ -153,10 +156,9 @@ impl Service {
         cancelled: oneshot::Receiver<()>,
     ) -> std::result::Result<bool, ConsentError> {
         if !self.desktop_enabled() {
-            return Err(Error::Offline(
-                "Calendar connections are unavailable in this mode.".into(),
-            )
-            .into());
+            return Err(
+                Error::Offline(tr("Calendar connections are unavailable in this mode.")).into(),
+            );
         }
         self.authorize_calendar_with(id, browser, cancelled, oauth()?, BASE_URL)
             .await
@@ -171,12 +173,12 @@ impl Service {
         base_url: &str,
     ) -> std::result::Result<bool, ConsentError> {
         let account = self.account(id).filter(supports_google).ok_or_else(|| {
-            Error::Invalid("Select a Google account to connect its calendar.".into())
+            Error::Invalid(tr("Select a Google account to connect its calendar."))
         })?;
         let secrets = self
             .secrets
             .as_ref()
-            .ok_or_else(|| Error::Invalid("Calendar connection unavailable.".into()))?
+            .ok_or_else(|| Error::Invalid(tr("Calendar connection unavailable.")))?
             .clone();
         let Some(grant) = self
             .calendar_consent(&oauth, &account.address, false, browser, &mut cancelled)
@@ -191,7 +193,7 @@ impl Service {
         };
         let mut account = self
             .account(id)
-            .ok_or_else(|| Error::NotFound("This account was removed.".into()))?;
+            .ok_or_else(|| Error::NotFound(tr("This account was removed.")))?;
         let mut readers = self.backends.calendars().lock_readers().await;
         if !matches!(
             cancelled.try_recv(),
@@ -240,7 +242,7 @@ impl Service {
             browser(sign_in.url());
             sign_in.finish().await.map_err(|e| match e {
                 SignInFailure::Refused(reason) if reason.contains("access_denied") => {
-                    Error::Auth("Calendar access was declined.".into()).into()
+                    Error::Auth(tr("Calendar access was declined.")).into()
                 }
                 SignInFailure::WrongAccount { expected, got } => {
                     ConsentError::WrongAccount { expected, got }
@@ -252,7 +254,9 @@ impl Service {
             biased;
             _ = cancelled => Ok(None),
             result = tokio::time::timeout(SIGN_IN_TIMEOUT, authorize) => result
-                .map_err(|_| Error::Invalid("Google sign-in timed out. Try connecting again.".into()))?.map(Some),
+                .map_err(|_| {
+                    Error::Invalid(tr("Google sign-in timed out. Try connecting again."))
+                })?.map(Some),
         }
     }
 
@@ -265,10 +269,9 @@ impl Service {
         cancelled: oneshot::Receiver<()>,
     ) -> std::result::Result<bool, ConsentError> {
         if !self.desktop_enabled() {
-            return Err(Error::Offline(
-                "Calendar connections are unavailable in this mode.".into(),
-            )
-            .into());
+            return Err(
+                Error::Offline(tr("Calendar connections are unavailable in this mode.")).into(),
+            );
         }
         self.authorize_calendar_writes_with(id, browser, cancelled, oauth()?, BASE_URL)
             .await
@@ -282,13 +285,14 @@ impl Service {
         oauth: GoogleOAuth,
         base: &str,
     ) -> std::result::Result<bool, ConsentError> {
-        let account = self.account(id).filter(connected).ok_or_else(|| {
-            Error::Invalid("Connect Google Calendar before saving events.".into())
-        })?;
+        let account = self
+            .account(id)
+            .filter(connected)
+            .ok_or_else(|| Error::Invalid(tr("Connect Google Calendar before saving events.")))?;
         let secrets = self
             .secrets
             .as_ref()
-            .ok_or_else(|| Error::Invalid("Calendar connection unavailable.".into()))?
+            .ok_or_else(|| Error::Invalid(tr("Calendar connection unavailable.")))?
             .clone();
         let Some(grant) = self
             .calendar_consent(&oauth, &account.address, true, browser, &mut cancelled)
@@ -298,7 +302,7 @@ impl Service {
         };
         let _change = self.account_changes.lock().await;
         if !self.account(id).is_some_and(|account| connected(&account)) {
-            return Err(Error::NotFound("This account was removed.".into()).into());
+            return Err(Error::NotFound(tr("This account was removed.")).into());
         }
         let mut writers = self.backends.calendars().lock_writers().await;
         if cancelled.try_recv() != Err(oneshot::error::TryRecvError::Empty) {
@@ -323,7 +327,7 @@ impl Service {
 
     pub(crate) async fn refresh_calendar(&self, id: AccountId, start: &str) -> Result<Refresh> {
         if !self.desktop_enabled() {
-            return Err(Error::Offline("Calendar sync is offline.".into()));
+            return Err(Error::Offline(tr("Calendar sync is offline.")));
         }
         self.refresh_week(id, start).await
     }
@@ -336,7 +340,7 @@ impl Service {
             .account(id)
             .filter(connected)
             .and_then(|account| self.backends.calendar(&account))
-            .ok_or_else(|| Error::Invalid("Connect this calendar first.".into()))?;
+            .ok_or_else(|| Error::Invalid(tr("Connect this calendar first.")))?;
         self.refresh_calendar_with(id, start, source.as_ref()).await
     }
 
@@ -418,7 +422,7 @@ async fn read_week(
         {
             Ok(page) if page.more && !seen.insert(page.cursor.clone()) => {
                 return Err((
-                    Error::Rejected("Repeated calendar page".into()),
+                    Error::Rejected(tr("Repeated calendar page")),
                     Box::new(update.info),
                 ));
             }

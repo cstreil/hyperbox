@@ -178,7 +178,10 @@ fn failed(e: &Failed) -> Value {
     match e {
         Failed::Stopped => json!({ "state": "stopped" }),
         Failed::NoRoom => json!({ "state": "full" }),
-        Failed::Error(why) => json!({ "state": "failed", "why": why }),
+        Failed::Error(why) => json!({
+            "state": "failed",
+            "why": crate::external_texts::text(why),
+        }),
     }
 }
 

@@ -192,7 +192,7 @@ fn card(account: AccountId, own: &str, invitation: &Invitation, outbox: &[Outbox
                 OutboxState::Failed(reason) => Some(reason.clone()),
                 _ => None,
             }) {
-                Some(reason) => ("failed", reason),
+                Some(reason) => ("failed", crate::external_texts::text(&reason)),
                 None if mine.iter().any(|i| i.state == OutboxState::Sending) => {
                     ("sending", String::new())
                 }

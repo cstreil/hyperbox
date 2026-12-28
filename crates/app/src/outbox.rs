@@ -49,6 +49,11 @@ impl OutboxView {
             OutboxState::Failed(reason) => ("failed", reason.clone()),
             _ => ("queued", String::new()),
         };
+        let failure = matches!(item.state, OutboxState::Failed(_)).then(|| failure_view(&reason));
+        let reason = match item.state {
+            OutboxState::Failed(_) => crate::external_texts::text(&reason),
+            _ => reason,
+        };
         Self {
             id: item.id.0,
             account: item.account.0,
@@ -66,7 +71,7 @@ impl OutboxView {
             held_ms: item.held_ms,
             sent_date: item.sent_date,
             state,
-            failure: matches!(item.state, OutboxState::Failed(_)).then(|| failure_view(&reason)),
+            failure,
             reason,
             scheduled: item.scheduled,
             cancel_on_reply: item.cancel_on_reply,

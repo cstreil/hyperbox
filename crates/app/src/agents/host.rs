@@ -183,7 +183,8 @@ fn fold_quotes(text: &str) -> String {
     let mut out = Vec::with_capacity(lines.len());
     let mut i = 0;
     while i < lines.len() {
-        let header = lines[i].trim_end().ends_with("wrote:") && quote_follows(i + 1);
+        let follows = quote_follows(i + 1);
+        let header = crate::plain::is_quote_header(lines[i], follows) && follows;
         if !header && !quoted(lines[i]) {
             out.push(lines[i]);
             i += 1;
@@ -1718,6 +1719,11 @@ mod tests {
             "Thanks, see below.\n\n[quoted text folded]\n\nBest,\nSam"
         );
         assert_eq!(fold_quotes("no quote here"), "no quote here");
+        let german = "Danke.\n\nAm Di., 10. Nov. 2026 um 09:41 schrieb Lina Haddad <lina@example.com>:\n> eins\n> zwei\n\nBis bald";
+        assert_eq!(
+            fold_quotes(german),
+            "Danke.\n\n[quoted text folded]\n\nBis bald"
+        );
         let (short, was_cut) = cut("héllo wörld", 5);
         assert_eq!((short.as_str(), was_cut), ("héllo", true));
     }

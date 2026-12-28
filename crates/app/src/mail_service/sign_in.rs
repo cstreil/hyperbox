@@ -75,8 +75,18 @@ impl qobject::MailService {
         let browser = {
             let report = report.clone();
             move |url: &str| {
-                report("browser", BROWSER_TEXT.into(), url.into(), String::new());
-                report("waiting", WAITING_TEXT.into(), String::new(), String::new());
+                report(
+                    "browser",
+                    crate::i18n::tr(BROWSER_TEXT),
+                    url.into(),
+                    String::new(),
+                );
+                report(
+                    "waiting",
+                    crate::i18n::tr(WAITING_TEXT),
+                    String::new(),
+                    String::new(),
+                );
             }
         };
         type SignIn = Pin<Box<dyn Future<Output = Result<Account, SignInError>> + Send>>;
@@ -133,11 +143,11 @@ impl qobject::MailService {
             move |url: &str| {
                 report(
                     "browser",
-                    sign_in_json(MICROSOFT_BROWSER_TEXT.into(), url, ""),
+                    sign_in_json(crate::i18n::tr(MICROSOFT_BROWSER_TEXT), url, ""),
                 );
                 report(
                     "waiting",
-                    sign_in_json(MICROSOFT_WAITING_TEXT.into(), "", ""),
+                    sign_in_json(crate::i18n::tr(MICROSOFT_WAITING_TEXT), "", ""),
                 );
             }
         };
@@ -203,7 +213,10 @@ impl qobject::MailService {
                                 fixing::Answer::Works => (
                                     "done",
                                     sign_in_json(
-                                        format!("{} is syncing again", signed_in.name),
+                                        crate::i18n::tr_args(
+                                            "%1 is syncing again",
+                                            &[&signed_in.name],
+                                        ),
                                         "",
                                         "",
                                     ),

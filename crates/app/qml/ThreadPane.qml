@@ -29,7 +29,11 @@ ReaderPane {
     readonly property string currentFolder: {
         if (root.searching) return ""
         const folder = root.ownWindow ? root.folderView : root.shell.folder
-        if (folder !== "") return folder
+        if (folder !== "") {
+            // As the thread's folder names: a built-in name, else the whole path ("Work/Clients").
+            const label = root.shell ? root.shell.folderLabel(folder) : ""
+            return label === "" || label === folder.split("/").pop() ? folder : label
+        }
         const mailbox = root.ownWindow ? root.mailboxView : root.shell.mailbox
         if (mailbox === "inbox") return qsTr("Inbox")
         return root.ownWindow ? "" : root.shell.mailboxTitle

@@ -11,6 +11,7 @@ use hyperbox_signature::{Design, Policy, Signature, sanitize};
 
 use super::rich::Rich;
 use super::valid_address;
+use crate::i18n::{tr, tr_args};
 
 /// `settings` key: the name shown with the Account's own address.
 pub const SENDER_NAME: &str = "sender_name";
@@ -197,7 +198,7 @@ fn signature_list(account: &mut Account) -> &mut serde_json::Map<String, Value> 
 
 fn own_address(account: &Account, email: &str) -> Result<String, String> {
     if !addresses(account).iter().any(|a| same(&a.email, email)) {
-        return Err("This address is not in the account.".into());
+        return Err(tr("This address is not in the account."));
     }
     Ok(email.trim().to_lowercase())
 }
@@ -214,7 +215,7 @@ pub fn set_stored_signature(
         Signature::from_stored(&stored),
         Err(hyperbox_signature::StoredError::Invalid)
     ) {
-        return Err("Could not read the signature.".into());
+        return Err(tr("Could not read the signature."));
     }
     signature_list(account).insert(key, stored);
     Ok(())
@@ -228,7 +229,7 @@ pub fn set_designed_signature(
     stored: Value,
 ) -> Result<(), String> {
     if stored.get("v").is_none() {
-        return Err("Could not read the signature.".into());
+        return Err(tr("Could not read the signature."));
     }
     set_stored_signature(account, email, stored)
 }
@@ -252,7 +253,7 @@ pub fn set_signature_switches(
     let stored = signature_list(account)
         .get_mut(&key)
         .and_then(Value::as_object_mut)
-        .ok_or_else(|| "This address has no signature.".to_owned())?;
+        .ok_or_else(|| tr("This address has no signature."))?;
     stored.insert("forReplies".into(), Value::Bool(for_replies));
     stored.insert("aboveQuote".into(), Value::Bool(above_quote));
     Ok(())
@@ -288,10 +289,10 @@ pub fn set_signature(
 pub fn save_identity(account: &mut Account, email: &str, name: &str) -> Result<(), String> {
     let email = email.trim();
     if !valid_address(email) {
-        return Err(format!("“{email}” is not a valid address."));
+        return Err(tr_args("“%1” is not a valid address.", &[&email]));
     }
     if same(email, &account.address) {
-        return Err("This is the account’s own address.".into());
+        return Err(tr("This is the account’s own address."));
     }
     let name = clean_name(name);
     match account

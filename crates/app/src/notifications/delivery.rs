@@ -18,6 +18,7 @@ use tokio::sync::{broadcast, mpsc, watch};
 use super::calendar_watch::{self as watch_cal, Clock, Kind, Seen};
 use super::reminders::{self, Upcoming};
 use super::{Preferences, Scope, qobject::DesktopNotifications};
+use crate::i18n::{tr, tr_args, trn};
 use crate::service::service;
 
 /// Why the account's new mail gets no notification now: its preferences, or the account is out
@@ -175,20 +176,23 @@ fn mail_notice(
     let overdue = rows.iter().all(|r| received(r) < now.saturating_sub(3600));
     let (mut title, body, thread) = if overdue {
         let title = match (count, people) {
-            (1, true) => "1 new message from a person".into(),
-            (_, true) => format!("{count} new messages from people"),
-            (1, false) => "1 new message".into(),
-            (_, false) => format!("{count} new messages"),
+            (1, true) => tr("1 new message from a person"),
+            (_, true) => trn("%n new messages from people", count as i64),
+            (1, false) => tr("1 new message"),
+            (_, false) => trn("%n new messages", count as i64),
         };
-        (title, "While you were offline.".into(), None)
+        (title, tr("While you were offline."), None)
     } else {
         // Geary's look (owner, 2026-11-21): the newest names the notification and a click
         // opens it; the others are a count.
-        let mut body = text_or(&first.subject, "No subject");
+        let mut body = text_or(&first.subject, &tr("No subject"));
         match count - 1 {
             0 => {}
-            1 => body.push_str("\n(1 other new message)"),
-            others => body.push_str(&format!("\n({others} other new messages)")),
+            1 => body.push_str(&format!("\n{}", tr("(1 other new message)"))),
+            others => body.push_str(&format!(
+                "\n{}",
+                trn("(%n other new messages)", others as i64)
+            )),
         }
         (sender(first), body, Some(first.thread.0))
     };
@@ -284,27 +288,37 @@ impl<N: Notifier> Delivery<N> {
             _ if key.calendar() => Category::Calendar,
             _ => Category::Mail,
         };
-        let update_button;
-        let buttons: &[(&str, &str)] = match &notice.event {
+        let labels: Vec<(&str, String)> = match &notice.event {
             Some(EventTarget {
                 kind: Notifies::Invitation { .. },
                 ..
-            }) => &ANSWERS,
-            Some(EventTarget { join: Some(_), .. }) => &[(JOIN, "Join")],
+            }) => ANSWERS
+                .iter()
+                .map(|(key, _)| {
+                    let label = match *key {
+                        "accepted" => tr("Yes"),
+                        "tentative" => tr("Maybe"),
+                        _ => tr("No"),
+                    };
+                    (*key, label)
+                })
+                .collect(),
+            Some(EventTarget { join: Some(_), .. }) => vec![(JOIN, tr("Join"))],
             None if key == Key::AppUpdate => match &self.update_button {
-                Some(label) => {
-                    update_button = [(UPDATE, label.as_str())];
-                    &update_button
-                }
-                None => &[],
+                Some(label) => vec![(UPDATE, label.clone())],
+                None => Vec::new(),
             },
-            _ => &[],
+            _ => Vec::new(),
         };
+        let buttons: Vec<(&str, &str)> = labels
+            .iter()
+            .map(|(key, label)| (*key, label.as_str()))
+            .collect();
         let text = desktop::Notice {
             summary: &notice.title,
             body: &notice.body,
             category,
-            buttons,
+            buttons: &buttons,
         };
         let replaces = previous.map(|(id, _)| id.clone());
         match bus.show(replaces.as_ref(), &text).await {
@@ -448,11 +462,12 @@ impl<N: Notifier> Delivery<N> {
                     debug(|| format!("account {}: no reply: not sent: {why}", account.0));
                     return;
                 }
+                let subject = text_or(&subject, &tr("No subject"));
                 self.show(
                     Key::NoReply(account, thread.0),
                     Notice {
-                        title: format!("No reply to “{}”", text_or(&subject, "No subject")),
-                        body: "The thread is at the top of the Inbox again.".into(),
+                        title: tr_args("No reply to “%1”", &[&subject]),
+                        body: tr("The thread is at the top of the Inbox again."),
                         thread: Some(thread.0),
                         event: None,
                     },
@@ -472,20 +487,20 @@ impl<N: Notifier> Delivery<N> {
                 };
                 let (title, body) = if crate::service::signs_in_with_google(&a) {
                     (
-                        "Gmail asks to sign in again".into(),
-                        "Google asks every 7 days while Hyperbox is in testing.",
+                        tr("Gmail asks to sign in again"),
+                        tr("Google asks every 7 days while Hyperbox is in testing."),
                     )
                 } else {
                     (
-                        format!("{} stopped syncing", line(&a.name)),
-                        "Sign in again to get new mail.",
+                        tr_args("%1 stopped syncing", &[&line(&a.name)]),
+                        tr("Sign in again to get new mail."),
                     )
                 };
                 self.show(
                     Key::SignIn(account),
                     Notice {
                         title,
-                        body: body.into(),
+                        body,
                         thread: None,
                         event: None,
                     },
@@ -518,18 +533,18 @@ impl<N: Notifier> Delivery<N> {
                 if prefs.borrow().foreground {
                     return;
                 }
-                let subject = text_or(&item.subject, "No subject");
+                let subject = text_or(&item.subject, &tr("No subject"));
                 let title = if reason == hyperbox_core::contract::Error::SendUnconfirmed.to_string()
                 {
-                    format!("“{subject}” needs attention")
+                    tr_args("“%1” needs attention", &[&subject])
                 } else {
-                    format!("“{subject}” was not sent")
+                    tr_args("“%1” was not sent", &[&subject])
                 };
                 self.show(
                     Key::Failed(account, id),
                     Notice {
                         title,
-                        body: line(&reason),
+                        body: line(&crate::external_texts::text(&reason)),
                         thread: None,
                         event: None,
                     },
@@ -546,8 +561,8 @@ impl<N: Notifier> Delivery<N> {
                         };
                         // C9: the server would not take the answer; the card shows why.
                         let notice = Notice {
-                            title: format!("Your answer to “{title}” was not sent"),
-                            body: line(&message),
+                            title: tr_args("Your answer to “%1” was not sent", &[&title]),
+                            body: line(&crate::external_texts::text(&message)),
                             thread: None,
                             event: Some(EventTarget {
                                 account,
@@ -657,7 +672,7 @@ impl<N: Notifier> Delivery<N> {
                 .flatten()
                 .map(|a| line(&a.name));
             let notice = Notice {
-                title: line(reminders::title_or(&event.title)),
+                title: line(&reminders::title_or(&event.title)),
                 body: reminders::words(event, name.as_deref(), now),
                 thread: None,
                 event: Some(EventTarget {
@@ -843,7 +858,7 @@ impl<N: Notifier> Delivery<N> {
             }
             for f in found {
                 let e = &f.event;
-                let title = line(watch_cal::title_or(&e.title));
+                let title = line(&watch_cal::title_or(&e.title));
                 let soon = e.start_ms - now_ms() <= 10 * 60_000;
                 let (title, mut body, kind, join) = match &f.kind {
                     Kind::Invited => {
@@ -1075,8 +1090,8 @@ pub(super) async fn run<N, F>(
             request = requests.recv() => match request {
                 None => break,
                 Some(Request::StillRunning) => {
-                    state.show(Key::Background, Notice { title: "Hyperbox is still running".into(),
-                        body: "It keeps getting mail and sending from the Outbox. Quit from the menu to stop it.".into(), thread: None, event: None }).await;
+                    state.show(Key::Background, Notice { title: tr("Hyperbox is still running"),
+                        body: tr("It keeps getting mail and sending from the Outbox. Quit from the menu to stop it."), thread: None, event: None }).await;
                 }
                 Some(Request::AppUpdate { title, body, button }) => {
                     state.update_button = button;

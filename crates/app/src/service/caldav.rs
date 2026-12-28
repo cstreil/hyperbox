@@ -4,6 +4,7 @@
 //! (a Fastmail app password made for mail only), the person gives a calendar password.
 use super::Service;
 use crate::account_setup::{caldav_discovered, caldav_host, find_home};
+use crate::i18n::tr;
 use hyperbox_auth::SecretKind;
 use hyperbox_caldav::{CalDav, Credentials, Found};
 use hyperbox_core::contract::{
@@ -43,24 +44,24 @@ impl Service {
         let secrets = self
             .secrets
             .clone()
-            .ok_or_else(|| Error::Invalid("The demo cannot connect calendars.".into()))?;
+            .ok_or_else(|| Error::Invalid(tr("The demo cannot connect calendars.")))?;
         let account = self
             .account(id)
-            .ok_or_else(|| Error::NotFound("This account was removed.".into()))?;
+            .ok_or_else(|| Error::NotFound(tr("This account was removed.")))?;
         if account.calendar.is_some() {
             return Ok(());
         }
         if !can_connect(&account) {
-            return Err(Error::Invalid(
-                "This account cannot connect a calendar.".into(),
-            ));
+            return Err(Error::Invalid(tr(
+                "This account cannot connect a calendar.",
+            )));
         }
         let password = match &calendar_password {
             Some(password) => password.clone(),
             None => secrets
                 .load(id, SecretKind::Password)
                 .await?
-                .ok_or_else(|| Error::Auth("The mail password is not in the keyring.".into()))?,
+                .ok_or_else(|| Error::Auth(tr("The mail password is not in the keyring.")))?,
         };
         let user = match &account.mail.backend {
             MailBackend::Imap(endpoint) => endpoint.user.clone(),
@@ -79,7 +80,7 @@ impl Service {
             Found::Service(service) => service,
             // A host off the address's site needs the person's yes, which this page does not ask.
             Found::Unverified(_) => {
-                return Err(Error::NotFound("No calendar was found.".into()));
+                return Err(Error::NotFound(tr("No calendar was found.")));
             }
         };
         // The home must list: discovery can pass on a host that still refuses the calendar.
@@ -90,7 +91,7 @@ impl Service {
         let _change = self.account_changes.lock().await;
         let mut account = self
             .account(id)
-            .ok_or_else(|| Error::NotFound("This account was removed.".into()))?;
+            .ok_or_else(|| Error::NotFound(tr("This account was removed.")))?;
         if account.calendar.is_some() {
             return Ok(());
         }

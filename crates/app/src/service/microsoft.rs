@@ -25,6 +25,7 @@ use hyperbox_core::contract::model::{
 
 use super::Service;
 use super::sign_in::{SignInError, lock, refused_log};
+use crate::i18n::tr;
 
 /// The copy of the steps that are not errors (artboard SetupMicrosoft `waiting`).
 pub const MICROSOFT_BROWSER_TEXT: &str =
@@ -116,7 +117,7 @@ impl Service {
             grant,
             address,
         } = lock(&self.sign_in.signed_in).take().ok_or_else(|| {
-            SignInError::Failed(Error::Invalid("Sign in with Microsoft first.".into()))
+            SignInError::Failed(Error::Invalid(tr("Sign in with Microsoft first.")))
         })?;
         let _changing = self.account_changes.lock().await;
         if self.account_with_address(&address).is_some() {

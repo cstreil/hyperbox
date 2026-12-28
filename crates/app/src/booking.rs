@@ -283,11 +283,12 @@ fn text(args: &Value, key: &str) -> String {
 
 fn parse<T: serde::de::DeserializeOwned>(value: &Value) -> Answer<T> {
     serde_json::from_value(value.clone())
-        .map_err(|_| Refusal::text("Hyperbox could not read this request."))
+        .map_err(|_| Refusal::text(crate::i18n::tr("Hyperbox could not read this request.")))
 }
 
 fn to_json(value: impl serde::Serialize) -> Answer<Value> {
-    serde_json::to_value(value).map_err(|_| Refusal::text("Hyperbox could not read the answer."))
+    serde_json::to_value(value)
+        .map_err(|_| Refusal::text(crate::i18n::tr("Hyperbox could not read the answer.")))
 }
 
 /// One call of the screens. `args` is the JSON the QML sent.
@@ -364,13 +365,13 @@ async fn dispatch(op: &str, args: &Value, consent: &dyn Consent) -> Answer<Value
             let path = url::Url::parse(&text(args, "file"))
                 .ok()
                 .and_then(|u| u.to_file_path().ok())
-                .ok_or_else(|| Refusal::text("Choose where to save the file."))?;
+                .ok_or_else(|| Refusal::text(crate::i18n::tr("Choose where to save the file.")))?;
             Ok(json!({ "path": b.export_csv(view, path).await? }))
         }
         "webhooks" => to_json(b.webhooks().await?),
         "saveWebhook" => to_json(b.put_webhook(parse::<Webhook>(args)?).await?),
         "deleteWebhook" => to_json(b.delete_webhook(&text(args, "id")).await?),
         "insights" => to_json(b.insights(&text(args, "from"), &text(args, "to")).await?),
-        _ => Err(Refusal::text("Unknown booking call.")),
+        _ => Err(Refusal::text(crate::i18n::tr("Unknown booking call."))),
     }
 }

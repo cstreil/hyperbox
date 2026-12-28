@@ -245,21 +245,41 @@ fn depth(line: &str) -> (usize, &str) {
     (level, rest)
 }
 
-/// A reply header: "On Mon, 9 Nov 2026, Lina <lina@example.com> wrote:" (also cut over two
-/// lines), or a line that ends with ":" and names an address, right before a quote ("Le … a
-/// écrit :"). "Here is what Lina wrote:" in a person's own text is not one.
+/// A reply header in English or German: "On Mon, 9 Nov 2026, Lina <lina@example.com> wrote:"
+/// is written by Hyperbox's reply as "Am Di., 10. Nov. 2026 um 09:41 schrieb Lina
+/// Haddad <lina@example.com>:". A German line needs an address or a quoted line after it, so
+/// an ordinary sentence such as "Am Montag schrieb mir der Vermieter Folgendes:" is text.
+pub(crate) fn is_quote_header(text: &str, next_quote: bool) -> bool {
+    let text = text.trim();
+    (text.starts_with("On ") && text.ends_with("wrote:"))
+        || (text.starts_with("Am ")
+            && text.contains(" schrieb ")
+            && text.ends_with(':')
+            && (text.contains('@') || next_quote))
+}
+
+/// A reply header: English or German, also cut over two lines, or a line that ends with ":"
+/// and names an address, right before a quote ("Le … a écrit :"). "Here is what Lina wrote:"
+/// in a person's own text is not one.
 fn attribution(lines: &[(usize, &str)], n: usize) -> bool {
-    let starts_on = |t: &str| t.trim_start().starts_with("On ");
+    let starts_reply = |t: &str| {
+        let t = t.trim_start();
+        t.starts_with("On ") || t.starts_with("Am ")
+    };
     let (level, text) = lines[n];
     let text = text.trim();
     if level > 0 {
         return false;
     }
     // The first line of a header cut in two.
-    if starts_on(text)
-        && lines
-            .get(n + 1)
-            .is_some_and(|(level, next)| *level == 0 && next.trim().ends_with("wrote:"))
+    if starts_reply(text)
+        && lines.get(n + 1).is_some_and(|(level, next)| {
+            let next = next.trim();
+            *level == 0
+                && (next.ends_with("wrote:")
+                    || next.ends_with("schrieb:")
+                    || (text.starts_with("Am ") && next.ends_with(':') && next.contains('@')))
+        })
     {
         return true;
     }
@@ -272,9 +292,10 @@ fn attribution(lines: &[(usize, &str)], n: usize) -> bool {
         .is_some_and(|(level, _)| *level > 0);
     let wrapped = n
         .checked_sub(1)
-        .is_some_and(|prev| starts_on(lines[prev].1) && lines[prev].0 == 0);
-    (text.ends_with("wrote:") && (starts_on(text) || wrapped))
-        || (quote_next && (text.contains('@') || starts_on(text) || wrapped))
+        .is_some_and(|prev| starts_reply(lines[prev].1) && lines[prev].0 == 0);
+    is_quote_header(text, quote_next)
+        || (text.ends_with("wrote:") && (starts_reply(text) || wrapped))
+        || (quote_next && (text.contains('@') || starts_reply(text) || wrapped))
 }
 
 /// The first line of an original under a reply that has no quote markers (Outlook).
@@ -528,6 +549,39 @@ mod tests {
         );
         assert_eq!(short("mailto:a@example.com"), "a@example.com");
         assert_eq!(short("https://é.example.com/ü"), "https://é.example.com/ü");
+    }
+
+    #[test]
+    fn a_german_sentence_without_an_address_or_a_quote_is_text() {
+        let sentence = "Am Montag schrieb mir der Vermieter Folgendes:\nDas ist wichtig.";
+        assert_eq!(kinds(&blocks(sentence)), [(Kind::Text, 0, 0)]);
+        let quoted = "Am Montag schrieb mir der Vermieter Folgendes:\n> Das ist wichtig.";
+        assert_eq!(
+            kinds(&blocks(quoted)),
+            [(Kind::Quote, 0, 0), (Kind::Quote, 1, 0)]
+        );
+    }
+
+    #[test]
+    fn a_german_reply_header_is_a_quote() {
+        let text = "Danke.\n\n\
+                    Am Di., 10. Nov. 2026 um 09:41 schrieb Lina Haddad <lina@example.com>:\n\
+                    > Hallo!\n";
+        let b = blocks(text);
+        assert_eq!(
+            kinds(&b),
+            [(Kind::Text, 0, 0), (Kind::Quote, 0, 0), (Kind::Quote, 1, 0)]
+        );
+        assert_eq!(
+            b[1].text,
+            "Am Di., 10. Nov. 2026 um 09:41 schrieb Lina Haddad &lt;lina@example.com&gt;:"
+        );
+        assert_eq!(
+            kinds(&blocks(
+                "On Tue, 10 Nov 2026 at 09:41, Lina <lina@example.com> wrote:\n> Hi\n"
+            )),
+            [(Kind::Quote, 0, 0), (Kind::Quote, 1, 0)]
+        );
     }
 
     #[test]

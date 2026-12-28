@@ -30,6 +30,7 @@ use tokio::sync::oneshot;
 
 use super::Service;
 use super::microsoft::SignedIn;
+use crate::i18n::{tr, tr_args};
 
 /// How long a sign-in waits for the browser to come back. Google's pages for an app in Testing
 /// add a warning step, so the person gets time to read it.
@@ -38,9 +39,9 @@ pub const SIGN_IN_TIMEOUT: Duration = Duration::from_secs(10 * 60);
 /// The toast after a sign-in: a new Account, or one signed in again.
 pub fn done_text(account: &Account, again: bool) -> String {
     if again {
-        format!("{} is signed in again", account.name)
+        tr_args("%1 is signed in again", &[&account.name])
     } else {
-        format!("{} added", account.name)
+        tr_args("%1 added", &[&account.name])
     }
 }
 
@@ -269,72 +270,81 @@ impl SignInError {
             Issuer::Fastmail => ("Fastmail", String::new()),
         };
         match self {
-            SignInError::NotSetUp(ClientError::NotSetUp { file }) => format!(
-                "{name} sign-in is not set up. Put the Hyperbox {name} client in {}, then try \
-                 again.",
-                file.display()
-            ),
-            SignInError::NotSetUp(ClientError::Exposed { file, .. }) => format!(
-                "Other users can read {}. Run chmod 600 on it, then try again.",
-                file.display()
-            ),
-            SignInError::NotSetUp(ClientError::Unreadable { file, reason }) => format!(
-                "Hyperbox cannot read {} ({reason}). Fix the file, then try again.",
-                file.display()
-            ),
+            SignInError::NotSetUp(ClientError::NotSetUp { file }) => {
+                let path = file.display().to_string();
+                tr_args(
+                    "%1 sign-in is not set up. Put the Hyperbox %1 client in %2, then try again.",
+                    &[&name, &path],
+                )
+            }
+            SignInError::NotSetUp(ClientError::Exposed { file, .. }) => {
+                let path = file.display().to_string();
+                tr_args(
+                    "Other users can read %1. Run chmod 600 on it, then try again.",
+                    &[&path],
+                )
+            }
+            SignInError::NotSetUp(ClientError::Unreadable { file, reason }) => {
+                let path = file.display().to_string();
+                tr_args(
+                    "Hyperbox cannot read %1 (%2). Fix the file, then try again.",
+                    &[&path, reason],
+                )
+            }
             SignInError::BadClient(_) if issuer == Issuer::Fastmail => {
-                "Fastmail does not accept this device's Hyperbox client. Try again.".into()
+                tr("Fastmail does not accept this device's Hyperbox client. Try again.")
             }
-            SignInError::BadClient(_) => format!(
-                "{name} does not accept the Hyperbox {name} client. Check {client} in the client \
-                 file, then try again."
+            SignInError::BadClient(_) => tr_args(
+                "%1 does not accept the Hyperbox %1 client. Check %2 in the client file, then try again.",
+                &[&name, &client],
             ),
-            SignInError::AdminPolicy(_) => format!(
-                "The admin of your {} blocks apps that {name} has not verified.",
-                if issuer == Issuer::Google {
-                    "Google Workspace"
+            SignInError::AdminPolicy(_) => {
+                let space = if issuer == Issuer::Google {
+                    "Google Workspace".to_owned()
                 } else {
-                    "organization"
-                }
-            ),
-            // The Gmail box of Google's consent was not checked.
-            SignInError::NotGranted(_) if issuer == Issuer::Google => {
-                "Google did not give Hyperbox access to mail. Sign in again, and check \
-                 “Select all”."
-                    .into()
+                    tr("organization")
+                };
+                tr_args(
+                    "The admin of your %1 blocks apps that %2 has not verified.",
+                    &[&space, &name],
+                )
             }
+            // The Gmail box of Google's consent was not checked.
+            SignInError::NotGranted(_) if issuer == Issuer::Google => tr(
+                "Google did not give Hyperbox access to mail. Sign in again, and check “Select all”.",
+            ),
             SignInError::Denied(_) | SignInError::NotGranted(_) => match issuer {
-                Issuer::Google => "Google did not give Hyperbox access to Gmail. Sign in again, \
-                                   and allow access to Gmail and your email address."
-                    .into(),
-                Issuer::Microsoft | Issuer::Fastmail => format!(
-                    "{name} did not give Hyperbox access to your mail. Try again, and allow \
-                     access to your mail and your email address."
+                Issuer::Google => tr(
+                    "Google did not give Hyperbox access to Gmail. Sign in again, and allow access to Gmail and your email address.",
+                ),
+                Issuer::Microsoft | Issuer::Fastmail => tr_args(
+                    "%1 did not give Hyperbox access to your mail. Try again, and allow access to your mail and your email address.",
+                    &[&name],
                 ),
             },
-            SignInError::WrongAccount { expected, got } => {
-                format!("You signed in as {got}. Sign in with {expected} to fix this account.")
-            }
-            SignInError::AlreadyAdded(_) => "This account is already in Hyperbox.".into(),
+            SignInError::WrongAccount { expected, got } => tr_args(
+                "You signed in as %1. Sign in with %2 to fix this account.",
+                &[got, expected],
+            ),
+            SignInError::AlreadyAdded(_) => tr("This account is already in Hyperbox."),
             SignInError::TimedOut => match issuer {
-                Issuer::Google => "The sign-in took too long. Try again. If Google said \
-                                   “Access blocked”, add Gmail with an app password."
-                    .into(),
-                Issuer::Microsoft | Issuer::Fastmail => {
-                    "The sign-in took too long. Try again.".into()
-                }
+                Issuer::Google => tr(
+                    "The sign-in took too long. Try again. If Google said “Access blocked”, add Gmail with an app password.",
+                ),
+                Issuer::Microsoft | Issuer::Fastmail => tr("The sign-in took too long. Try again."),
             },
-            SignInError::Cancelled | SignInError::Replaced => "Sign-in cancelled.".into(),
-            SignInError::Keyring(_) => "Hyperbox keeps your password in the system keyring, but \
-                                        no keyring is running. Start one, for example GNOME \
-                                        Keyring or KeePassXC."
-                .into(),
+            SignInError::Cancelled | SignInError::Replaced => tr("Sign-in cancelled."),
+            SignInError::Keyring(_) => tr(
+                "Hyperbox keeps your password in the system keyring, but no keyring is running. Start one, for example GNOME Keyring or KeePassXC.",
+            ),
             SignInError::Failed(Error::Offline(_)) => {
-                "You are offline. Connect to the internet.".into()
+                tr("You are offline. Connect to the internet.")
             }
             // Microsoft's "Need admin approval": the contract's text for it.
-            SignInError::Failed(Error::Blocked { reason, .. }) => reason.to_string(),
-            SignInError::Failed(_) => "Hyperbox could not finish the sign-in. Try again.".into(),
+            SignInError::Failed(Error::Blocked { reason, .. }) => {
+                crate::external_texts::blocked(*reason)
+            }
+            SignInError::Failed(_) => tr("Hyperbox could not finish the sign-in. Try again."),
         }
     }
 
@@ -419,15 +429,15 @@ impl Service {
                 }
                 // `browser_issuer` gives no Fastmail yet: its sign-in waits for its artboard.
                 Issuer::Fastmail => {
-                    return Err(SignInError::Failed(Error::Invalid(
-                        "Hyperbox cannot sign in to Fastmail in the browser yet.".into(),
-                    )));
+                    return Err(SignInError::Failed(Error::Invalid(tr(
+                        "Hyperbox cannot sign in to Fastmail in the browser yet.",
+                    ))));
                 }
             };
             let _changing = self.account_changes.lock().await;
             let account = self
                 .account(id)
-                .ok_or_else(|| Error::NotFound("This account is removed.".into()))?;
+                .ok_or_else(|| Error::NotFound(tr("This account is removed.")))?;
             ticket.commit()?;
             self.reconnected(account, &secrets, oauth, grant).await
         }
@@ -570,9 +580,9 @@ impl Service {
     }
 
     pub(super) fn keyring(&self) -> std::result::Result<Arc<dyn Secrets>, SignInError> {
-        self.secrets.clone().ok_or_else(|| {
-            SignInError::Failed(Error::Invalid("The demo cannot add accounts.".into()))
-        })
+        self.secrets
+            .clone()
+            .ok_or_else(|| SignInError::Failed(Error::Invalid(tr("The demo cannot add accounts."))))
     }
 
     /// The name and color of a new Account: `name` (the address when an Account has that

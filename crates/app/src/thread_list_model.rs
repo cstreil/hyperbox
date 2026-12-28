@@ -870,7 +870,7 @@ impl qobject::ThreadListModel {
                             let mut rust = model.as_mut().rust_mut();
                             rust.applied = number;
                             rust.local_ready = true;
-                            rust.local_error = Some(e.to_string());
+                            rust.local_error = Some(crate::external_texts::error_text(&e));
                             model.update_loading();
                         }
                     });
@@ -1444,7 +1444,10 @@ impl qobject::ThreadListModel {
         let qt = self.qt_thread();
         let s = service();
         s.spawn_change(async move {
-            let error = action(s, id).await.err().map(|e| e.to_string());
+            let error = action(s, id)
+                .await
+                .err()
+                .map(|e| crate::external_texts::error_text(&e));
             let _ = qt.queue(move |mut model| {
                 match error {
                     None => {
@@ -1468,7 +1471,7 @@ impl qobject::ThreadListModel {
     fn query_problem(&self, text: &QString) -> QString {
         match search(&text.to_string()) {
             Ok(_) => QString::default(),
-            Err(e) => QString::from(e.to_string().as_str()),
+            Err(e) => QString::from(crate::external_texts::error_text(&e).as_str()),
         }
     }
 
@@ -1487,7 +1490,10 @@ impl qobject::ThreadListModel {
                     (Some(query), String::new())
                 }
                 // Keep the last good results while the text is not a query yet.
-                Err(e) => (self.view.search.clone(), e.to_string()),
+                Err(e) => (
+                    self.view.search.clone(),
+                    crate::external_texts::error_text(&e),
+                ),
             }
         };
         let searching = !text.trim().is_empty();

@@ -87,6 +87,7 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use cxx_qt::{CxxQtThread, CxxQtType, Threading};
 use cxx_qt_lib::QString;
 
+use crate::i18n::tr;
 use crate::install::{self, Kind, kind};
 use crate::platform;
 
@@ -134,6 +135,15 @@ impl Default for UpdatesRust {
             Kind::Package(p) => ("package", Some(p)),
             Kind::Source => ("source", None),
         };
+        let package_label = package
+            .map(|p| {
+                if p.label == "distribution package" {
+                    tr("distribution package")
+                } else {
+                    p.label.clone()
+                }
+            })
+            .unwrap_or_default();
         Self {
             kind: q(kind_name),
             state: q(if kind_name == "source" {
@@ -152,7 +162,7 @@ impl Default for UpdatesRust {
             installs_on_quit: true,
             explanation: q(package.and_then(|p| p.explanation.as_deref()).unwrap_or("")),
             command: q(package.and_then(|p| p.command.as_deref()).unwrap_or("")),
-            package_label: q(package.map(|p| p.label.as_str()).unwrap_or("")),
+            package_label: q(&package_label),
             package_source: q(package.and_then(|p| p.source.as_deref()).unwrap_or("")),
             commands: Mutex::new(None),
         }

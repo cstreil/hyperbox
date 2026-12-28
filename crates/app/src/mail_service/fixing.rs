@@ -19,6 +19,7 @@ use tokio::time::{Instant, timeout_at};
 
 use super::account_state::{Since, engine_now, state_texts};
 use super::{now_ms, qobject};
+use crate::i18n::tr;
 use crate::service::{Service, browser_issuer, service};
 
 /// The longest a fix waits for the Account's answer.
@@ -146,7 +147,7 @@ impl qobject::MailService {
         let id = AccountId(account as i64);
         let shown = Fingerprint::parse(&fingerprint.to_string());
         self.fix(account, move |s| async move {
-            let shown = shown.ok_or_else(|| Error::Invalid("No certificate to trust.".into()))?;
+            let shown = shown.ok_or_else(|| Error::Invalid(tr("No certificate to trust.")))?;
             s.trust_new_certificate(id, shown).await
         });
     }
@@ -196,7 +197,7 @@ impl qobject::MailService {
                     reason: Blocked::TrustChanged,
                     ..
                 }) => ("changed", String::new()),
-                Err(e) => ("failed", e.to_string()),
+                Err(e) => ("failed", crate::external_texts::error_text(&e)),
             };
             let _ = qt.queue(move |service| {
                 service.fix_finished(account, QString::from(state), QString::from(text.as_str()))

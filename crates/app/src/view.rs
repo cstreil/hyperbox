@@ -9,6 +9,7 @@ use hyperbox_core::contract::source::DraftMirror;
 use hyperbox_sync::{OutboxId, OutboxPreview};
 use serde::Serialize;
 
+use crate::i18n::{tr, tr_args};
 use crate::plain::Block;
 
 /// A thread opened in the reader.
@@ -39,6 +40,8 @@ pub struct MessageView {
     pub id: i64,
     /// The sender's name, or "You" for the Account's own address.
     pub from: String,
+    /// The sender is the Account's own address; QML uses this, not the translated `from`.
+    pub own: bool,
     pub sender: Address,
     pub to: Vec<Address>,
     pub cc: Vec<Address>,
@@ -138,7 +141,10 @@ pub fn reader(
             address: account.address.clone(),
             tone: account.tone,
         },
-        folders: shown.into_iter().map(|f| f.name.clone()).collect(),
+        folders: shown
+            .into_iter()
+            .map(crate::mailbox::folder_full_label)
+            .collect(),
         messages: thread
             .iter()
             .filter(|(meta, _)| !discarded(meta))
@@ -181,13 +187,15 @@ pub fn message_view(
     let html = crate::html::shows_html(body);
     let plain = !html && crate::html::renders(body);
     let draft = is_draft(meta, folders);
+    let own_sender = is_own(&meta.from, account);
     MessageView {
         id: meta.id.0,
-        from: if is_own(&meta.from, account) {
-            "You".into()
+        from: if own_sender {
+            tr("You")
         } else {
             display_name(&meta.from)
         },
+        own: own_sender,
         sender: meta.from.clone(),
         to: meta.to.clone(),
         cc: meta.cc.clone(),
@@ -206,7 +214,7 @@ pub fn message_view(
                         Some(FolderRole::All | FolderRole::Important | FolderRole::Starred)
                     )
             })
-            .map(|f| f.name.clone())
+            .map(crate::mailbox::folder_full_label)
             .collect(),
         images_from: crate::html::images_from(&meta.from.email),
         to_line: to_line(meta, account),
@@ -263,7 +271,7 @@ pub fn to_line(meta: &MessageMeta, account: &Account) -> String {
         .chain(&meta.cc)
         .map(|a| {
             if is_own(a, account) {
-                "you".to_string()
+                tr("you")
             } else {
                 first_name(a)
             }
@@ -272,7 +280,7 @@ pub fn to_line(meta: &MessageMeta, account: &Account) -> String {
     if names.is_empty() {
         String::new()
     } else {
-        format!("to {}", names.join(", "))
+        tr_args("to %1", &[&names.join(", ")])
     }
 }
 
@@ -379,6 +387,28 @@ mod tests {
         );
         assert_eq!(view.messages[0].from, "You");
         assert_eq!(view.messages[0].to_line, "to Lina");
+    }
+
+    #[test]
+    fn own_sender_is_marked_for_qml() {
+        let me = person(None, "me@example.com");
+        let lina = person(Some("Lina Haddad"), "lina@example.com");
+        let mine = message(me, vec![lina.clone()], vec![]);
+        let theirs = message(lina, vec![person(None, "me@example.com")], vec![]);
+        let view = reader(
+            &[
+                (mine, MessageBody::default()),
+                (theirs, MessageBody::default()),
+            ],
+            &account(),
+            &[],
+            &["me@example.com"],
+        );
+        assert_eq!(view.messages[0].from, "You");
+        assert!(view.messages[0].own);
+        assert!(!view.messages[1].own);
+        let json = serde_json::to_value(&view.messages[0]).unwrap();
+        assert_eq!(json["own"], true);
     }
 
     #[test]

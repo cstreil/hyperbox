@@ -7,6 +7,8 @@ use hyperbox_core::contract::calendar::{CalendarEvent, Rsvp, When};
 use jiff::civil::{Date, Time};
 use jiff::tz::TimeZone;
 
+use crate::i18n::{tr, trn};
+
 const MINUTE: i64 = 60_000;
 /// The reminder before a timed event, when the event names none (CN4).
 const BEFORE: i64 = 10 * MINUTE;
@@ -146,19 +148,19 @@ pub(super) fn marks(events: &[Upcoming], tz: &TimeZone) -> Vec<String> {
 /// with 2+ accounts, the account.
 pub(super) fn words(event: &Upcoming, account: Option<&str>, now_ms: i64) -> String {
     let when = if event.all_day {
-        "Today".to_owned()
+        tr("Today")
     } else if now_ms < event.start_ms {
         match (event.start_ms - now_ms + MINUTE - 1) / MINUTE {
-            1 => "In 1 minute".to_owned(),
-            n => format!("In {n} minutes"),
+            1 => tr("In 1 minute"),
+            n => trn("In %n minutes", n),
         }
     } else {
         match (now_ms - event.start_ms) / MINUTE {
-            0 => "Now".to_owned(),
-            1 => "Started 1 minute ago".to_owned(),
-            n if n < 60 => format!("Started {n} minutes ago"),
-            n if n < 120 => "Started 1 hour ago".to_owned(),
-            n => format!("Started {} hours ago", n / 60),
+            0 => tr("Now"),
+            1 => tr("Started 1 minute ago"),
+            n if n < 60 => trn("Started %n minutes ago", n),
+            n if n < 120 => tr("Started 1 hour ago"),
+            n => trn("Started %n hours ago", n / 60),
         }
     };
     [Some(when.as_str()), Some(event.place.as_str()), account]
@@ -178,7 +180,7 @@ pub(super) fn missed_summary(missed: &[Due], tz: &TimeZone, twelve_hour: bool) -
         .take(3)
         .map(|d| {
             let at = if d.event.all_day {
-                "today".to_owned()
+                tr("today")
             } else {
                 jiff::Timestamp::from_millisecond(d.event.start_ms)
                     .map(|t| t.to_zoned(tz.clone()).strftime(clock).to_string())
@@ -188,16 +190,19 @@ pub(super) fn missed_summary(missed: &[Due], tz: &TimeZone, twelve_hour: bool) -
         })
         .collect();
     if missed.len() > lines.len() {
-        lines.push(format!("and {} more", missed.len() - lines.len()));
+        lines.push(trn("and %n more", (missed.len() - lines.len()) as i64));
     }
-    (format!("{} events started", missed.len()), lines.join("\n"))
+    (
+        trn("%n events started", missed.len() as i64),
+        lines.join("\n"),
+    )
 }
 
-pub(super) fn title_or(title: &str) -> &str {
+pub(super) fn title_or(title: &str) -> String {
     if title.is_empty() {
-        "Untitled event"
+        tr("Untitled event")
     } else {
-        title
+        title.to_owned()
     }
 }
 
