@@ -8,7 +8,6 @@ mod support;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use common::Bus;
 use hyperbox_desktop::linux::tray::{self, TrayIcon, TrayText};
 use support::Bus;
 use tokio::sync::mpsc;

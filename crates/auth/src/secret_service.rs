@@ -141,7 +141,10 @@ fn attributes_of(
 /// Copies the items stored under the old name (`old_schema`, `old_application`) into this
 /// profile's items. Keeps an item that already exists under the new name, verifies every copy by
 /// reading it back, and leaves the old items in place. Returns whether the old name had items.
-pub(crate) async fn copy_legacy(old_schema: &str, old_application: &str) -> Result<bool, String> {
+pub(crate) async fn copy_legacy(
+    old_schema: &str,
+    old_application: &str,
+) -> std::result::Result<bool, String> {
     let keyring = oo7::Keyring::new()
         .await
         .map_err(|e| keyring_error(e).to_string())?;

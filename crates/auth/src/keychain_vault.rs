@@ -264,6 +264,7 @@ fn decode_vault(bytes: &[u8]) -> Result<Vault> {
 /// Copies the consolidated vault of `old` into `new`: an entry that `new` already has stays, the
 /// others are added. Reads `new` back to verify the copy. `old` is only read, and both items stay.
 /// Returns whether `old` had a vault item.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 pub(crate) fn copy_vault<O: KeychainStore, N: KeychainStore>(old: &O, new: &N) -> Result<bool> {
     let Some(bytes) = old.get(VAULT_ACCOUNT)? else {
         return Ok(false);
