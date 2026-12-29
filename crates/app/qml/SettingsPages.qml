@@ -2099,7 +2099,7 @@ Item {
             title: qsTr("This app")
             SettingCard {
                 SettingRow {
-                    title: qsTr("An opinionated fork of Hyperbox")
+                    title: qsTr("An opinionated fork of the original Hyperbox")
                     description: qsTr("This app is based on the original Hyperbox by Hossam Saraya. The changes are mostly in UI and design.")
                     leading: RowIcon { name: "github" }
                     details: [

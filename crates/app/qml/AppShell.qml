@@ -1133,7 +1133,7 @@ AppFrame {
              spam: qsTr("Spam"), trash: qsTr("Trash") })[mailbox] ?? ""
     // "Inbox · Work · Hyperbox", "Starred · Hyperbox" (sidebar.md "See where I am").
     readonly property string windowTitle: [inbox.searching ? qsTr("Search") : mailboxTitle]
-        .concat(scopeAccount && !singleAccount ? [scopeAccount.name] : []).concat(["Hyperbox"]).join(" · ")
+        .concat(scopeAccount && !singleAccount ? [scopeAccount.name] : []).concat([qsTr("Hyperbox")]).join(" · ")
 
     // Opens a mailbox: the list shows it from its top, with no search; the scope follows.
     function go(account, key, folderName) {

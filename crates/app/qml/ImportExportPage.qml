@@ -77,7 +77,7 @@ SettingsPage {
     }
     function chooseTarget() {
         const folder = StandardPaths.writableLocation(StandardPaths.DocumentsLocation)
-        dialog.selectedFile = folder + "/" + encodeURIComponent("Hyperbox " + Qt.formatDate(new Date(), "yyyy-MM-dd") + ".hyperbox")
+        dialog.selectedFile = folder + "/" + encodeURIComponent(qsTr("Hyperbox") + " " + Qt.formatDate(new Date(), "yyyy-MM-dd") + ".hyperbox")
         openDialog(dialog)
     }
 

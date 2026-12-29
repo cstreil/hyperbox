@@ -5,6 +5,10 @@
 
 use std::path::PathBuf;
 
+/// The app's name as a person reads it. The texts in the code say "Hyperbox", the name of the
+/// original project; the app shows this one in its place (docs/adr/fork-0004).
+pub const BRAND: &str = "Hyprpost";
+
 /// The profile's name: empty for the release app.
 pub const NAME: &str = env!("HYPERBOX_PROFILE_NAME");
 

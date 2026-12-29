@@ -101,6 +101,8 @@ fn run(test: &Path, bus: Option<&[String]>) -> Option<String> {
         // Errors only, as the logger printed before the log file: the app's info and warning
         // lines (a private bus has no tray or keyring) are not test failures.
         .env("RUST_LOG", "error")
+        // The tests read the name that the texts in the code have (docs/adr/fork-0004).
+        .env("HYPERBOX_BRAND", "Hyperbox")
         .envs(env)
         .env("TMPDIR", scratch.path())
         .arg(format!(

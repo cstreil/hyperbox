@@ -12,8 +12,9 @@ QString hyperbox_app_stored_language(const QString &settings_file);
 QString hyperbox_app_system_languages();
 
 // Installs the translators for `language` ("de" or "pseudo") and returns what is in effect:
-// "de" when the translation loaded, "pseudo" for pseudo, else "en" (the source text).
-QString hyperbox_app_install_translators(const QString &language);
+// "de" when the translation loaded, "pseudo" for pseudo, else "en" (the source text). Every text
+// names the app `brand` where its source says "Hyperbox".
+QString hyperbox_app_install_translators(const QString &language, const QString &brand);
 
 // Sets Qt's default locale, for captures and tests (they run in English whatever the Mac's
 // language is). The app itself leaves it to the system.

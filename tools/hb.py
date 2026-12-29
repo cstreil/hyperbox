@@ -380,7 +380,7 @@ def run_test(capture, test):
             cmd = [capture, f"file://{test}", str(Path(scratch) / "out.png"), "1280", "800", *args]
             # Errors only, as the logger printed before the log file: the app's info and
             # warning lines (a private bus has no tray or keyring) are not test failures.
-            code = run_private(cmd, {**qml_env([("RUST_LOG", "error"), *env]), "TMPDIR": scratch},
+            code = run_private(cmd, {**qml_env([("RUST_LOG", "error"), ("HYPERBOX_BRAND", "Hyperbox"), *env]), "TMPDIR": scratch},
                                stderr=err, timeout=90)
         took = time.monotonic() - start
         stderr = log.read_text(errors="replace")

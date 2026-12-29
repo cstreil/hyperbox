@@ -17,7 +17,7 @@ mod ffi {
         include!("i18n.h");
         fn hyperbox_app_stored_language(settings_file: &QString) -> QString;
         fn hyperbox_app_system_languages() -> QString;
-        fn hyperbox_app_install_translators(language: &QString) -> QString;
+        fn hyperbox_app_install_translators(language: &QString, brand: &QString) -> QString;
         fn hyperbox_app_set_default_locale(locale_name: &QString);
         fn hyperbox_app_tr(source: &QString) -> QString;
         fn hyperbox_app_trn(source: &QString, n: i32) -> QString;
@@ -118,7 +118,10 @@ pub fn install_translations() -> String {
 /// returns the language in effect. Tests use it; the app chooses in [`install_translations`].
 pub fn install_language(language: &str) -> String {
     let asked = QString::from(language);
-    let effective = ffi::hyperbox_app_install_translators(&asked).to_string();
+    // The tests of upstream read its name in the texts: they run with HYPERBOX_BRAND=Hyperbox.
+    let brand = std::env::var("HYPERBOX_BRAND");
+    let brand = QString::from(brand.as_deref().unwrap_or(profile::BRAND));
+    let effective = ffi::hyperbox_app_install_translators(&asked, &brand).to_string();
     hyperbox_ui::set_language(&effective);
     effective
 }

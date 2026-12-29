@@ -3243,6 +3243,10 @@
             <translation>Zu allen Posteingängen wechseln</translation>
         </message>
         <message>
+            <source>Hyperbox</source>
+            <translation>Hyperbox</translation>
+        </message>
+        <message>
             <source>Hyperbox could not keep this draft</source>
             <translation>Hyperbox konnte diesen Entwurf nicht speichern</translation>
         </message>
@@ -9391,6 +9395,10 @@
         <message>
             <source>Export…</source>
             <translation>Exportieren…</translation>
+        </message>
+        <message>
+            <source>Hyperbox</source>
+            <translation>Hyperbox</translation>
         </message>
         <message>
             <source>Hyperbox could not write the file. Choose another folder, then export again.</source>
@@ -16300,7 +16308,11 @@ Vorher war es %3.</translation>
         </message>
         <message>
             <source>An opinionated fork of Hyperbox</source>
-            <translation>Ein eigenwilliger Fork von Hyperbox</translation>
+            <translation type="vanished">Ein eigenwilliger Fork von Hyperbox</translation>
+        </message>
+        <message>
+            <source>An opinionated fork of the original Hyperbox</source>
+            <translation type="unfinished" />
         </message>
         <message>
             <source>Another app</source>

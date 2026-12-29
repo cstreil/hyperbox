@@ -7,6 +7,8 @@
 #include <QtCore/QStringList>
 #include <QtCore/QTranslator>
 
+#include <cstring>
+
 namespace {
 
 // A word of letters with accented vowels and about 35 % more characters: the pseudo language
@@ -105,6 +107,32 @@ public:
     bool isEmpty() const override { return false; }
 };
 
+// The app's name in every text (docs/adr/fork-0004): the sources say "Hyperbox", as upstream
+// writes them, and a person reads `brand`. It asks `inner` (null in English) for the translation.
+// A text about the original project keeps that project's name.
+class BrandTranslator final : public QTranslator {
+public:
+    BrandTranslator(const QTranslator *inner, const QString &brand, QObject *parent)
+        : QTranslator(parent), m_inner(inner), m_brand(brand) {}
+    QString translate(const char *context, const char *sourceText,
+                      const char *disambiguation = nullptr, int n = -1) const override
+    {
+        QString text = m_inner ? m_inner->translate(context, sourceText, disambiguation, n) : QString();
+        if (!sourceText || !std::strstr(sourceText, "Hyperbox"))
+            return text;
+        if (text.isNull())
+            text = QString::fromUtf8(sourceText);
+        if (!std::strstr(sourceText, "original Hyperbox"))
+            text.replace(QLatin1String("Hyperbox"), m_brand);
+        return text;
+    }
+    bool isEmpty() const override { return false; }
+
+private:
+    const QTranslator *m_inner;
+    const QString m_brand;
+};
+
 QString s_effective = QStringLiteral("en");
 
 QString translateRust(const QString &source, int n)
@@ -129,17 +157,18 @@ QString hyperbox_app_system_languages()
     return QLocale::system().uiLanguages().join(QLatin1Char('\n'));
 }
 
-QString hyperbox_app_install_translators(const QString &language)
+QString hyperbox_app_install_translators(const QString &language, const QString &brand)
 {
     QCoreApplication *app = QCoreApplication::instance();
     if (!app) {
         s_effective = QStringLiteral("en");
         return s_effective;
     }
+    QTranslator *texts = nullptr;
     if (language == QLatin1String("de")) {
         auto *app_translator = new QTranslator(app);
         if (app_translator->load(QStringLiteral(":/i18n/hyperbox_de.qm"))) {
-            app->installTranslator(app_translator);
+            texts = app_translator;
             auto *qt_translator = new QTranslator(app);
             if (qt_translator->load(QStringLiteral(":/i18n/qtbase_de.qm")))
                 app->installTranslator(qt_translator);
@@ -151,11 +180,13 @@ QString hyperbox_app_install_translators(const QString &language)
             s_effective = QStringLiteral("en");
         }
     } else if (language == QLatin1String("pseudo")) {
-        app->installTranslator(new PseudoTranslator());
+        texts = new PseudoTranslator();
         s_effective = QStringLiteral("pseudo");
     } else {
         s_effective = QStringLiteral("en");
     }
+    // The pseudo language changes the letters of the name too: nothing is left to replace.
+    app->installTranslator(new BrandTranslator(texts, brand, app));
     return s_effective;
 }
 
