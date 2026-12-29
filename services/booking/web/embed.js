@@ -60,7 +60,7 @@
     const iframe = document.createElement("iframe");
     iframe.className = "hb-frame";
     iframe.src = u.href;
-    iframe.title = opts.title || "Hyperbox Booking";
+    iframe.title = opts.title || "Hyprpost Booking";
     iframe.loading = "lazy";
     iframe.style.height = `${opts.minHeight || 620}px`;
     container.innerHTML = "";
@@ -93,7 +93,7 @@
     overlay.className = "hb-overlay";
     overlay.setAttribute("role", "dialog");
     overlay.setAttribute("aria-modal", "true");
-    overlay.setAttribute("aria-label", opts.title || "Hyperbox Booking");
+    overlay.setAttribute("aria-label", opts.title || "Hyprpost Booking");
     overlay.addEventListener("click", (e) => {
       if (e.target === overlay) close();
     });
@@ -111,7 +111,7 @@
     const iframe = document.createElement("iframe");
     iframe.className = "hb-frame";
     iframe.src = u.href;
-    iframe.title = opts.title || "Hyperbox Booking";
+    iframe.title = opts.title || "Hyprpost Booking";
 
     box.append(closeBtn, iframe);
     overlay.appendChild(box);

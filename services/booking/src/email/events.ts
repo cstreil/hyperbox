@@ -61,7 +61,7 @@ async function suspend(env: Env, host: HostRow, why: string, now: number): Promi
     .run();
   if (set.meta.changes !== 1) return;
   const stopped = { ...host, mail_suspended_at: now, mail_suspended_reason: why };
-  await send(env, stopped, renderHostNotice("mail_suspended", host, {}), { template: "mail_suspended", side: "host", bookingId: null, dedupe: `mail_suspended:${host.id}:${now}` }, now);
+  await send(env, stopped, renderHostNotice(env, "mail_suspended", host, {}), { template: "mail_suspended", side: "host", bookingId: null, dedupe: `mail_suspended:${host.id}:${now}` }, now);
 }
 
 /** The queue consumer: each event alone, so one bad event does not hold back the others. */

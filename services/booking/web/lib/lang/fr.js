@@ -1,6 +1,6 @@
 export default {
   poweredBy: "Fourni par",
-  poweredByHyperbox: "Fourni par Hyperbox",
+  poweredByHyprpost: "Fourni par Hyprpost",
   min: "{n} min",
   selectDateTime: "Choisissez une date et une heure",
   timeZone: "Fuseau horaire",
@@ -53,7 +53,7 @@ export default {
   networkErr: "Créneaux non chargés.",
   submitErr: "Un problème est survenu. Réessayez.",
   rateLimited: "Trop de tentatives. Patientez un instant puis réessayez.",
-  botCheck: "Hyperbox n'a pas pu vérifier ce navigateur. Rechargez la page et réessayez.",
+  botCheck: "Hyprpost n'a pas pu vérifier ce navigateur. Rechargez la page et réessayez.",
   retry: "Réessayer",
   linkOffTitle: "Ce lien ne fonctionne plus",
   linkOffDesc: "Demandez un nouveau lien à {name}.",

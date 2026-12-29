@@ -17,6 +17,7 @@ export function setup(fail = 0) {
     PUBLIC_URL: "https://book.example.com",
     SITE_URL: "",
     ABUSE_ADDRESS: "abuse@example.com",
+    SUPPORT_ADDRESS: "support@example.com",
     EMAIL: {
       async send(m: { to: string; subject: string }) {
         if (failures > 0) {
@@ -42,4 +43,4 @@ export async function addHost(env: Env, id: string, createdAt = NOW): Promise<Ho
   return host;
 }
 
-export const mail = (to: string): Mail => ({ to, fromName: "Host via Hyperbox", replyTo: null, subject: "Hello", text: "Hello", html: "<p>Hello</p>", attachments: [] });
+export const mail = (to: string): Mail => ({ to, fromName: "Host via Hyprpost", replyTo: null, subject: "Hello", text: "Hello", html: "<p>Hello</p>", attachments: [] });

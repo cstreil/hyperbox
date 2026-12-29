@@ -15,8 +15,19 @@ wr() {
   fi
 }
 
+# Stops with a clear message while wrangler.jsonc still has a placeholder to fill in.
+need_configured() {
+  local placeholder
+  placeholder=$(sed -n 's/.*"\(REPLACE_WITH_[A-Z0-9_]*\)".*/\1/p' wrangler.jsonc | head -n 1)
+  if [ -n "$placeholder" ]; then
+    echo "wrangler.jsonc still has the placeholder $placeholder. Replace it before deploying." >&2
+    exit 1
+  fi
+}
+
 # Stops with a clear message when the sign-in cannot reach the account in wrangler.jsonc.
 need_account() {
+  need_configured
   local account
   account=$(sed -n 's/^ *"account_id": *"\([0-9a-f]*\)".*/\1/p' wrangler.jsonc | head -n 1)
   if ! wr whoami 2>/dev/null | grep -q "$account"; then

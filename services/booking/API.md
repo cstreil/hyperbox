@@ -53,13 +53,13 @@ A schedule that an event type uses cannot be deleted: `409 in_use`.
 
 | Method and path | Body → answer |
 | --- | --- |
-| `POST /api/v1/hosts` | `{ slug, name, email, timezone, locale? }` → `201 { hostId, apiKey, url }`. No auth. Rate-limited per IP. |
+| `POST /api/v1/hosts` | Header `X-Signup-Key` = the worker's `SIGNUP_KEY` (compared in constant time; missing secret: every call refused). Body `{ slug, name, email, timezone, locale? }` → `201 { hostId, apiKey, url }`. Rate-limited per IP. |
 | `GET /api/v1/slug-check?slug=` | `{ free, suggestions: string[] }`. No auth. |
-| `POST /api/v1/recover` | `{ email }` → `202` (emails a code); `POST /api/v1/recover/confirm { email, code }` → `{ apiKey }` (the old key stops working) |
+| `POST /api/v1/recover` | Header `X-Signup-Key` as above. `{ email }` → `202` (emails a code); `POST /api/v1/recover/confirm { email, code }` → `{ apiKey }` (the old key stops working) |
 | `GET /api/v1/host` | `Host` |
 | `PATCH /api/v1/host` | partial `Host` (`slug`, `name`, `welcome`, `avatarUrl`, `timezone`, `email`, `brandColor`, `notifyEmail`) → `Host` |
 | `DELETE /api/v1/host` | turn off: deletes the host, credentials, event types, schedules, future reminders. `204`. |
-| `PUT /api/v1/connections/:id` | `{ kind: "google", account, refreshToken, readRefreshToken? }` or `{ kind: "caldav", account, url, username, password }` → `{ connection: Connection }`. `:id` is chosen by the app (its account id). Stored encrypted. The service checks the credential once (`422 invalid` with `field: "refreshToken"` when it fails). |
+| `PUT /api/v1/connections/:id` | `{ kind: "google", account, refreshToken, readRefreshToken? }` or `{ kind: "caldav", account, url, username, password }` → `{ connection: Connection }`. `:id` is chosen by the app (its account id). Stored encrypted. The service checks the credential once (`422 invalid` with `field: "refreshToken"` when it fails). Without `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` on the worker, `kind: "google"` is refused (`422 invalid`, `field: "kind"`): only CalDAV connections work. |
 | `DELETE /api/v1/connections/:id` | `204`; its calendars leave the lists |
 | `GET /api/v1/connections` | `{ connections: Connection[] }` (`status: "ok"\|"error"`, `error`) |
 | `GET /api/v1/connections/:id/calendars` | live list `{ calendars: [{ remoteId, name, primary, writable }] }` |

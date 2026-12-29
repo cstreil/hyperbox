@@ -133,6 +133,6 @@ export async function send(env: Env, host: HostRow, mail: Mail, o: Outgoing, now
 
 /** Tells the host once a day that invitee mail waits for the next day. */
 async function capNotice(env: Env, host: HostRow, now: number): Promise<void> {
-  const mail = renderHostNotice("mail_limit", host, { cap: inviteeCap(host, now) });
+  const mail = renderHostNotice(env, "mail_limit", host, { cap: inviteeCap(host, now) });
   await send(env, host, mail, { template: "mail_limit", side: "host", bookingId: null, dedupe: `mail_limit:${host.id}:${dayStart(now)}` }, now);
 }

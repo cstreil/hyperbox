@@ -13,8 +13,12 @@ export interface Env {
   ENV: string;
   PUBLIC_URL: string;
   MAIL_FROM: string;
-  /** Where the service reports a host whose mail it stopped (the owner's abuse alias). */
+  /** Where the service reports a host whose mail it stopped (the server's abuse alias). */
   ABUSE_ADDRESS: string;
+  /** Where a host writes about a stopped or limited mail (the server's support alias). */
+  SUPPORT_ADDRESS: string;
+  /** The key the desktop app gives in `X-Signup-Key` when it makes a host or starts recovery. */
+  SIGNUP_KEY?: string;
   /** Turnstile on the booking form (src/turnstile.ts): the public site key, and its secret. */
   TURNSTILE_SITE_KEY?: string;
   TURNSTILE_SECRET?: string;
@@ -26,12 +30,18 @@ export interface Env {
   GOOGLE_API_BASE: string;
   GOOGLE_TOKEN_URL: string;
   MASTER_KEY: string;
-  GOOGLE_CLIENT_ID: string;
-  GOOGLE_CLIENT_SECRET: string;
+  /** Google Calendar is optional: without both secrets only CalDAV connections work. */
+  GOOGLE_CLIENT_ID?: string;
+  GOOGLE_CLIENT_SECRET?: string;
 }
 
 export function isDev(env: Env): boolean {
   return env.ENV === "dev";
+}
+
+/** True when the Google Calendar secrets are set; otherwise only CalDAV connections are accepted. */
+export function googleConfigured(env: Env): boolean {
+  return Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET);
 }
 
 /** What work for one host carries: the bindings, the host, and one clock for the whole request. */

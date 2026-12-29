@@ -32,10 +32,11 @@ function limiter(max: number) {
 
 function env(extra: Partial<Env> = {}) {
   const b = bucket();
-  return { b, env: { IMAGES: b as unknown as R2Bucket, PUBLIC_URL: "https://r2.example.com", ...extra } as Env };
+  return { b, env: { IMAGES: b as unknown as R2Bucket, PUBLIC_URL: "https://r2.example.com", UPLOAD_KEY: UPLOAD_KEY, ...extra } as Env };
 }
 
-const KEY = "hbi_" + "A".repeat(43);
+const UPLOAD_KEY = "test-upload-key";
+const KEY = UPLOAD_KEY;
 
 function png(w: number, h: number, extra = 0): Uint8Array {
   const b = new Uint8Array(33 + extra);
@@ -48,8 +49,9 @@ const gif = (w: number, h: number) => new Uint8Array([0x47, 0x49, 0x46, 0x38, 0x
 // SOI, an APP0 segment of 16 bytes, then SOF0 (8-bit, height 30, width 40).
 const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 16, ...new Array(14).fill(0), 0xff, 0xc0, 0, 17, 8, 0, 30, 0, 40, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
 
-function post(body: Uint8Array, key = KEY, headers: Record<string, string> = {}) {
-  return new Request("https://r2.example.com/i", { method: "POST", body, headers: { authorization: `Bearer ${key}`, "content-type": "image/png", ...headers } });
+function post(body: Uint8Array, key: string | null = KEY, headers: Record<string, string> = {}) {
+  const auth = key === null ? {} : { "x-upload-key": key };
+  return new Request("https://r2.example.com/i", { method: "POST", body, headers: { ...auth, "content-type": "image/png", ...headers } });
 }
 
 test("the format comes from the bytes: PNG, GIF and JPEG with their sizes", () => {
@@ -98,10 +100,15 @@ test("the type a client declares does not count: an SVG sent as image/png is ref
   assert.deepEqual(await r.json(), { error: "bad_image" });
 });
 
-test("uploads need a key of the right shape", async () => {
+test("uploads need the upload key in X-Upload-Key; a missing secret refuses every upload", async () => {
   const { env: e } = env();
-  for (const k of ["", "hbi_short", "abc_" + "A".repeat(43), "hbi_" + "A".repeat(42) + "!"]) {
-    assert.equal((await worker.fetch(post(png(8, 8), k), e)).status, 401, k);
+  for (const k of [null, "", "wrong-key", `${UPLOAD_KEY}x`]) {
+    assert.equal((await worker.fetch(post(png(8, 8), k), e)).status, 401, String(k));
+  }
+  assert.equal((await worker.fetch(post(png(8, 8), KEY), e)).status, 201);
+  for (const secret of [undefined, ""]) {
+    const { env: unset } = env({ UPLOAD_KEY: secret });
+    assert.equal((await worker.fetch(post(png(8, 8), KEY), unset)).status, 401, "fail closed");
   }
 });
 
@@ -112,15 +119,16 @@ test("too large is refused, by the declared length and by the real one", async (
   assert.equal((await worker.fetch(post(new Uint8Array(0)), e)).status, 400);
 });
 
-test("each install key and each client address is rate limited", async () => {
+test("the upload key and each client address are rate limited, and the stored hash is not the key", async () => {
   const { env: e } = env({ KEY_LIMIT: limiter(2) as unknown as RateLimit, IP_LIMIT: limiter(100) as unknown as RateLimit });
   assert.equal((await worker.fetch(post(png(8, 8)), e)).status, 201);
   assert.equal((await worker.fetch(post(png(9, 9)), e)).status, 201);
   const r = await worker.fetch(post(png(10, 10)), e);
   assert.equal(r.status, 429);
   assert.deepEqual(await r.json(), { error: "rate_limited" });
-  const other = "hbi_" + "B".repeat(43);
-  assert.equal((await worker.fetch(post(png(10, 10), other), e)).status, 201, "another install is not limited");
+  const other = env({ IP_LIMIT: limiter(1) as unknown as RateLimit });
+  assert.equal((await worker.fetch(post(png(8, 8), KEY, { "cf-connecting-ip": "203.0.113.1" }), other.env)).status, 201);
+  assert.equal((await worker.fetch(post(png(9, 9), KEY, { "cf-connecting-ip": "203.0.113.1" }), other.env)).status, 429, "one address is limited");
 });
 
 test("an image is served with its type, immutable, sandboxed, and 304 for a known ETag", async () => {

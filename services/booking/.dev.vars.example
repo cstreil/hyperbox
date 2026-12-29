@@ -3,5 +3,8 @@ ENV=dev
 PUBLIC_URL=http://localhost:8787
 # 32 random bytes, base64: node -e "console.log(crypto.randomBytes(32).toString('base64'))"
 MASTER_KEY=
+# The key the app sends in X-Signup-Key on POST /api/v1/hosts and /api/v1/recover.
+SIGNUP_KEY=
+# Google Calendar is optional: without both values only CalDAV connections work.
 GOOGLE_CLIENT_ID=
 GOOGLE_CLIENT_SECRET=

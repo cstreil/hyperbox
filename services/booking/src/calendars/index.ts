@@ -7,6 +7,9 @@ import type { CalendarClient } from "./types.ts";
 /** The client for one connection. `zone` places all-day and floating events (the host's zone). */
 export function calendarClient(env: Env, secret: ConnectionSecret, account: string, zone: string): CalendarClient {
   if (secret.kind === "google") {
+    if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET) {
+      throw new Error("Google Calendar is not set up on this server");
+    }
     return googleClient(
       { apiBase: env.GOOGLE_API_BASE, tokenUrl: env.GOOGLE_TOKEN_URL, clientId: env.GOOGLE_CLIENT_ID, clientSecret: env.GOOGLE_CLIENT_SECRET },
       secret,

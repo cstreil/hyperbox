@@ -66,13 +66,13 @@ function mount(node, cleanup = null) {
   appEl.append(
     node,
     h("footer", { class: "foot" },
-      siteLink({}, `${t("poweredBy")} `, h("strong", null, "Hyperbox"))
+      siteLink({}, `${t("poweredBy")} `, h("strong", null, "Hyprpost"))
     )
   );
 }
 
 function setTitle(text) {
-  document.title = `${text} · Hyperbox`;
+  document.title = `${text} · Hyprpost`;
 }
 
 function showGone(err, isSingle, host = null) {
@@ -120,8 +120,8 @@ async function renderRoute() {
   }
 
   if (route.kind === "home") {
-    document.title = "Hyperbox Booking";
-    return mount(stateCard({ iconName: "calendar", title: "Hyperbox Booking", desc: t("notFoundDesc") }));
+    document.title = "Hyprpost Booking";
+    return mount(stateCard({ iconName: "calendar", title: "Hyprpost Booking", desc: t("notFoundDesc") }));
   }
   if (route.kind === "not_found") return showError({ status: 404, code: "not_found" }, false);
 

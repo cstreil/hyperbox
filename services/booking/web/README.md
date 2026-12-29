@@ -1,13 +1,13 @@
-# Hyperbox Booking — Public Web Pages
+# Hyprpost Booking — Public Web Pages
 
-Zero-dependency, zero-build ES module frontend for Hyperbox Booking (`book.hyperbox.email`). Built against [services/booking/API.md](../API.md).
+Zero-dependency, zero-build ES module frontend for Hyprpost Booking (`book.hyprpost.app`). Built against [services/booking/API.md](../API.md).
 
 ## Structure
 
 ```
 services/booking/web/
   index.html          Single HTML shell (literal <!--HEAD--> and <!--BOOT--> markers)
-  app.css             Hyperbox tokens (OKLCH, dark first, light by system) and the responsive layout
+  app.css             Hyprpost tokens (OKLCH, dark first, light by system) and the responsive layout
   app.js              Client router, __BOOT__ hydration + fetch fallback, embed resize observer
   embed.js            Standalone embed script (inline, pop-up badge widget, pop-up link)
   favicon.svg         The app icon (Hyperbox Brand hand-off: hyperbox.svg)
@@ -87,16 +87,16 @@ Listens on `http://127.0.0.1:8787` by default (override with `PORT=3000 node ser
 
 ```html
 <!-- Inline auto-height embed -->
-<div data-hyperbox-inline="https://book.hyperbox.email/sam/intro-call"></div>
-<script src="https://book.hyperbox.email/embed.js" async></script>
+<div data-hyperbox-inline="https://book.hyprpost.app/sam/intro-call"></div>
+<script src="https://book.hyprpost.app/embed.js" async></script>
 
 <!-- Pop-up text link -->
-<a href="https://book.hyperbox.email/sam/intro-call" data-hyperbox-popup="https://book.hyperbox.email/sam/intro-call">
+<a href="https://book.hyprpost.app/sam/intro-call" data-hyperbox-popup="https://book.hyprpost.app/sam/intro-call">
   Book a time
 </a>
 
 <!-- Floating pop-up widget button -->
-<script src="https://book.hyperbox.email/embed.js"
-        data-hyperbox-badge="https://book.hyperbox.email/sam/intro-call"
+<script src="https://book.hyprpost.app/embed.js"
+        data-hyperbox-badge="https://book.hyprpost.app/sam/intro-call"
         data-hyperbox-text="Book a time" async></script>
 ```

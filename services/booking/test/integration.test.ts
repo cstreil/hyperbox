@@ -62,6 +62,7 @@ async function call(method: string, path: string, body?: unknown, headers: Recor
 }
 
 const desk = (method: string, path: string, body?: unknown) => call(method, path, body, { authorization: `Bearer ${apiKey}` });
+const signup = { "x-signup-key": "test-signup-key" };
 
 async function waitFor<T>(what: string, probe: () => Promise<T | null | undefined | false>, ms = 15_000): Promise<T> {
   const end = Date.now() + ms;
@@ -117,6 +118,9 @@ before(async () => {
       `GOOGLE_TOKEN_URL=${google.url}/token`,
       "GOOGLE_CLIENT_ID=test-client",
       "GOOGLE_CLIENT_SECRET=test-secret",
+      "SIGNUP_KEY=test-signup-key",
+      "ABUSE_ADDRESS=abuse@example.com",
+      "SUPPORT_ADDRESS=support@example.com",
     ].join("\n"),
   );
   execFileSync("wrangler", ["d1", "migrations", "apply", "DB", "--local", "--persist-to", dir], { cwd: ROOT, env: wranglerEnv(), stdio: "pipe" });
@@ -140,13 +144,19 @@ after(async () => {
   if (dir) rmSync(dir, { recursive: true, force: true });
 });
 
-test("sign-up gives a key; the name is then taken", async () => {
-  const r = await call("POST", "/api/v1/hosts", { slug: "hossam", name: "Hossam", email: "host@example.com", timezone: TZ });
+test("sign-up gives a key; the name is then taken; without X-Signup-Key it is refused", async () => {
+  const missing = await call("POST", "/api/v1/hosts", { slug: "first", name: "First", email: "first@example.com", timezone: TZ });
+  assert.equal(missing.status, 401);
+  const wrong = await call("POST", "/api/v1/hosts", { slug: "first", name: "First", email: "first@example.com", timezone: TZ }, { "x-signup-key": "wrong" });
+  assert.equal(wrong.status, 401);
+  assert.equal((await call("POST", "/api/v1/recover", { email: "first@example.com" })).status, 401);
+  assert.equal((await call("POST", "/api/v1/recover", { email: "first@example.com" }, signup)).status, 202);
+  const r = await call("POST", "/api/v1/hosts", { slug: "hossam", name: "Hossam", email: "host@example.com", timezone: TZ }, signup);
   assert.equal(r.status, 201, r.text);
   assert.match(r.body.apiKey, /^hb_/);
   assert.equal(r.body.url, `${base}/hossam`);
   apiKey = r.body.apiKey;
-  const again = await call("POST", "/api/v1/hosts", { slug: "hossam", name: "Other", email: "other@example.com", timezone: TZ });
+  const again = await call("POST", "/api/v1/hosts", { slug: "hossam", name: "Other", email: "other@example.com", timezone: TZ }, signup);
   assert.equal(again.status, 409);
   assert.equal(again.body.error, "slug_taken");
   const check = await call("GET", "/api/v1/slug-check?slug=hossam");
@@ -337,7 +347,7 @@ test("booking writes the Google event with Meet and the marker, then emails the 
   assert.equal(taken.body.error, "taken");
 
   const confirmation = await mail("lina@example.com", "Confirmed:");
-  assert.equal(confirmation.fromName, "Hossam via Hyperbox");
+  assert.equal(confirmation.fromName, "Hossam via Hyprpost");
   assert.equal(confirmation.replyTo, "host@example.com");
   assert.match(confirmation.text, /America\/New_York/);
   assert.match(confirmation.text, /Europe\/Berlin/, "both time zones");

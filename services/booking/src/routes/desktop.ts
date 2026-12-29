@@ -10,11 +10,12 @@ import { bookingById, eventTypeById, hostBySlug, scheduleById, toBooking, toEven
 import type { BookingRow, CalendarRow, ConnectionRow, EventTypeRow, HostRow, ScheduleRow, StoredBooking, StoredEventType } from "../db.ts";
 import { send } from "../email/guard.ts";
 import { renderHostNotice } from "../email/templates.ts";
-import { isDev } from "../env.ts";
+import { googleConfigured, isDev } from "../env.ts";
 import type { Env } from "../env.ts";
 import { HttpError, invalid, json, notFound, readJson, unauthorized, unreachable } from "../http.ts";
 import { base64url, fromBase64url, newApiKey, randomCode, randomId, randomSlug, sha256Hex } from "../ids.ts";
 import { notifyJob } from "../jobs.ts";
+import { requireSignupKey } from "../keys.ts";
 import type { EventType } from "../model.ts";
 import { clientIp, rateLimit } from "../ratelimit.ts";
 import type { Route, Router } from "../router.ts";
@@ -50,6 +51,7 @@ const noContent = () => new Response(null, { status: 204 });
 // ---- Host ----
 
 async function signUp(r: Route): Promise<Response> {
+  await requireSignupKey(r.req, r.env);
   await rateLimit(r.env, "signup", clientIp(r.req), 5, 3600, r.now);
   const input = v.hostCreate(await readJson(r.req));
   if (await hostBySlug(r.env.DB, input.slug)) throw slugTaken(r.env, input.slug);
@@ -95,6 +97,7 @@ async function slugCheck(r: Route): Promise<Response> {
 const recoveryHash = (email: string, code: string) => sha256Hex(`recovery:${email.toLowerCase()}:${code}`);
 
 async function recover(r: Route): Promise<Response> {
+  await requireSignupKey(r.req, r.env);
   await rateLimit(r.env, "recover", clientIp(r.req), 5, 3600, r.now);
   const email = v.email((await readJson(r.req)).email, "email").toLowerCase();
   await rateLimit(r.env, "recover-email", email, 3, 3600, r.now);
@@ -107,7 +110,7 @@ async function recover(r: Route): Promise<Response> {
       .bind(email, host.id, await recoveryHash(email, code), r.now + 15 * 60_000)
       .run();
     // Sent after the answer: the time to answer says nothing about whether the address exists.
-    r.exec.waitUntil(send(r.env, host, renderHostNotice("recovery", host, { code }), { template: "recovery", side: "host", bookingId: null, dedupe: null }, r.now));
+    r.exec.waitUntil(send(r.env, host, renderHostNotice(r.env, "recovery", host, { code }), { template: "recovery", side: "host", bookingId: null, dedupe: null }, r.now));
   }
   return json({}, 202);
 }
@@ -180,6 +183,9 @@ const connectionView = (c: ConnectionRow) => ({ id: c.id, kind: c.kind, account:
 async function putConnection(r: Route, host: HostRow): Promise<Response> {
   const id = v.appId(r.params.id, "id");
   const input = v.connection(await readJson(r.req), isDev(r.env));
+  if (input.secret.kind === "google" && !googleConfigured(r.env)) {
+    throw invalid("kind", "Google Calendar is not set up on this server. Use a CalDAV connection.");
+  }
   try {
     await calendarClient(r.env, input.secret, input.account, host.timezone).check();
   } catch (e) {

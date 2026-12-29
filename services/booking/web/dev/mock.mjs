@@ -32,7 +32,7 @@ const EVENT_TYPES = [
   {
     slug: "intro-call",
     title: "Intro call",
-    description: "A quick conversation about your project, goals, and how we might work together.\nLearn more at https://hyperbox.email before we meet.",
+    description: "A quick conversation about your project, goals, and how we might work together.\nLearn more at https://hyprpost.app before we meet.",
     durations: [15, 30, 60],
     defaultDuration: 30,
     color: 1,
@@ -507,9 +507,9 @@ function makeIcs(b) {
   return [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    "PRODID:-//Hyperbox//Booking//EN",
+    "PRODID:-//Hyprpost//Booking//EN",
     "BEGIN:VEVENT",
-    `UID:${b.token}@book.hyperbox.email`,
+    `UID:${b.token}@book.hyprpost.app`,
     `DTSTAMP:${icsStamp(new Date().toISOString())}`,
     `DTSTART:${icsStamp(b.start)}`,
     `DTEND:${icsStamp(b.end)}`,
@@ -735,10 +735,10 @@ const server = http.createServer(async (req, res) => {
   if (parts[0] === "s" && parts[1]) {
     const tok = singleTokens.get(parts[1]);
     if (!tok) {
-      page = renderShell({ title: "Not found · Hyperbox", boot: { route: "single", status: 404, data: { error: "not_found" } }, status: 404, noboot });
+      page = renderShell({ title: "Not found · Hyprpost", boot: { route: "single", status: 404, data: { error: "not_found" } }, status: 404, noboot });
     } else if (tok.used) {
       page = renderShell({
-        title: "Link used · Hyperbox",
+        title: "Link used · Hyprpost",
         boot: { route: "single", status: 410, data: { error: "gone", message: `This link was used. Ask ${HOST.name} for a new one.`, host: HOST } },
         status: 410,
         noboot,
@@ -755,27 +755,27 @@ const server = http.createServer(async (req, res) => {
   } else if (parts[0] === "booking" && parts[1]) {
     const b = bookings.get(parts[1]);
     page = b
-      ? renderShell({ title: `${b.eventType.title} · Hyperbox`, boot: { route: "booking", data: { booking: b } }, noboot })
-      : renderShell({ title: "Not found · Hyperbox", boot: { route: "booking", status: 404, data: { error: "not_found" } }, status: 404, noboot });
+      ? renderShell({ title: `${b.eventType.title} · Hyprpost`, boot: { route: "booking", data: { booking: b } }, noboot })
+      : renderShell({ title: "Not found · Hyprpost", boot: { route: "booking", status: 404, data: { error: "not_found" } }, status: 404, noboot });
   } else if (parts.length === 1) {
     const slug = parts[0];
     if (slug === "off") {
-      page = renderShell({ title: "Link off · Hyperbox", boot: { route: "profile", status: 410, data: { error: "gone", host: HOST } }, status: 410, noboot });
+      page = renderShell({ title: "Link off · Hyprpost", boot: { route: "profile", status: 410, data: { error: "gone", host: HOST } }, status: 410, noboot });
     } else if (slug === HOST.slug) {
       page = renderShell({
-        title: `${HOST.name} · Hyperbox`,
+        title: `${HOST.name} · Hyprpost`,
         description: HOST.welcome,
         boot: { route: "profile", data: { host: HOST, eventTypes: EVENT_TYPES.filter((e) => !e.secret).map(publicEvent) } },
         noboot,
       });
     } else {
-      page = renderShell({ title: "Not found · Hyperbox", boot: { route: "profile", status: 404, data: { error: "not_found" } }, status: 404, noboot });
+      page = renderShell({ title: "Not found · Hyprpost", boot: { route: "profile", status: 404, data: { error: "not_found" } }, status: 404, noboot });
     }
   } else if (parts.length === 2) {
     const [slug, eventSlug] = parts;
     const et = slug === HOST.slug ? EVENT_TYPES.find((e) => e.slug === eventSlug) : null;
     if (slug === "off" || (et && et.kind === "one_off" && oneOffBooked)) {
-      page = renderShell({ title: "Link off · Hyperbox", boot: { route: "event", status: 410, data: { error: "gone", host: HOST } }, status: 410, noboot });
+      page = renderShell({ title: "Link off · Hyprpost", boot: { route: "event", status: 410, data: { error: "gone", host: HOST } }, status: 410, noboot });
     } else if (et) {
       page = renderShell({
         title: `${et.title} · ${HOST.name}`,
@@ -784,10 +784,10 @@ const server = http.createServer(async (req, res) => {
         noboot,
       });
     } else {
-      page = renderShell({ title: "Not found · Hyperbox", boot: { route: "event", status: 404, data: { error: "not_found" } }, status: 404, noboot });
+      page = renderShell({ title: "Not found · Hyprpost", boot: { route: "event", status: 404, data: { error: "not_found" } }, status: 404, noboot });
     }
   } else {
-    page = renderShell({ title: "Not found · Hyperbox", boot: { route: "not_found", status: 404, data: { error: "not_found" } }, status: 404, noboot });
+    page = renderShell({ title: "Not found · Hyprpost", boot: { route: "not_found", status: 404, data: { error: "not_found" } }, status: 404, noboot });
   }
 
   res.writeHead(page.status, { "content-type": "text/html; charset=utf-8" });
@@ -795,7 +795,7 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(PORT, "127.0.0.1", () => {
-  console.log(`Hyperbox Booking mock server running at http://127.0.0.1:${PORT}`);
+  console.log(`Hyprpost Booking mock server running at http://127.0.0.1:${PORT}`);
   console.log(`  Profile:        http://127.0.0.1:${PORT}/sam`);
   console.log(`  Event:          http://127.0.0.1:${PORT}/sam/intro-call`);
   console.log(`  Group event:    http://127.0.0.1:${PORT}/sam/office-hours`);
