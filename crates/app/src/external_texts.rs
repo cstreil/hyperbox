@@ -285,6 +285,9 @@ mod catalog {
             tr("This draft is no longer available."),
             tr("Open a message in Drafts."),
             tr("The draft is in the Outbox or has already been removed."),
+            tr("The draft changed."),
+            tr("Its last change is not saved. Open the draft to save it."),
+            tr("The draft was not saved."),
             tr("The composer closed."),
             tr("The Hyperbox window is not ready yet. Try again in a moment."),
             tr("The Hyperbox window did not answer. Try again in a moment."),
@@ -300,6 +303,10 @@ mod catalog {
                 "Microsoft’s sign-in page is open. Sign in there and you will come straight back here.",
             ),
             tr("Waiting for Microsoft…"),
+            tr(
+                "Fastmail’s sign-in page is open. Sign in there and you will come straight back here.",
+            ),
+            tr("Waiting for Fastmail…"),
             tr("No answer from the booking service. Check your connection, then try again."),
             // Logo read errors from hyperbox-signature, shown in the signature editor.
             tr("The logo is too large. Use an image of at most 1 MB."),

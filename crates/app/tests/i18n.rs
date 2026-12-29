@@ -37,6 +37,7 @@ fn original() -> MessageMeta {
         automated: false,
         list_post: None,
         size: 0,
+        code: None,
     }
 }
 

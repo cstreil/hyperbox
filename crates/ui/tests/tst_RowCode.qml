@@ -46,6 +46,7 @@ Item {
 
     component CodeRow: ThreadRow {
         width: test.width
+        density: "compact"
         from: "Codeyard Security"
         subject: "Your Codeyard sign-in code"
         snippet: "Use it to sign in"

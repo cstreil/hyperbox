@@ -399,7 +399,7 @@ impl Worker {
                             log::warn!("a selected draft was not discarded: {e}");
                             failed.push(at);
                             if reason.is_empty() {
-                                reason = e.to_string();
+                                reason = crate::external_texts::error_text(&e);
                             }
                         }
                     }
@@ -424,7 +424,7 @@ impl Worker {
                     if let Err(e) = restore_one(s, &one).await {
                         log::warn!("a discarded draft did not come back: {e}");
                         if reason.is_empty() {
-                            reason = e.to_string();
+                            reason = crate::external_texts::error_text(&e);
                         }
                         left.push(one);
                     }

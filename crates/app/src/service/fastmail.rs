@@ -28,6 +28,7 @@ use serde_json::{Value, json};
 use super::sign_in::{SignInError, lock, refused_log};
 use super::{NewCalendar, Service, new_account};
 use crate::account_setup::caldav_discovered;
+use crate::i18n::tr;
 
 /// The copy of the steps that are not errors (artboard SetupFastmail `waiting`).
 pub const FASTMAIL_BROWSER_TEXT: &str =
@@ -105,7 +106,7 @@ pub(super) async fn find_calendar(
     tokens: Arc<dyn TokenSource>,
 ) -> Result<(NewCalendar, usize)> {
     let credentials = || Credentials::bearer(address, Arc::clone(&tokens));
-    let not_found = || Error::NotFound("No calendar was found.".into());
+    let not_found = || Error::NotFound(tr("No calendar was found."));
     let host = Candidate::typed(&format!("https://{CALDAV_HOST}/")).ok_or_else(not_found)?;
     let discovery = Discovery::new(Arc::clone(&net), credentials())?;
     let Found::Service(service) = discovery.connect(host).await? else {
@@ -184,7 +185,7 @@ impl Service {
             client,
             calendar,
         } = lock(&self.sign_in.fastmail).take().ok_or_else(|| {
-            SignInError::Failed(Error::Invalid("Sign in with Fastmail first.".into()))
+            SignInError::Failed(Error::Invalid(tr("Sign in with Fastmail first.")))
         })?;
         let _changing = self.account_changes.lock().await;
         if self.account_with_address(&address).is_some() {

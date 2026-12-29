@@ -77,10 +77,11 @@ fn untold_dir() -> PathBuf {
     d
 }
 
-/// The folder of an install whose person knows about the usage data.
+/// The folder of an install whose person turned the usage data on.
 fn dir() -> PathBuf {
     let d = untold_dir();
     let told = State {
+        enabled: true,
         told: true,
         ..State::default()
     };
@@ -534,7 +535,7 @@ async fn a_refused_batch_is_dropped_not_sent_again() {
 
 #[tokio::test(start_paused = true)]
 async fn a_new_install_sends_nothing_until_the_switch_goes_on() {
-    let (dir, fake) = (dir(), Fake::default());
+    let (dir, fake) = (untold_dir(), Fake::default());
     serve(&dir, &fake, |tx, fake, dir| async move {
         tx.send(Command::Record(Event::AccountAdded(Provider::Gmail)))
             .unwrap();
@@ -543,7 +544,8 @@ async fn a_new_install_sends_nothing_until_the_switch_goes_on() {
         assert!(fake.batches().is_empty(), "nothing went");
         let state = State::load(&dir);
         assert!(state.id.is_none() && state.queue.is_empty() && state.counts.is_empty());
-        tx.send(Command::Switch(true, Where::Settings)).unwrap();
+        tx.send(Command::Switch(true, SwitchPlace::Settings))
+            .unwrap();
         settle().await;
         assert_eq!(fake.events(), ["app.settings.usage_data.enabled"]);
         quit(&tx).await;
@@ -690,6 +692,7 @@ async fn off_before_any_send_leaves_only_the_count() {
 fn an_install_from_before_the_notice_keeps_its_id_and_waits() {
     let dir = untold_dir();
     let state = State {
+        enabled: true,
         id: Some("an-old-id".into()),
         ..State::default()
     };

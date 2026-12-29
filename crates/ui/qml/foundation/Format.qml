@@ -56,7 +56,10 @@ QtObject {
                 day: "d",
                 gapDay: "dddd d",
                 gapDayMonth: "dddd d MMMM",
-                gapDayMonthShort: "ddd d MMM"
+                gapDayMonthShort: "ddd d MMM",
+                // The calendar's demo screens: a fixed 12-hour clock in English.
+                clock: "h:mm AP",
+                clockHour: "h AP"
             },
             de: {
                 monthDay: "d. MMM",

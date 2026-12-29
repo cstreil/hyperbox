@@ -189,7 +189,7 @@ pub(crate) fn request_failure(name: &str, error: &Error) -> String {
         } => tr_args("%1 asked Hyperbox to wait.", &[&name]),
         Error::Server { .. } => tr_args("%1 is busy.", &[&name]),
         Error::Auth(_) => tr_args("Sign in to %1 again.", &[&name]),
-        Error::Blocked { reason, .. } => reason.to_string(),
+        Error::Blocked { reason, .. } => crate::external_texts::blocked(*reason),
         _ => tr_args("%1 could not sync.", &[&name]),
     }
 }

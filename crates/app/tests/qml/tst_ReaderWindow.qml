@@ -74,7 +74,7 @@ Item {
                 compose.windows[0].close()
                 shell.go(-1, "drafts", "")
             } },
-            { what: "the drafts", until: () => shell.draftsView && view.itemAtIndex(0)?.model.status === "draft", then: () => {
+            { what: "the drafts", until: () => shell.draftsView && view.itemAtIndex(0)?.model.status === "draft" && test.Window.active && driver.waited > 100, then: () => {
                 click(view.itemAtIndex(0), Qt.RightButton)
             } },
             { what: "a draft's row has a menu", until: () => actions.menu.opened, then: () => {
@@ -83,13 +83,13 @@ Item {
                 actions.dismiss()
                 shell.go(-1, "inbox", "")
             } },
-            { what: "a thread is open", until: () => shell.mailbox === "inbox" && shell.thread !== null && view.count > 3, then: () => {
+            { what: "a thread is open", until: () => shell.mailbox === "inbox" && shell.thread !== null && view.count > 3 && !actions.menu.visible && driver.waited > 300, then: () => {
                 test.open = shell.currentThread
                 test.other = shell.threads.threadId(2)
                 test.subject = shell.rowHeader(test.other).subject
                 click(row(test.other), Qt.RightButton)
             } },
-            { what: "a row's menu has the entry", until: () => choice(actions.menu, "openWindow"),
+            { what: "a row's menu has the entry", until: () => actions.menu.opened && choice(actions.menu, "openWindow"),
               then: () => click(choice(actions.menu, "openWindow")) },
             { what: "the window shows the right-clicked thread", until: () => ready(test.win = test.windows[0] ?? null), then: () => {
                 check(shows(win, test.other) && win.title === test.subject, "it shows that thread, and its subject is the title: " + win.title)
@@ -138,7 +138,7 @@ Item {
             { what: "the window has the focus", until: () => win.active, then: () => key(Qt.Key_Escape) },
             { what: "Esc closes the window", until: () => test.closed === 1 && test.windows.length === 0,
               then: () => click(shell.readerPane.toolbar.moreButton) },
-            { what: "the reader's More has the entry", until: () => choice(actions.menu, "openWindow"),
+            { what: "the reader's More has the entry", until: () => actions.menu.opened && choice(actions.menu, "openWindow"),
               then: () => click(choice(actions.menu, "openWindow")) },
             { what: "it opens the open thread", until: () => ready(test.windows[0]), then: () => {
                 check(shows(test.windows[0], test.open), "the reader's thread")

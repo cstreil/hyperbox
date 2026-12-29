@@ -100,7 +100,9 @@ ColumnLayout {
     function name(person) { return person ? person.name || person.email : "" }
     // As the calendar writes a time: "2 PM", "2:30 PM", "14:00".
     function clock(date) {
-        let format = demoMode && Format.baseLanguage === "en" ? "h:mm AP" : Format.locale.timeFormat(Locale.ShortFormat).replace(/\s*t+$/, "")
+        if (demoMode && Format.baseLanguage === "en")
+            return Format.named(date.getMinutes() === 0 ? "clockHour" : "clock", date)
+        let format = Format.locale.timeFormat(Locale.ShortFormat).replace(/\s*t+$/, "")
         if (date.getMinutes() === 0 && /ap/i.test(format)) format = format.replace(/[:.]mm/, "")
         return Format.locale.toString(date, format)
     }

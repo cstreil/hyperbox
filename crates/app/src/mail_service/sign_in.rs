@@ -246,11 +246,11 @@ impl qobject::MailService {
             move |url: &str| {
                 report(
                     "browser",
-                    sign_in_json(FASTMAIL_BROWSER_TEXT.into(), url, ""),
+                    sign_in_json(crate::i18n::tr(FASTMAIL_BROWSER_TEXT), url, ""),
                 );
                 report(
                     "waiting",
-                    sign_in_json(FASTMAIL_WAITING_TEXT.into(), "", ""),
+                    sign_in_json(crate::i18n::tr(FASTMAIL_WAITING_TEXT), "", ""),
                 );
             }
         };

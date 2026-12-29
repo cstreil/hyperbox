@@ -157,6 +157,7 @@ AREAS = {
         "crates/app/qml/SnippetSettings.qml",
         "crates/app/qml/TextEditorSettings.qml",
         "crates/app/qml/UpdateFlow.qml",
+        "crates/app/qml/UsageDataDialog.qml",
         "crates/app/qml/UpdateStatus.qml",
         "crates/ui/qml/screen/*.qml",
         "!crates/ui/qml/screen/AccountRow.qml",

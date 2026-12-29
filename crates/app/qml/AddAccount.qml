@@ -1689,6 +1689,19 @@ Rectangle {
         }
     }
 
+    // The account name from a done line ("%1 added", "%1 is signed in again") in the app's
+    // language: the translator sets the place of the name.
+    function doneName(text, fallback) {
+        for (const template of [qsTr("%1 added"), qsTr("%1 is signed in again")]) {
+            const at = template.indexOf("%1")
+            if (at < 0) continue
+            const head = template.slice(0, at), tail = template.slice(at + 2)
+            if (text.length > head.length + tail.length && text.startsWith(head) && text.endsWith(tail))
+                return text.slice(head.length, text.length - tail.length)
+        }
+        return fallback
+    }
+
     // "Continue with Microsoft" and "Continue with Fastmail", for a new account. `checking`
     // (Fastmail) shows the checks; `signedIn` shows "Add this account?"; `done` (after "Add
     // account") says "<name> added"; any other end shows the provider's words.
@@ -1709,8 +1722,7 @@ Rectangle {
             browserSignedIn = answer
             step = issuer + "Confirm"
         } else if (state === "done") {
-            const name = answer.text.endsWith(" added") ? answer.text.slice(0, -" added".length)
-                : issuer === "fastmail" ? "Fastmail" : "Microsoft"
+            const name = doneName(answer.text, issuer === "fastmail" ? "Fastmail" : "Microsoft")
             accountIn(name, [], browserSignedIn ? browserSignedIn.address : name)
             AccountSetup.refresh()
         } else if (state === "cancelled" || state === "replaced") {
@@ -1731,8 +1743,7 @@ Rectangle {
         if (state === "done") {
             // Saved first, as on the IMAP path: refresh() can close this screen. A Gmail
             // account's name is its address.
-            const name = text.endsWith(" added") ? text.slice(0, -" added".length)
-                : text.endsWith(" is signed in again") ? text.slice(0, -" is signed in again".length) : "Gmail"
+            const name = doneName(text, "Gmail")
             const signedIn = details !== "" ? JSON.parse(details) : { id: -1, ends: null }
             if (googleFrom !== "ownAppTesting") AccountSetup.refresh()
             // An own app in Testing: Google ends this sign-in in 7 days.

@@ -850,6 +850,12 @@ mod tests {
         // signal that ended the process.
         let run = |part: &str| {
             let home = tempfile::tempdir().unwrap();
+            // Off by default: only a person who turned it on has a quit that waits.
+            fs::write(
+                home.path().join("analytics.json"),
+                r#"{"enabled":true,"told":true}"#,
+            )
+            .unwrap();
             let socket = home.path().join("wayland");
             let mut command = Command::new(std::env::current_exe().unwrap());
             command

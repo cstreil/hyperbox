@@ -30,7 +30,7 @@ Item {
         check(checked() === rows, what + ": " + checked())
         check(shown() === rows, what + ", on screen: " + shown())
     }
-    function box(i) { const r = view.itemAtIndex(i); return r.mapToItem(view, r.leftInset + 17, r.height / 2) }
+    function box(i) { const r = view.itemAtIndex(i); return r.mapToItem(view, r.leftInset + 8, r.height / 2) }
     function click(i, modifiers, button) {
         const r = view.itemAtIndex(i)
         events.mouseClick(r, r.width / 2, r.height / 2, button ?? Qt.LeftButton, modifiers ?? Qt.NoModifier, -1)

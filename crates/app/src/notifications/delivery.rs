@@ -303,9 +303,9 @@ fn code_notices(
             }
             // The title has the code already.
             let body = if row.subject.contains(code) {
-                "Your sign-in code".into()
+                tr("Your sign-in code")
             } else {
-                text_or(&row.subject, "Your sign-in code")
+                text_or(&row.subject, &tr("Your sign-in code"))
             };
             let notice = Notice {
                 title,
