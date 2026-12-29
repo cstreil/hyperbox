@@ -1,21 +1,24 @@
 {
-  "name": "hyperbox-images",
+  "name": "hyprpost-images",
   "main": "src/index.ts",
   "compatibility_date": "2026-10-18",
   "observability": { "enabled": true },
-  "account_id": "d1ece8e0b7b6b95fc45b6b9de46cb192",
-  // r2.hyperbox.email is the only address (owner, 2026-12-07): signatures link their images there.
+  // The Cloudflare account of this deployment (hyprpost.app). deploy.sh stops when the sign-in
+  // cannot reach this account; forks of this fork set their own account id here.
+  "account_id": "408de2ccb40764c3d059abe41be63869",
+  // img.hyprpost.app is the only address: signatures link their images there.
   "workers_dev": false,
-  "routes": [{ "pattern": "r2.hyperbox.email", "custom_domain": true }],
+  "routes": [{ "pattern": "img.hyprpost.app", "custom_domain": true }],
 
-  // `wrangler r2 bucket create hyperbox-images` (README.md).
-  "r2_buckets": [{ "binding": "IMAGES", "bucket_name": "hyperbox-images" }],
+  // R2 bucket hyprpost-images (no jurisdiction; see README.md).
+  "r2_buckets": [{ "binding": "IMAGES", "bucket_name": "hyprpost-images" }],
 
-  // Uploads are limited at the edge: for each install key, and for each client address.
+  // Uploads are limited at the edge: for the upload key, and for each client address.
   "ratelimits": [
     { "name": "KEY_LIMIT", "namespace_id": "2001", "simple": { "limit": 20, "period": 60 } },
     { "name": "IP_LIMIT", "namespace_id": "2002", "simple": { "limit": 40, "period": 60 } }
   ],
 
-  "vars": { "PUBLIC_URL": "https://r2.hyperbox.email" }
+  "vars": { "PUBLIC_URL": "https://img.hyprpost.app" }
+  // Secrets (wrangler secret put): UPLOAD_KEY.
 }

@@ -61,7 +61,7 @@ function dedupe(c: Ctx, p: NotifyPayload, b: StoredBooking | null): string {
 async function notify(c: Ctx, bookingId: string | null, p: NotifyPayload): Promise<void> {
   if (p.to === "host" && c.host.notify_email !== 1 && !ALWAYS_TO_HOST.has(p.template)) return;
   if (p.template === "calendar_error") {
-    const mail = renderHostNotice("calendar_error", c.host, { account: p.extra?.account });
+    const mail = renderHostNotice(c.env, "calendar_error", c.host, { account: p.extra?.account });
     await send(c.env, c.host, mail, { template: p.template, side: "host", bookingId: null, dedupe: dedupe(c, p, null) }, c.now);
     return;
   }

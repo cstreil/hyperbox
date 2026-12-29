@@ -1,8 +1,9 @@
-// The image host behind r2.hyperbox.email: Hyperbox uploads the logos and link icons of
+// The image host behind img.hyprpost.app: Hyprpost uploads the logos and link icons of
 // signatures, so every mail program can show them. Images are public and never change: the name is
 // the SHA-256 of the bytes. README.md has the API.
 
 import { sniff } from "./image.ts";
+import { sameSecret } from "./key.ts";
 
 export interface Env {
   IMAGES: R2Bucket;
@@ -11,14 +12,13 @@ export interface Env {
   /** Uploads for each client address: 40 a minute. */
   IP_LIMIT?: RateLimit;
   PUBLIC_URL: string;
+  /** The key the app sends in `X-Upload-Key`; missing refuses every upload. */
+  UPLOAD_KEY?: string;
 }
 
 /** The largest upload: a logo or an icon for mail is far smaller. */
 export const MAX_BYTES = 1024 * 1024;
 
-// A key that the app makes on first use and keeps in the keyring: "hbi_" and 32 random bytes,
-// base64url. It is not a secret from the person; it lets the host limit and find one install.
-const KEY = /^hbi_[A-Za-z0-9_-]{43}$/;
 const PATH = /^\/i\/([0-9a-f]{64})\.(png|jpg|gif)$/;
 
 export default {
@@ -37,9 +37,9 @@ export default {
 };
 
 async function upload(req: Request, env: Env): Promise<Response> {
-  const key = (req.headers.get("authorization") ?? "").replace(/^Bearer /, "");
-  if (!KEY.test(key)) return error(401, "bad_key");
-  const keyHash = await sha256Hex(new TextEncoder().encode(key));
+  const key = req.headers.get("x-upload-key");
+  if (!(await sameSecret(key, env.UPLOAD_KEY))) return error(401, "bad_key");
+  const keyHash = await sha256Hex(new TextEncoder().encode(key ?? ""));
   if (env.KEY_LIMIT && !(await env.KEY_LIMIT.limit({ key: keyHash })).success) return error(429, "rate_limited");
   const ip = req.headers.get("cf-connecting-ip") ?? "unknown";
   if (env.IP_LIMIT && !(await env.IP_LIMIT.limit({ key: ip })).success) return error(429, "rate_limited");

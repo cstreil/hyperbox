@@ -1,6 +1,6 @@
 # Booking service
 
-The Cloudflare Worker behind `book.hyperbox.email` (a custom domain; its workers.dev address also stays on; the domain is only in `wrangler.jsonc`, and the zone set-up is in [`docs/domain.md`](../../docs/domain.md)): booking pages, the public booking API, the desktop API that Hyperbox uses, emails, reminders and webhooks. The contract is [`API.md`](API.md).
+The Cloudflare Worker `hyprpost-booking` behind `book.hyprpost.app` (a custom domain only; the domain is only in `wrangler.jsonc`, and the zone set-up is in [`docs/domain.md`](../../docs/domain.md)): booking pages, the public booking API, the desktop API that Hyprpost uses, emails, reminders and webhooks. The contract is [`API.md`](API.md).
 
 Zero dependencies: TypeScript that `wrangler` bundles and that `node` (v23.6+) runs directly for the tests.
 
@@ -54,34 +54,45 @@ cd services/booking && wrangler types --include-env=false && tsc -p .
 
 ## Deploy (owner)
 
-`deploy.sh` runs wrangler with this computer's sign-in (`../wrangler.sh`); `wrangler.jsonc` names the account, and a deploy first checks that the sign-in can reach it (else `./deploy.sh login`). To keep this sign-in apart from another one, set `HYPERBOX_CF_HOME` to a folder of its own. `./deploy.sh <args>` passes any other wrangler command through.
+`deploy.sh` runs wrangler with this computer's sign-in (`../wrangler.sh`); `wrangler.jsonc` names the account (`408de2ccb40764c3d059abe41be63869`), and every deploy checks that the sign-in can reach it (`./deploy.sh login` when not). To keep this sign-in apart from another one, set `HYPERBOX_CF_HOME` to a folder of its own. The deploy guard stops when the signed-in account is not the one in `wrangler.jsonc`; forks of this fork set their own `account_id` there. `./deploy.sh <args>` passes any other wrangler command through, and `./deploy.sh secret NAME` takes a secret value on stdin only.
 
-First time:
+Nobody deploys from the development Mac: give this section to the owner's deploy agent. The owner's Cloudflare resources already exist: D1 `hyprpost-booking` (EU jurisdiction, id `6408a7d8-cd33-44e6-9668-a8d3b5574b37`), queues `hyprpost-mail-events` and `hyprpost-mail-events-dlq` with the Email Sending event subscription `hyprpost-booking-bounces`, Email Sending for `notify.hyprpost.app` (sender `book@notify.hyprpost.app`), and Turnstile widget site key `0x4AAAAAAHHy2towdEy9qGbZ` (already in `wrangler.jsonc`). The zone id of `hyprpost.app` is `3e1aeb22f2f14d616830fe0886c23d45` (`docs/domain.md`).
 
-1. Sign in: `./deploy.sh login`
-2. Make the database, then copy the printed `database_id` into `wrangler.jsonc` (`d1_databases[0].database_id`):
-   `./deploy.sh d1 create hyperbox-booking`
-3. Email Service (the sender `MAIL_FROM`, `book@notify.hyperbox.email`; `<domain>` is its sending domain, `notify.hyperbox.email`, and the zone `hyperbox.email` must be on the same account):
-   - `./deploy.sh email sending enable <domain>`
-   - `./deploy.sh email sending dns get <domain>`: check that the SPF and DKIM records exist in the zone.
-   - Add a DMARC record if the zone has none: TXT `_dmarc.<domain>` = `v=DMARC1; p=quarantine; rua=mailto:<your report address>`.
-4. Secrets: `./deploy.sh secrets`. It reads `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` (the desktop app's OAuth client: the uploaded refresh tokens belong to it) from `~/.hyperbox/google.env` and makes `MASTER_KEY` once. By hand, the same is:
-   ```sh
-   wrangler secret put GOOGLE_CLIENT_ID
-   wrangler secret put GOOGLE_CLIENT_SECRET
-   head -c 32 /dev/urandom | base64 | wrangler secret put MASTER_KEY
-   ```
-   On the first secret, wrangler offers to create the Worker: say yes. Never rotate `MASTER_KEY`: every stored credential becomes unreadable (hosts must then upload their calendar access again).
-5. Bounces and complaints (`src/email/events.ts`): make the queues and subscribe the first one to the sending domain (the zone id is in `docs/domain.md`):
-   ```sh
-   ./deploy.sh queues create hyperbox-mail-events
-   ./deploy.sh queues create hyperbox-mail-events-dlq
-   ./deploy.sh queues subscription create hyperbox-mail-events --source email.sending --zone-id <zone id> \
-     --domain notify.hyperbox.email --events message.bounced,message.complained --name booking-bounces
-   ```
-6. Deploy: `./deploy.sh`. It applies the migrations (`wrangler d1 migrations apply hyperbox-booking --remote`) and runs `wrangler deploy`. The `routes` entry attaches the custom domain `book.<domain>`.
+Exact deploy steps (secrets come from files on stdin, never as an argument):
+
+```sh
+services/booking/deploy.sh login          # only when wrangler is not signed in to the account
+tr -d '\n' < /path/to/master-key.txt | services/booking/deploy.sh secret MASTER_KEY
+tr -d '\n' < /path/to/signup-key.txt | services/booking/deploy.sh secret SIGNUP_KEY
+tr -d '\n' < /path/to/turnstile-secret.txt | services/booking/deploy.sh secret TURNSTILE_SECRET
+services/booking/deploy.sh                # applies the migrations, then deploys; book.hyprpost.app comes with it
+```
+
+`MASTER_KEY` must be the existing key when the D1 database already holds hosts (a new key makes every stored credential unreadable; `./deploy.sh secrets` checks this and makes a key only on an empty database). `SIGNUP_KEY` is the key that goes into Hyprpost under Settings › Booking › Sign-up key; a missing `SIGNUP_KEY` refuses every sign-up and recovery call, and in production a missing secret refuses every such call. `TURNSTILE_SECRET` is the widget's secret from Cloudflare Turnstile. Google Calendar is optional and the fork ships no Google secrets: without `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` only CalDAV connections are offered or accepted. `./deploy.sh secrets` can still import the desktop app's Google client from `${HYPERBOX_HOME:-$HOME/.hyprpost}/google.env` when it exists, or set it with `./deploy.sh secret NAME < file`.
+
+If a resource had to be made again, these are the one-time commands:
+
+```sh
+services/booking/deploy.sh d1 create hyprpost-booking --jurisdiction=eu
+services/booking/deploy.sh queues create hyprpost-mail-events
+services/booking/deploy.sh queues create hyprpost-mail-events-dlq
+services/booking/deploy.sh queues subscription create hyprpost-mail-events --source email.sending --zone-id 3e1aeb22f2f14d616830fe0886c23d45 \
+  --domain notify.hyprpost.app --events message.bounced,message.complained --name hyprpost-booking-bounces
+services/booking/deploy.sh email sending enable notify.hyprpost.app
+```
 
 Later deploys: `./deploy.sh`. Logs: `./deploy.sh tail`.
+
+After the deploy, check (all must pass):
+
+```sh
+# `/` answers: 302 to https://hyprpost.app
+curl -sS -o /dev/null -D - https://book.hyprpost.app/ | head -n 1
+# A sign-up without X-Signup-Key is refused: 401 {"error":"unauthorized",...}
+curl -sS -w '\n%{http_code}\n' -X POST https://book.hyprpost.app/api/v1/hosts -H 'content-type: application/json' -d '{}'
+# The certificate is valid
+echo | openssl s_client -connect book.hyprpost.app:443 -servername book.hyprpost.app -verify_return_error 2>/dev/null | openssl x509 -noout -subject -issuer -dates
+```
 
 ## Mail abuse
 
@@ -89,17 +100,17 @@ Anyone can make a host, so the service guards its mail (`src/email/guard.ts`, `s
 
 - An address that bounced (hard) or reported spam goes into `suppressed`: no host mails it again.
 - One spam report, or more than 10% bounces over at least 10 mails in 7 days, stops all mail of the host (`hosts.mail_suspended_at`). The service then mails `ABUSE_ADDRESS` (the owner) and tells the host. Bookings still work.
-- Invitee mail ends with a line that names `abuse@hyperbox.email`.
+- Invitee mail ends with a line that names the abuse address from the `ABUSE_ADDRESS` var. Support notices name `SUPPORT_ADDRESS`.
 - "Book" needs a Cloudflare Turnstile token (`src/turnstile.ts`, `web/lib/turnstile.js`), besides the per-IP limit and the honeypot field. The widget shows only when Cloudflare asks for a click. It is off in dev. The site key is `TURNSTILE_SITE_KEY` in `wrangler.jsonc`; the secret is `TURNSTILE_SECRET` (`wrangler secret put`). A new widget: Cloudflare dashboard → Turnstile, mode Managed, the hostnames of the booking pages.
 
 Look at a stop, then lift it when the host is real (the owner only):
 
 ```sh
-./deploy.sh d1 execute hyperbox-booking --remote --command "SELECT id, slug, mail_suspended_reason FROM hosts WHERE mail_suspended_at IS NOT NULL"
-./deploy.sh d1 execute hyperbox-booking --remote --command "UPDATE hosts SET mail_suspended_at = NULL, mail_suspended_reason = NULL WHERE id = '<host id>'"
+./deploy.sh d1 execute hyprpost-booking --remote --command "SELECT id, slug, mail_suspended_reason FROM hosts WHERE mail_suspended_at IS NOT NULL"
+./deploy.sh d1 execute hyprpost-booking --remote --command "UPDATE hosts SET mail_suspended_at = NULL, mail_suspended_reason = NULL WHERE id = '<host id>'"
 ```
 
-Events that failed three times wait in `hyperbox-mail-events-dlq`.
+Events that failed three times wait in `hyprpost-mail-events-dlq`.
 
 ## Not in this service yet
 

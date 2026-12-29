@@ -52,9 +52,9 @@ function draftFor(c: Ctx, et: StoredEventType, seats: StoredBooking[], place: st
   const group = et.config.seats > 1;
   const lines: string[] = [];
   if (group) {
-    lines.push(`${et.title}: ${seats.length} booked with Hyperbox.`);
+    lines.push(`${et.title}: ${seats.length} booked with Hyprpost.`);
   } else {
-    lines.push(`${et.title}, booked with Hyperbox.`, "", `Invitee: ${first.name} <${first.email}>`);
+    lines.push(`${et.title}, booked with Hyprpost.`, "", `Invitee: ${first.name} <${first.email}>`);
     if (first.guests.length) lines.push(`Guests: ${first.guests.join(", ")}`);
     if (place && first.location && first.location.kind !== "meet") lines.push(`Where: ${place}`);
     const answers = answerLines(et, first);

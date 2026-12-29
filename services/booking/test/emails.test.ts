@@ -7,7 +7,7 @@ import { DEFAULT_CONFIG } from "../src/model.ts";
 import { plain } from "../src/email/plain.ts";
 import { bookingView, canCancel, noticeText, policyText } from "../src/views.ts";
 
-const env = { PUBLIC_URL: "https://book.example.com" } as Env;
+const env = { PUBLIC_URL: "https://book.example.com", ABUSE_ADDRESS: "abuse@example.com", SUPPORT_ADDRESS: "support@example.com" } as Env;
 const host: HostRow = {
   id: "h1", slug: "hossam", name: "Hossam <Admin>", email: "host@example.com", timezone: "Europe/Berlin", welcome: "", avatar_url: null,
   brand_color: null, notify_email: 1, locale: "en", api_key_hash: "", created_at: 0,
@@ -31,7 +31,7 @@ test("confirmation: the host's text with its variables, both zones, escaped HTML
   const m = render("confirmation", "invitee", { env, host, et, booking, extra: {} });
   assert.equal(m.to, "lina@example.com");
   assert.equal(m.replyTo, "host@example.com");
-  assert.equal(m.fromName, "Hossam Admin via Hyperbox");
+  assert.equal(m.fromName, "Hossam Admin via Hyprpost");
   assert.match(m.subject, /^Confirmed: Intro call with Hossam <Admin>, Wed, Nov 25, 09:00$/);
   assert.match(m.text, /Hi Lina <b>, see you Wednesday, November 25, 2026, 09:00–09:30 \(America\/New_York\) at https:\/\/meet\.google\.com\/abc\./);
   assert.match(m.text, /15:00–15:30 \(Europe\/Berlin\)/);
@@ -55,7 +55,7 @@ test("rescheduled shows the old time struck; reminders say how soon", () => {
   assert.match(moved.text, /Was: Tuesday, November 24/);
   assert.match(moved.html, /line-through/);
   assert.match(render("reminder", "invitee", { env, host, et, booking, extra: { before: 60 } }).subject, /in 1 hour$/);
-  assert.match(renderHostNotice("recovery", host, { code: "123456" }).text, /123456/);
+  assert.match(renderHostNotice(env, "recovery", host, { code: "123456" }).text, /123456/);
 });
 
 test("plain() breaks every link a mail client could make, and keeps times and words", () => {
@@ -90,7 +90,7 @@ test("host text in invitee mail has no link; the service's own links and the abu
     for (const part of [m.subject, m.fromName, m.text, m.html, ...m.attachments.map((a) => a.content)]) {
       assert.ok(!/evil\.example|https:\/\/evil/.test(part), `${template}: ${part.slice(0, 200)}`);
     }
-    assert.match(m.text, /report it to abuse@hyperbox\.email/);
+    assert.match(m.text, /report it to abuse@example\.com/);
   }
   const m = render("confirmation", "invitee", { env, host: badHost, et: bad, booking, extra: {} });
   assert.match(m.text, /Manage: https:\/\/book\.example\.com\/booking\/tok_123456789/);
@@ -104,7 +104,7 @@ test("invitee answers in host mail have no link", () => {
 });
 
 test("header-breaking characters never reach the sender name", () => {
-  assert.equal(fromName('Ev"il\r\nBcc: x'), "EvilBcc: x via Hyperbox");
+  assert.equal(fromName('Ev"il\r\nBcc: x'), "EvilBcc: x via Hyprpost");
 });
 
 test("views: notice policy, cancel window, place hidden while pending", () => {
