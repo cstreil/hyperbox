@@ -1,12 +1,10 @@
-# Brand files
+# Brand
 
-The brand is the "Hyperbox brand · hand-off" artboard of the [Hyperbox Brand](https://claude.ai/artifact/1eg3c19M1vYbHsxLLs1JNX) canvas. The rules for the logo:
+The mark of Hyprpost is an envelope of four tiled windows on an ink tile. `crates/desktop/data/icons/brand/draw.py` draws every brand file, `crates/desktop/data/icons/build.py` and `macos/build.py` make the app icons from them.
 
-- The wordmark is `hyperbox`, always lowercase, in Space Grotesk 700 with −4.5 % letter spacing. Never another weight.
+- The name is written `Hyprpost`, in Geist SemiBold.
+- Colours: flap `#ffb35c`, left `#ff7a59`, right `#f2557a`, front `#ff9a62`; the tile runs from `#2a3042` to `#12151f`.
+- One colour (tray, menu bar, panel): the four panes while mail waits, the outline of an envelope when the inbox is clear.
 - Lockup: the icon is 1.6 × the font size, the gap is 0.45 × the font size, and the icon is centred on the word.
-- Clear space around the lockup: half the icon width. Smallest sizes: wordmark 14 px, icon 16 px.
-- Space Grotesk is for the logo and the website hero headline only. Everything else, the app UI included, is Geist and Geist Mono.
 
-The app icons are in `crates/desktop/data/icons/hicolor/`.
-
-`SpaceGrotesk-Bold.ttf` is the brand canvas's `SpaceGrotesk-Bold.woff2` as TTF, unchanged (SIL Open Font License 1.1, `OFL.txt`). The README banner (`crates/app/tests/capture/ReadmeBanner.qml`) loads it.
+The box and the wordmark `hyperbox` belong to the original project by Hossam Saraya. Hyprpost does not use them.

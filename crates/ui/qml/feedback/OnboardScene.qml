@@ -3,16 +3,16 @@ import QtQuick.Effects
 import QtQuick.Shapes
 import Hyperbox.Ui
 
-// The onboarding scene (artboards CalendarOnboard, MailOnboard): the Hyperbox box as dashed line
-// art, with three cards that fall into it, for a page that has nothing to show yet.
+// The onboarding scene (artboards CalendarOnboard, MailOnboard): the brand's envelope, open, as
+// dashed line art, with three cards that fall into it, for a page that has nothing to show yet.
 //     OnboardScene { mode: "idle" }
 //     OnboardScene { kind: "mail"; mode: "rest"; size: 132 }
 // `kind`: event (calendar event cards) or mail (mail rows in miniature, one with an unread dot).
-// `mode`: idle (a steady stream: a card lands every 2 s, the opening glows and the box gives a 2%
+// `mode`: idle (a steady stream: a card lands every 2 s, the opening glows and the envelope gives a 2%
 // squash), waiting (the person acts somewhere else: the cards float, the dashes march), syncing
 // (the stream at double speed), rest (an empty list: the cards float, the dashes stay still) or
-// done (the dashes join, the real brand mark takes the box's place and its inner card rises into
-// the opening, in 1.7 s). `cards: false` shows the empty box alone (no search results).
+// done (the dashes join, the closed brand mark takes its place, in
+// 1.7 s). `cards: false` shows the empty envelope alone (no search results).
 // The drawing is the 128-unit brand geometry in the artboard's 160 × 182 view, scaled to fit;
 // `size` is its width. Every loop runs from one clock, so a mode change never makes a seam; at
 // motion scale 0 nothing moves and done shows the brand mark at once. Nothing runs while the scene
@@ -24,7 +24,7 @@ Item {
     property string kind: "event"
     property bool cards: true
     property real size: 176
-    // The color around the scene: the box's opening is a hole of this color.
+    // The color around the scene: the envelope's opening is a hole of this color.
     property color ground: Theme.pageGround
 
     implicitWidth: size
@@ -93,25 +93,24 @@ Item {
     function easeInOut(p) { return bezier(0.42, 0, 0.58, 1, p) }
     function fract(v) { return v - Math.floor(v) }
 
-    // A card lands every third of the 6 s cycle: the opening glows and the box squashes 2%.
+    // A card lands every third of the 6 s cycle: the opening glows and the envelope squashes 2%.
     readonly property real landing: fract(streamTime / 2)
     readonly property real glow: (1 - floatMix) * (landing < 0.1 ? ease(landing / 0.1)
         : landing < 0.55 ? 1 - ease((landing - 0.1) / 0.45) : 0)
     readonly property real squash: (1 - floatMix) * (landing < 0.06 ? ease(landing / 0.06)
         : landing < 0.22 ? 1 - ease((landing - 0.06) / 0.16) : 0)
 
-    // The done sequence, one pass of 1.7 s (the artboard's ob-join, ob-out, ob-in, ob-rise, ob-halo).
+    // The done sequence, one pass of 1.7 s (join, out, in, halo).
     property real join: 0
     property real boxOpacity: 1
     property real brandShown: 0
-    property real cardRise: 0
     property real haloShown: 0
     function settleDone() {
-        join = 1; boxOpacity = 0; brandShown = 1; cardRise = 1; haloShown = 0
+        join = 1; boxOpacity = 0; brandShown = 1; haloShown = 0
     }
     function resetDone() {
         doneRun.stop()
-        join = 0; boxOpacity = 1; brandShown = 0; cardRise = 0; haloShown = 0
+        join = 0; boxOpacity = 1; brandShown = 0; haloShown = 0
     }
     onModeChanged: {
         if (mode !== "done") return resetDone()
@@ -141,13 +140,6 @@ Item {
             }
         }
         SequentialAnimation {
-            PauseAnimation { duration: 700 * doneRun.scale }
-            NumberAnimation {
-                target: root; property: "cardRise"; from: 0; to: 1; duration: 550 * doneRun.scale
-                easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easing.enter
-            }
-        }
-        SequentialAnimation {
             PauseAnimation { duration: 800 * doneRun.scale }
             NumberAnimation {
                 target: root; property: "haloShown"; from: 0; to: 1; duration: 360 * doneRun.scale
@@ -160,9 +152,9 @@ Item {
         }
     }
 
-    // The silhouette, the top face and the opening, in units of the 128 grid.
-    readonly property string silhouette: "M54.47 19.50 Q64.00 14.00 73.53 19.50 L104.47 37.37 Q114.00 42.87 114.00 53.87 L114.00 85.87 Q114.00 96.87 104.47 102.37 L73.53 120.24 Q64.00 125.74 54.47 120.24 L23.53 102.37 Q14.00 96.87 14.00 85.87 L14.00 53.87 Q14.00 42.87 23.53 37.37 Z"
-    readonly property string opening: "M56.38 24.17 Q64.00 19.77 71.62 24.17 L96.38 38.47 Q104.00 42.87 96.38 47.27 L66.60 64.46 Q64.00 65.96 61.40 64.46 L31.62 47.27 Q24.00 42.87 31.62 38.47 Z"
+    // The silhouette (the pocket and the open flap over it) and the opening, in units of the 128 grid.
+    readonly property string silhouette: "M14 54 L60 19 Q64 16 68 19 L114 54 V112 Q114 120 106 120 H22 Q14 120 14 112 Z"
+    readonly property string opening: "M20 54 L61.6 22.3 Q64 20.5 66.4 22.3 L108 54 L66.4 84.7 Q64 86.5 61.6 84.7 Z"
 
     // The accent halo behind the brand mark: a blurred ellipse (blur 18 units) as a radial falloff.
     // Gradients take pixels: ShapePath.scale moves the path only.
@@ -206,14 +198,14 @@ Item {
         }
     }
 
-    // The dashed box. Its squash is a transform: no path changes while the cards land.
+    // The dashed envelope. Its squash is a transform: no path changes while the cards land.
     Item {
         id: box
         x: root.ox; y: root.oy
         opacity: root.boxOpacity
         visible: opacity > 0
         transform: Scale {
-            origin.x: 64 * root.u; origin.y: 125.74 * root.u
+            origin.x: 64 * root.u; origin.y: 120 * root.u
             xScale: 1 + 0.01 * root.squash; yScale: 1 - 0.02 * root.squash
         }
         Shape {
@@ -229,13 +221,13 @@ Item {
                 scale: Qt.size(root.u, root.u)
                 strokeColor: "transparent"
                 fillColor: Theme.markFaceRight
-                PathSvg { path: "M64 16.75 Q68.765 16.75 73.53 19.50 L104.47 37.37 Q114 42.87 114 53.87 L114 85.87 Q114 96.87 104.47 102.37 L73.53 120.24 Q68.765 122.99 64 122.99 Z" }
+                PathSvg { path: "M64 91 L114 54 V112 Q114 120 106 120 H64 Z" }
             }
             ShapePath {
                 scale: Qt.size(root.u, root.u)
                 strokeColor: "transparent"
                 fillColor: Theme.markFaceTop
-                PathSvg { path: "M54.47 19.50 Q64.00 14.00 73.53 19.50 L104.47 37.37 Q114.00 42.87 104.47 48.37 L67.46 69.74 Q64.00 71.74 60.54 69.74 L23.53 48.37 Q14.00 42.87 23.53 37.37 Z" }
+                PathSvg { path: "M14 54 L60 19 Q64 16 68 19 L114 54 L67 89 Q64 91 61 89 Z" }
             }
             // The opening: a hole of the ground's color, with no outline.
             ShapePath {
@@ -244,7 +236,7 @@ Item {
                 fillColor: root.ground
                 PathSvg { path: root.opening }
             }
-            // The hidden inner edges, cut where they leave the opening.
+            // The fold of the flap, behind the opening.
             ShapePath {
                 scale: Qt.size(root.u, root.u)
                 fillColor: "transparent"
@@ -253,7 +245,7 @@ Item {
                 strokeStyle: ShapePath.DashLine
                 dashPattern: [2, 4]
                 capStyle: ShapePath.RoundCap
-                PathSvg { path: "M64 21.97 V55.77 L55.18 60.86 M64 55.77 L72.82 60.86" }
+                PathSvg { path: "M20 54 H108" }
             }
         }
         // The landing glow inside the opening.
@@ -264,9 +256,9 @@ Item {
             ShapePath {
                 scale: Qt.size(root.u, root.u)
                 strokeColor: "transparent"
-                fillTransform: PlanarTransform.fromScale(1, 16 / 34, 64 * root.u, 44 * root.u)
+                fillTransform: PlanarTransform.fromScale(1, 22 / 34, 64 * root.u, 60 * root.u)
                 fillGradient: RadialGradient {
-                    centerX: 64 * root.u; centerY: 44 * root.u; centerRadius: 34 * root.u
+                    centerX: 64 * root.u; centerY: 60 * root.u; centerRadius: 34 * root.u
                     focalX: centerX; focalY: centerY
                     GradientStop { position: 0; color: Qt.alpha(Theme.fg, 0.22) }
                     GradientStop { position: 1; color: Qt.alpha(Theme.fg, 0) }
@@ -301,7 +293,7 @@ Item {
                 dashOffset: dashes.dashOffset
                 capStyle: dashes.capStyle
                 joinStyle: dashes.joinStyle
-                PathSvg { path: "M17 45 L60.54 69.74 Q64 71.74 67.46 69.74 L111 45" }
+                PathSvg { path: "M14 54 L61 89 Q64 91 67 89 L114 54" }
             }
             ShapePath {
                 scale: dashes.scale
@@ -313,13 +305,12 @@ Item {
                 dashOffset: dashes.dashOffset
                 capStyle: dashes.capStyle
                 joinStyle: dashes.joinStyle
-                PathSvg { path: "M64 72 V124" }
+                PathSvg { path: "M17 118 L54 84 M111 118 L74 84" }
             }
         }
     }
 
-    // The brand mark (Hyperbox Brand hand-off): the empty box from the brand assets, and its bright
-    // inner card, which rises into the opening.
+    // The brand mark : the closed envelope (crates/desktop/data/icons/brand/draw.py).
     Loader {
         anchors.fill: parent
         active: root.brandShown > 0
@@ -330,61 +321,18 @@ Item {
                 xScale: 0.96 + 0.04 * root.brandShown; yScale: xScale
             }
             Image {
-                x: root.ox; y: root.oy
+                // On the ground, where the open envelope stood.
+                x: root.ox; y: root.oy + 15 * root.u
                 width: 128 * root.u; height: 128 * root.u
                 source: "../images/hyperbox-empty@2x.png"
                 mipmap: true
                 smooth: true
             }
-            Item {
-                id: inner
-                anchors.fill: parent
-                visible: false
-                layer.enabled: true
-                Shape {
-                    id: innerCard
-                    x: root.ox; y: root.oy + 22 * root.u * (1 - root.cardRise)
-                    opacity: root.cardRise
-                    preferredRendererType: Shape.CurveRenderer
-                    readonly property string card: "M57.90 38.52 Q64.00 35.00 70.10 38.52 L97.50 54.35 Q103.60 57.87 97.50 61.39 L70.10 77.21 Q64.00 80.73 57.90 77.21 L30.50 61.39 Q24.40 57.87 30.50 54.35 Z"
-                    ShapePath {
-                        scale: Qt.size(root.u, root.u)
-                        strokeColor: Qt.rgba(1, 1, 1, 0.9)
-                        strokeWidth: 1.2 * root.u
-                        fillGradient: LinearGradient {
-                            x1: 40.24 * root.u; y1: 35 * root.u; x2: 87.76 * root.u; y2: 80.73 * root.u
-                            GradientStop { position: 0; color: "#ffffff" }
-                            GradientStop { position: 0.55; color: "#ecebff" }
-                            GradientStop { position: 1; color: "#d6d3fb" }
-                        }
-                        PathSvg { path: innerCard.card }
-                    }
-                    ShapePath {
-                        scale: Qt.size(root.u, root.u)
-                        strokeColor: "transparent"
-                        fillTransform: PlanarTransform.fromScale(1, 12 / 30, 64 * root.u, 55.9 * root.u)
-                        fillGradient: RadialGradient {
-                            centerX: 64 * root.u; centerY: 55.9 * root.u; centerRadius: 30 * root.u
-                            focalX: centerX; focalY: centerY
-                            GradientStop { position: 0; color: Qt.rgba(1, 1, 1, 0.28) }
-                            GradientStop { position: 1; color: Qt.rgba(1, 1, 1, 0) }
-                        }
-                        PathSvg { path: "M34 55.9 A30 12 0 1 0 94 55.9 A30 12 0 1 0 34 55.9 Z" }
-                    }
-                }
-            }
-            OpeningMask { id: innerMask; scene: root; path: root.opening }
-            MultiEffect {
-                anchors.fill: parent
-                source: inner
-                maskEnabled: true
-                maskSource: innerMask
-            }
         }
     }
 
-    // The cards, above the box. One mask keeps what is above the opening's front rim: a card that
-    // falls past it is inside the box.
+    // The cards, above the envelope. One mask keeps what is above the opening's front rim: a card that
+    // falls past it is inside the envelope.
     readonly property bool mail: kind === "mail"
     readonly property real cardWidth: mail ? 38 : 36
     Loader {
@@ -425,7 +373,7 @@ Item {
                                                                                    : 2.5 - 4.5 * root.easeInOut((drift - 0.5) / 0.5)
                         readonly property real m: root.floatMix
                         readonly property real fallX: modelData.x + (64 - root.cardWidth / 2 - modelData.x) * root.bezier(0.45, 0, 0.55, 1, p)
-                        readonly property real fallY: -58 + 120 * root.bezier(0.5, 0, 0.8, 0.6, p)
+                        readonly property real fallY: -58 + 150 * root.bezier(0.5, 0, 0.8, 0.6, p)
                         x: root.ox + root.u * (fallX + (modelData.x - fallX) * m)
                         y: root.oy + root.u * (fallY + (modelData.y + bob - fallY) * m)
                         width: root.cardWidth * root.u
@@ -509,7 +457,7 @@ Item {
             OpeningMask {
                 id: above
                 scene: root
-                path: "M-60 -120 H190 V42.87 H104 L64 65.96 L24 42.87 H-60 Z"
+                path: "M-60 -120 H190 V54 H108 L66.4 84.7 Q64 86.5 61.6 84.7 L20 54 H-60 Z"
             }
             // The cards' soft shadow (2 units down, blur 3) and the mask, in one pass.
             MultiEffect {

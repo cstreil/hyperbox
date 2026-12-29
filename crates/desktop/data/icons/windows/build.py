@@ -2,7 +2,7 @@
 """The Windows app icons, from the rendered PNGs of ../build.py (one image per size, so no size is
 scaled from another):
 
-- hyperbox.ico: the app icon (hicolor/<px>x<px>/apps/email.hyperbox.Hyperbox.png).
+- hyperbox.ico: the app icon (hicolor/<px>x<px>/apps/app.hyprpost.Hyprpost.png).
 - hyperbox-dev.ico: a dev profile's icon, with the "DEV" pill (dev/<px>.png).
 
 crates/app/build.rs puts one of them in the executable as IDI_ICON1, which Explorer, the taskbar
@@ -25,7 +25,7 @@ def ico(out: pathlib.Path, pngs: list[pathlib.Path]) -> None:
 
 
 ico(HERE / 'hyperbox.ico',
-    [ICONS / f'hicolor/{px}x{px}/apps/email.hyperbox.Hyperbox.png'
+    [ICONS / f'hicolor/{px}x{px}/apps/app.hyprpost.Hyprpost.png'
      for px in (16, 24, 32, 48, 64, 96, 128, 256)])
 ico(HERE / 'hyperbox-dev.ico',
     [ICONS / f'dev/{px}.png' for px in (16, 24, 32, 48, 64, 128, 256)])
