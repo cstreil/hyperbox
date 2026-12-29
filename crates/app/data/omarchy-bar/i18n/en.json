@@ -1,0 +1,22 @@
+{
+  "allDay": "All day",
+  "compose": "New message",
+  "inMinutes": { "one": "in %1 minute", "other": "in %1 minutes" },
+  "join": "Join",
+  "moreEvents": { "one": "%1 more event", "other": "%1 more events" },
+  "moreThreads": { "one": "%1 more unread", "other": "%1 more unread" },
+  "noEvents": "Nothing more today",
+  "noMail": "No unread mail",
+  "noSubject": "No subject",
+  "noTitle": "No title",
+  "notRunning": "Hyperbox is not running",
+  "now": "now",
+  "openApp": "Open Hyperbox",
+  "openCalendar": "Calendar",
+  "setup": "Add an account in Hyperbox",
+  "start": "Start Hyperbox",
+  "today": "Today",
+  "tomorrow": "Tomorrow",
+  "unread": { "one": "%1 unread", "other": "%1 unread" },
+  "unreadTitle": "Unread"
+}

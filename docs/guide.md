@@ -69,3 +69,14 @@ Hyperbox sends new-mail alerts to the desktop notification service: the freedesk
 **Settings → Appearance → Theme → System** follows your desktop: light or dark, and its accent color. On macOS and Windows, Hyperbox reads the system appearance and accent color. On Linux, it reads the XDG portal, KDE's `kdeglobals` and a [matugen](https://github.com/InioX/matugen) palette file; the template is in `crates/desktop/matugen/`. See [ADR 0005](adr/0005-system-theme-from-the-desktop.md).
 
 **On Omarchy**, Hyperbox shows the colors of your Omarchy theme and changes with it. To choose another mode and theme only for Hyperbox, turn on **Settings → Appearance → Theme → Use a different theme**.
+
+## The Omarchy bar
+
+On Omarchy, **Settings → General → Show in the Omarchy bar** puts a widget on the right side of the bar, and takes it off again. Move it with `omarchy bar move hyperbox.bar`, as every widget. While it is on the bar and Hyperbox runs, there is no tray icon.
+
+- The icon changes color when new mail came since you last opened the popup. Paper in the box means that there is unread mail.
+- Click the icon for the popup: the newest unread threads, and the events that are left today. After the last event of the day it shows the first one of tomorrow. Click a row to open it in Hyperbox. **Join** shows for an event with a video link.
+- Middle-click the icon to open Hyperbox.
+- In the popup, the arrow keys and `Enter` choose a row, `Shift+Enter` joins an event, and `N`, `O` and `C` start a new message, open Hyperbox and open the calendar.
+
+The popup speaks the language of Omarchy. After an update of Hyperbox, a changed widget shows from the next login. See [ADR fork-0003](adr/fork-0003-omarchy-bar-widget.md).

@@ -1,0 +1,22 @@
+{
+  "allDay": "Ganztägig",
+  "compose": "Neue Mail",
+  "inMinutes": { "one": "in %1 Minute", "other": "in %1 Minuten" },
+  "join": "Beitreten",
+  "moreEvents": { "one": "%1 weiterer Termin", "other": "%1 weitere Termine" },
+  "moreThreads": { "one": "%1 weitere ungelesene", "other": "%1 weitere ungelesene" },
+  "noEvents": "Heute steht nichts mehr an",
+  "noMail": "Keine ungelesenen Mails",
+  "noSubject": "Kein Betreff",
+  "noTitle": "Ohne Titel",
+  "notRunning": "Hyperbox läuft nicht",
+  "now": "jetzt",
+  "openApp": "Hyperbox öffnen",
+  "openCalendar": "Kalender",
+  "setup": "Füge in Hyperbox ein Konto hinzu",
+  "start": "Hyperbox starten",
+  "today": "Heute",
+  "tomorrow": "Morgen",
+  "unread": { "one": "%1 ungelesen", "other": "%1 ungelesen" },
+  "unreadTitle": "Ungelesen"
+}

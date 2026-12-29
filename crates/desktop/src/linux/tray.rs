@@ -39,6 +39,9 @@ pub struct TrayIcon {
     /// The desktop prefers dark. A bar that takes pixmaps only gets the white glyph then, and the
     /// black one on a light desktop; a bar that finds the icon name recolors it itself.
     pub dark: bool,
+    /// The icon is not needed now: a bar leaves out an item that says so. The item stays
+    /// registered.
+    pub hidden: bool,
 }
 
 /// A tray icon on the session bus. Dropping it leaves the icon until the process ends.
@@ -147,7 +150,8 @@ fn installed(data_dirs: &[PathBuf]) -> bool {
             "{}.svg",
             icon_name(TrayIcon {
                 mail_waits,
-                dark: true
+                dark: true,
+                hidden: false
             })
         );
         data_dirs
@@ -194,6 +198,13 @@ impl ksni::Tray for Item {
     }
     fn category(&self) -> ksni::Category {
         ksni::Category::Communications
+    }
+    fn status(&self) -> ksni::Status {
+        if self.icon.hidden {
+            ksni::Status::Passive
+        } else {
+            ksni::Status::Active
+        }
     }
     fn icon_name(&self) -> String {
         if self.named {
@@ -281,6 +292,7 @@ mod tests {
         let icon = |mail_waits| TrayIcon {
             mail_waits,
             dark: true,
+            hidden: false,
         };
         assert_eq!(icon_name(icon(true)), "email.hyperbox.Hyperbox-symbolic");
         assert_eq!(
@@ -288,6 +300,28 @@ mod tests {
             "email.hyperbox.Hyperbox-clear-symbolic"
         );
         assert_ne!(pixmaps(icon(true))[0].data, pixmaps(icon(false))[0].data);
+    }
+
+    #[test]
+    fn a_hidden_icon_is_passive() {
+        let item = |hidden| Item {
+            text: TrayText {
+                title: String::new(),
+                open: String::new(),
+                compose: String::new(),
+                quit: String::new(),
+            },
+            icon: TrayIcon {
+                hidden,
+                ..TrayIcon::default()
+            },
+            named: false,
+            on_action: Box::new(|_| {}),
+            shown: Shown::new(|_| {}),
+        };
+        use ksni::Tray;
+        assert!(matches!(item(false).status(), ksni::Status::Active));
+        assert!(matches!(item(true).status(), ksni::Status::Passive));
     }
 
     #[test]
@@ -330,6 +364,7 @@ mod tests {
             let icons = pixmaps(TrayIcon {
                 mail_waits: true,
                 dark,
+                hidden: false,
             });
             let mut seen: Vec<[u8; 3]> = icons
                 .iter()

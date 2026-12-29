@@ -16605,6 +16605,10 @@ Vorher war es %3.</translation>
             <translation>Ältere Mails werden geladen, wenn du ans Ende einer Liste scrollst.</translation>
         </message>
         <message>
+            <source>Omarchy bar</source>
+            <translation>Omarchy-Leiste</translation>
+        </message>
+        <message>
             <source>One draft that is only on this computer will be deleted.</source>
             <translation>Ein Entwurf, der nur auf diesem Computer liegt, wird gelöscht.</translation>
         </message>
@@ -16789,6 +16793,10 @@ Vorher war es %3.</translation>
             <translation>Hyperbox anzeigen in</translation>
         </message>
         <message>
+            <source>Show in the Omarchy bar</source>
+            <translation>In der Omarchy-Leiste anzeigen</translation>
+        </message>
+        <message>
             <source>Shows when notifications are on.</source>
             <translation>Wird angezeigt, wenn Benachrichtigungen eingeschaltet sind.</translation>
         </message>
@@ -16875,6 +16883,10 @@ Vorher war es %3.</translation>
         <message>
             <source>The app version and your system: Linux, macOS or Windows, its version and architecture, the desktop, the screen scale and the GPU maker.</source>
             <translation>Die App-Version und dein System: Linux, macOS oder Windows, die Version und Architektur, der Desktop, die Bildschirmskalierung und der GPU-Hersteller.</translation>
+        </message>
+        <message>
+            <source>The bar did not change. Try again.</source>
+            <translation>Die Leiste wurde nicht geändert. Versuche es noch einmal.</translation>
         </message>
         <message>
             <source>The booking service sends the same news to %1.</source>
@@ -16971,6 +16983,10 @@ Vorher war es %3.</translation>
         <message>
             <source>Undo send</source>
             <translation>Senden rückgängig</translation>
+        </message>
+        <message>
+            <source>Unread mail and the events of today, one click away. The widget takes the place of the tray icon, and you can move it on the bar.</source>
+            <translation>Ungelesene Mails und die Termine von heute, einen Klick entfernt. Das Widget ersetzt das Tray-Icon, und du kannst es auf der Leiste verschieben.</translation>
         </message>
         <message>
             <source>Updates</source>

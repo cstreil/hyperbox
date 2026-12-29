@@ -257,6 +257,7 @@ fn main() {
                 "src/hyperbox_file.rs",
                 "src/system_setup.rs",
                 "src/page_heights.rs",
+                "src/omarchy_bar.rs",
                 "src/platform_qml.rs",
                 "src/desktop_theme.rs",
                 "src/text_editor.rs",

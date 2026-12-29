@@ -36,8 +36,14 @@ impl TrayBackend for StatusNotifier {
             compose: words.compose,
             quit: words.quit,
         };
-        let icon_at_start = sni_icon(icon);
-        self.item.lock().expect(LOCK).icon = icon_at_start;
+        let icon_at_start = {
+            let mut item = self.item.lock().expect(LOCK);
+            item.icon = TrayIcon {
+                hidden: item.icon.hidden,
+                ..sni_icon(icon)
+            };
+            item.icon
+        };
         let item = self.item.clone();
         let choices = tray.clone();
         let shown = tray.clone();
@@ -75,11 +81,26 @@ impl TrayBackend for StatusNotifier {
     }
 
     fn set_icon(&mut self, icon: Icon) {
-        let icon = sni_icon(icon);
+        self.change(|now| {
+            *now = TrayIcon {
+                hidden: now.hidden,
+                ..sni_icon(icon)
+            }
+        });
+    }
+
+    fn set_shown(&mut self, shown: bool) {
+        self.change(|now| now.hidden = !shown);
+    }
+}
+
+impl StatusNotifier {
+    fn change(&self, change: impl FnOnce(&mut TrayIcon)) {
         let mut item = self.item.lock().expect(LOCK);
-        item.icon = icon;
-        if let Some(tray) = &item.tray {
-            service().spawn(tray.show(icon));
+        let before = item.icon;
+        change(&mut item.icon);
+        if let Some(tray) = item.tray.as_ref().filter(|_| item.icon != before) {
+            service().spawn(tray.show(item.icon));
         }
     }
 }
@@ -88,5 +109,6 @@ fn sni_icon(icon: Icon) -> TrayIcon {
     TrayIcon {
         mail_waits: icon.mail_waits,
         dark: icon.dark,
+        hidden: false,
     }
 }

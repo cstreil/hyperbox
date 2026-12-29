@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "hyperbox.bar",
+  "name": "Hyperbox",
+  "version": "1.0.0",
+  "author": "Hyperbox",
+  "description": "Unread mail and the events of today, from the Hyperbox mail app.",
+  "kinds": ["bar-widget"],
+  "entryPoints": { "barWidget": "Panel.qml" },
+  "barWidget": {
+    "displayName": "Hyperbox",
+    "description": "Unread mail and the events of today.",
+    "category": "Communication",
+    "allowMultiple": false,
+    "defaultSection": "right",
+    "defaults": { "home": "" },
+    "schema": [
+      { "key": "home", "type": "string", "label": "Folder of the Hyperbox profile", "defaultValue": "" }
+    ]
+  }
+}

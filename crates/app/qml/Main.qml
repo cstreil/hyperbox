@@ -462,12 +462,37 @@ Window {
     readonly property string showIn: notificationPrefs.showIn
     onShowInChanged: showWhereChosen()
     function showWhereChosen() {
-        if (desktopStarted) Tray.setShown(showIn !== "dock")
+        // The widget in Omarchy's bar takes the tray icon's place while it is there.
+        if (desktopStarted) Tray.setShown((!Platform.dockOptional || showIn !== "dock") && !OmarchyBar.connected)
         Platform.setPresence(showIn)
     }
     Connections {
         target: DesktopTheme
         function onDarkChanged() { window.showTrayIcon() }
+    }
+    // The widget in Omarchy's bar (docs/adr/fork-0003): the accounts' colors go to it, and what
+    // the person chose in it comes back.
+    readonly property string barColors: JSON.stringify((shell.item?.accounts ?? []).reduce((colors, a) => {
+        colors[a.id] = Theme.accountColor(a.tone).toString()
+        return colors
+    }, {}))
+    onBarColorsChanged: if (desktopStarted) OmarchyBar.setColors(barColors)
+    Connections {
+        target: OmarchyBar
+        function onConnectedChanged() { window.showWhereChosen() }
+        function onChosen(kind, account, target, detail) { window.openFromBar(kind, account, target, detail) }
+    }
+    function openFromBar(kind, account, target, detail) {
+        // The browser comes to the front, not Hyperbox.
+        if (kind === "join") return openUrl(detail)
+        bringToFront()
+        if (!shell.item) return
+        if (kind === "compose") composeFromLaunch()
+        else if (kind === "calendar") openCalendarAt("", "")
+        else if (kind === "event") openCalendarAt("e:" + target, detail)
+        else if (kind === "inbox") onMail(() => shell.item?.go(-1, "inbox", ""))
+        else if (kind === "thread" && shell.item.accounts.some(a => a.id === account))
+            onMail(() => routeNotification("thread", account, Number(target)))
     }
     Connections {
         target: Tray
@@ -1564,6 +1589,8 @@ Window {
         Tray.setBadge(dockCount)
         // The platform's word for a new message (macOS menus name it as File › New Message does).
         Tray.start(trayName, qsTr("Open %1").arg(trayName), qsTr(Platform.composeWord), qsTr("Quit %1").arg(trayName))
+        OmarchyBar.start()
+        OmarchyBar.setColors(barColors)
         showWhereChosen()
     }
 

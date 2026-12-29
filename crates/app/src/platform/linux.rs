@@ -4,10 +4,12 @@
 use std::path::Path;
 
 use super::Platform;
+use crate::omarchy_bar::BarWidget;
 use crate::tray::TrayBackend;
 
 pub mod appimage;
 pub mod dev_launcher;
+mod omarchy_bar;
 pub mod tray;
 // The bridge file sits in `src/`: the cxx-qt build wants every bridge file in one folder.
 #[path = "../linux_ffi.rs"]
@@ -43,6 +45,12 @@ impl Platform for Linux {
     /// A StatusNotifierItem: KDE Plasma, most bars, and GNOME with the AppIndicator extension.
     fn tray(&self) -> Box<dyn TrayBackend> {
         Box::new(tray::StatusNotifier::default())
+    }
+
+    fn bar_widget(&self) -> Option<&'static dyn BarWidget> {
+        // A capture shows its own Omarchy (`HYPERBOX_OMARCHY_STATE`) and must not touch the bar.
+        let real = std::env::var_os("HYPERBOX_OMARCHY_STATE").is_none();
+        (real && self.desktop_owns_theme()).then_some(&omarchy_bar::OmarchyWidget)
     }
 
     /// Linux names a process after the file that started it, which in an AppImage is `AppRun`.

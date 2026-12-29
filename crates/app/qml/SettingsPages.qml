@@ -46,6 +46,8 @@ Item {
         readonly property bool opensSettings: false
         function refresh() {}
     }
+    // The widget in Omarchy's bar (a seam for tests).
+    property QtObject bar: OmarchyBar
     // A change of the login item can wait for the person's approval: read the system again.
     Connections {
         target: root.notifications
@@ -651,6 +653,37 @@ Item {
                         ]
                         value: root.notifications.showIn
                         onActivated: v => root.notifications.showIn = v
+                    }
+                }
+            }
+        }
+        // The widget is a plugin of the Omarchy shell. It goes on the bar and off it only here; the
+        // person moves it on the bar itself.
+        SettingGroup {
+            objectName: "omarchyBarGroup"
+            visible: root.bar.supported
+            title: qsTr("Omarchy bar")
+            onVisibleChanged: if (visible) root.bar.refresh()
+            SettingCard {
+                SettingRow {
+                    title: qsTr("Show in the Omarchy bar")
+                    status: root.bar.failed ? "warning" : ""
+                    description: root.bar.failed ? qsTr("The bar did not change. Try again.")
+                        : qsTr("Unread mail and the events of today, one click away. The widget takes the place of the tray icon, and you can move it on the bar.")
+                    Switch {
+                        objectName: "omarchyBarSwitch"
+                        text: qsTr("Show in the Omarchy bar")
+                        hideLabel: true
+                        enabled: !root.bar.busy
+                        // What was asked while the bar changes, then what the bar has.
+                        property bool asked: false
+                        function follow() { checked = Qt.binding(() => root.bar.busy ? asked : root.bar.placed) }
+                        Component.onCompleted: follow()
+                        onToggled: {
+                            asked = checked
+                            root.bar.place(checked)
+                            follow()
+                        }
                     }
                 }
             }

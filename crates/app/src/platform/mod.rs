@@ -6,6 +6,7 @@
 
 use std::path::Path;
 
+use crate::omarchy_bar::BarWidget;
 use crate::tray::{NoTray, TrayBackend};
 
 pub mod folder;
@@ -102,6 +103,11 @@ pub trait Platform: Sync {
     /// none.
     fn tray(&self) -> Box<dyn TrayBackend> {
         Box::new(NoTray)
+    }
+
+    /// The widget in the desktop's bar, where Hyperbox has one (Omarchy).
+    fn bar_widget(&self) -> Option<&'static dyn BarWidget> {
+        None
     }
 
     /// Whether the person can hide the tray item (the macOS menu bar). Elsewhere the desktop's

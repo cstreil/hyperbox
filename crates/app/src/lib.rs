@@ -41,6 +41,7 @@ pub mod memory;
 mod menu_actions;
 pub mod migrate;
 mod notifications;
+pub mod omarchy_bar;
 mod original_message;
 mod outbox;
 pub mod page_heights;

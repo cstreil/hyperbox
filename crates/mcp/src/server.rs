@@ -49,7 +49,13 @@ pub fn socket_path(home: &Path) -> PathBuf {
 /// serves stays: `Ok(None)`. A socket file that no one serves (a crash) is replaced.
 #[cfg(unix)]
 pub fn bind(home: &Path) -> std::io::Result<Option<UnixListener>> {
-    let endpoint = SocketPath::new(home, SOCKET)?;
+    bind_named(home, SOCKET)
+}
+
+/// The same for the socket `name` of the profile's folder: only this user can open it.
+#[cfg(unix)]
+pub fn bind_named(home: &Path, name: &str) -> std::io::Result<Option<UnixListener>> {
+    let endpoint = SocketPath::new(home, name)?;
     let path = &endpoint.path;
     if std::os::unix::net::UnixStream::connect(path).is_ok() {
         return Ok(None);
@@ -58,7 +64,7 @@ pub fn bind(home: &Path) -> std::io::Result<Option<UnixListener>> {
         Ok(meta) => {
             use std::os::unix::fs::FileTypeExt;
             if !meta.file_type().is_socket() {
-                return Err(std::io::Error::other(format!("{SOCKET} is not a socket")));
+                return Err(std::io::Error::other(format!("{name} is not a socket")));
             }
             std::fs::remove_file(path)?;
         }
