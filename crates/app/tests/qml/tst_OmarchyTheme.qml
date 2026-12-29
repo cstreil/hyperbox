@@ -63,7 +63,8 @@ Item {
         id: driver
         windows: [test.main]
         timeout: 12000
-        steps: [
+        // Omarchy is a Linux: elsewhere there is no session to find.
+        steps: Qt.platform.os !== "linux" ? [] : [
             { what: "the app shows Omarchy's colors, not the stored theme",
               until: () => !!test.main && test.main.visible && test.main.mailOpen && Theme.current === "system-dark" && test.near(Theme.canvas, "#1e1e2e"),
               then: () => {
