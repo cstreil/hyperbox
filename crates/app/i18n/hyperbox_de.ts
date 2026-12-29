@@ -16312,7 +16312,7 @@ Vorher war es %3.</translation>
         </message>
         <message>
             <source>An opinionated fork of the original Hyperbox</source>
-            <translation type="unfinished" />
+            <translation>Ein eigenwilliger Fork des ursprünglichen Hyperbox</translation>
         </message>
         <message>
             <source>Another app</source>
