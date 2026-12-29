@@ -4,6 +4,7 @@
 
 use futures_util::StreamExt;
 use hyperbox_tokens::system::Scheme;
+use tokio::runtime::Runtime;
 use zbus::zvariant::{OwnedValue, Value};
 use zbus::{Connection, Proxy};
 
@@ -63,7 +64,7 @@ pub(crate) fn block_on<T>(future: impl Future<Output = zbus::Result<T>>) -> zbus
     runtime()?.block_on(future)
 }
 
-fn runtime() -> zbus::Result<tokio::runtime::Runtime> {
+fn runtime() -> zbus::Result<Runtime> {
     tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()
@@ -93,15 +94,14 @@ pub fn read() -> zbus::Result<Settings> {
 }
 
 /// Calls `f` each time the portal reports a change to an appearance setting, until `f` returns
-/// false or the bus connection ends. Blocks: run it on its own thread.
+/// false or the bus connection ends. Blocks: run it on its own thread. `f` can call [`read`]: it
+/// runs outside the runtime, which panics when another one starts inside it.
 pub fn watch(mut f: impl FnMut() -> bool) -> zbus::Result<()> {
     let runtime = runtime()?;
-    // The stream starts a task when it drops, which needs the runtime around it.
-    let _entered = runtime.enter();
+    // The signal stream tells the bus when it is dropped, and starts a task for that.
+    let _context = runtime.enter();
     let mut signals =
         runtime.block_on(async { proxy().await?.receive_signal("SettingChanged").await })?;
-    // `f` runs outside the runtime: it reads the portal with [`read`], which starts its own, and
-    // tokio panics when one starts inside another.
     while let Some(message) = runtime.block_on(signals.next()) {
         let namespace: Option<String> = message
             .body()

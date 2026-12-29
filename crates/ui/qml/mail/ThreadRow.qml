@@ -23,14 +23,19 @@ import Hyperbox.Ui
 // `sending`, `queued` (a clock) and `notSent` (an alert, in danger). Screen readers hear one fixed
 // word for each, never the seconds. `statusMotion` crossfades a change from or to one of them, and
 // `slideFrom(dy)` draws the row from where it was when the list moved it.
+// `code`: the verification code of a new mail, as a pill at the start of the subject (RowCode); a
+// click on it emits `codeClicked` and does not open the thread.
 ThreadRowLayout {
     id: row
 
     property string from
+    // Who the avatar stands for, when `from` is more than a name ("To Lina Haddad").
+    property string avatarName: ""
     // The text styles of the row (Theme.text); the font picker's preview gives its own family.
     property QtObject textStyles: Theme.text
     property string subject
     property string snippet
+    property string code: ""
     property string time
     property string exactTime
     // The account's color, 1 … 12 (Theme.accountColor).
@@ -53,6 +58,8 @@ ThreadRowLayout {
     property bool starred: false
     // The list is in multi-select: the lead column shows a checkbox, and `checked` selects.
     property bool multiselect: false
+    // The row can be checked: without it, no checkbox shows (the Outbox).
+    property bool selectable: true
     // "" | sending | failed | waiting | draft | noReply | countdown | queued | notSent
     property string status: ""
     // countdown: the seconds left; below 0 once the time is up (the clock alone).
@@ -71,6 +78,7 @@ ThreadRowLayout {
     property string forceState: ""
 
     signal checkClicked()
+    signal codeClicked()
     // T.ItemDelegate's `clicked` has no modifiers: the press notes them first.
     property int clickModifiers: Qt.NoModifier
     // The last press was in the checkbox area, outside the box: its click checks, not opens.
@@ -82,7 +90,7 @@ ThreadRowLayout {
     // Selected (the open thread) or checked (multi-select) share one fill.
     readonly property bool showSelected: highlighted || (multiselect && checked)
     // The checkbox takes the unread dot's place: in multi-select, and under the pointer.
-    readonly property bool checkVisible: multiselect || hovered || forceState === "hover"
+    readonly property bool checkVisible: selectable && (multiselect || hovered || forceState === "hover")
     // A read thread under Dim read threads: its sender moves from fg to fg-muted; no text opacity.
     readonly property bool dimmed: dimReadThreads && !unread && status === ""
     readonly property color nameColor: dimmed ? Theme.fgMuted : Theme.fg
@@ -97,7 +105,8 @@ ThreadRowLayout {
     hoverEnabled: true
     focusPolicy: Qt.NoFocus // the list holds focus; rows are options of its listbox
     Accessible.role: Accessible.ListItem
-    Accessible.name: (unread ? qsTr("Unread. ") : "") + row.from + ", " + row.subject
+    Accessible.name: (unread ? qsTr("Unread. ") : "") + row.from + ", "
+        + (code !== "" ? qsTr("code %1").arg(code) + ", " : "") + row.subject
         + (status === "failed" || status === "notSent" ? qsTr(". Not sent") : status === "sending" ? qsTr(". Sending")
             : status === "countdown" ? qsTr(". Sending soon") : status === "queued" ? qsTr(". Queued") : status === "draft" ? qsTr(". Draft")
             : status === "waiting" ? qsTr(". Waiting for sign-in") : status === "noReply" ? qsTr(". No reply yet") : "")
@@ -214,7 +223,19 @@ ThreadRowLayout {
     // up (Label), the snippet's minimum rounds down.
     readonly property int snippetMinimum: Math.floor(6 * rowMetrics.ch)
     readonly property int statusWidth: statusSlot.active ? Math.ceil(statusSlot.implicitWidth) + 6 : 0
-    readonly property bool snippetFits: row.snippet !== "" && statusWidth + Math.ceil(subjectLabel.implicitWidth) + 6 + snippetMinimum <= subjectCellWidth
+    readonly property bool snippetFits: row.code === "" && row.snippet !== "" && statusWidth + Math.ceil(subjectLabel.implicitWidth) + 6 + snippetMinimum <= subjectCellWidth
+
+    // A code leads the line and is never cut. The subject follows it when there is room for a word.
+    readonly property int codeWidth: codeSlot.active ? Math.ceil(codeSlot.implicitWidth) : 0
+    lineMinimum: codeWidth > 0 ? statusWidth + codeWidth : 0
+    readonly property bool subjectFits: codeWidth === 0 || subjectCellWidth - lineMinimum > 56
+    // "482913 is your code" after the pill 482913: the subject does not say the code again.
+    readonly property string shownSubject: {
+        if (code === "" || !subject.startsWith(code)) return subject
+        const rest = subject.slice(code.length)
+        // Any other character next makes it a longer word or number.
+        return rest === "" || /^[\s:|.,\u2013\u2014-]/.test(rest) ? rest.replace(/^[\s:|.,\u2013\u2014-]+/, "") : subject
+    }
 
     // The status the slot shows: during a crossfade, the one before until it has faded out.
     property string shownStatus: ""
@@ -245,8 +266,19 @@ ThreadRowLayout {
             sourceComponent: ({ sending: row.live ? sending : stillSending, noReply: noReply, draft: draft,
                                 countdown: countdown, queued: queued, notSent: notSent })[row.shownStatus] ?? null
         },
+        // A list row without a code makes no pill (docs/adr/0004).
+        Loader {
+            id: codeSlot
+            active: row.code !== ""
+            visible: active
+            Layout.topMargin: item ? -1 - item.reachAbove : 0
+            Layout.bottomMargin: item ? -1 - item.reachBelow : 0
+            sourceComponent: codePill
+        },
         Label {
             id: subjectLabel
+            visible: row.subjectFits
+            Layout.leftMargin: row.codeWidth > 0 ? 8 : 0
             Layout.fillWidth: true
             Layout.minimumWidth: 0
             Layout.maximumWidth: Math.ceil(implicitWidth)
@@ -254,7 +286,7 @@ ThreadRowLayout {
             font.weight: row.nameWeight
             color: row.subjectColor
             elide: Text.ElideRight
-            text: row.subject
+            text: row.shownSubject
         },
         Label {
             visible: row.snippetFits
@@ -353,6 +385,20 @@ ThreadRowLayout {
             Behavior on opacity { NumberAnimation { duration: Theme.duration.fast * Theme.motionScale } }
             Component.onCompleted: opacity = 1
             onClicked: row.checkClicked()
+        }
+    }
+
+    Component {
+        id: codePill
+        RowCode {
+            objectName: "rowCode"
+            code: row.code
+            style: row.textStyles.row
+            comfortable: row.comfortable
+            onSelected: row.showSelected
+            // While selecting, a click anywhere on the row checks it.
+            enabled: !row.multiselect
+            onClicked: row.codeClicked()
         }
     }
 

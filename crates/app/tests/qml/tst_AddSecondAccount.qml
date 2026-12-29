@@ -109,6 +109,8 @@ Item {
                   check(flow.addressField.error === "", "a new address clears the error")
                   click(flow.primaryButton)
               } },
+            { what: "Fastmail signs in in the browser; the link takes an app password", until: () => flow.settled && flow.result === "fastmail" && flow.view === "found",
+              then: () => click(flow.fastmailPasswordButton) },
             { what: "Fastmail discovery completes", until: () => flow.result === "provider",
               then: () => {
                   const s = flow.settings()

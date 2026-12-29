@@ -1,5 +1,4 @@
-//! A D-Bus daemon of a test's own.
-
+//! A private session bus for the tests that fake a desktop service.
 use std::io::{BufRead, BufReader, Write};
 use std::process::{Child, Command, Stdio};
 

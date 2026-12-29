@@ -71,6 +71,8 @@ Item {
     required property QtObject advanced
     // { defaultReply: reply | replyAll } (QtCore Settings in Main.qml; the mail reads it).
     required property QtObject compose
+    // { markRead: open | seconds | manual } (QtCore Settings in Main.qml).
+    required property QtObject reading
     // { enabled, tool, model } (QtCore Settings in Main.qml): Settings › AI › AI in Hyperbox.
     required property QtObject ai
     // UpdateFlow (Main.qml): Settings › General.
@@ -294,12 +296,17 @@ Item {
         root.languageAtStart = root.languageChoice(stored)
     }
 
-    // The account's "Archive folder" choice: read when its page opens and after each change.
-    function requestArchive(fresh) {
-        if (fresh) accountPage.archiveFacts = null
-        if (account?.archivePicker) MailService.archiveFolders(account.id)
+    // The account's "Archive folder" choice: read when its page opens and after each change. It
+    // follows `account`, not `accountId`: a handler of `accountId` can run before `account` has
+    // its new value, and then nothing was read.
+    readonly property real archiveAccount: account?.archivePicker ? account.id : -1
+    function requestArchive() {
+        if (archiveAccount >= 0) MailService.archiveFolders(archiveAccount)
     }
-    onAccountIdChanged: requestArchive(true)
+    onArchiveAccountChanged: {
+        accountPage.archiveFacts = null
+        requestArchive()
+    }
 
     // FixBridgeCert: the certificates, whenever the card shows.
     function requestBridge() {
@@ -311,9 +318,9 @@ Item {
         Qt.callLater(() => { if (accountPage.visible) accountPage.focusFix() })
     }
 
-    // "Sign in again" for an account that signs in in the browser (Google or Microsoft).
+    // "Sign in again" for an account that signs in in the browser (Google, Microsoft or Fastmail).
     function reconnect() {
-        if (!["google", "microsoft"].includes(account?.signIn) || signingIn >= 0) return
+        if (!["google", "microsoft", "fastmail"].includes(account?.signIn) || signingIn >= 0) return
         signingIn = account.id
         root.reconnectAccount(account.id)
     }
@@ -399,7 +406,7 @@ Item {
             if (account === root.accountId) accountPage.archiveFacts = JSON.parse(json)
         }
         function onAccountUpdated(account, error) {
-            if (account === root.accountId) root.requestArchive(false)
+            if (account === root.accountId) root.requestArchive()
             if (account === root.importingFor) {
                 root.importingFor = -1
                 if (error === "") {
@@ -437,6 +444,10 @@ Item {
             root.signInStep(account, state, text, url)
         }
         function onMicrosoftSignIn(account, state, json) {
+            const step = JSON.parse(json)
+            root.signInStep(account, state, step.text, step.url)
+        }
+        function onFastmailSignIn(account, state, json) {
             const step = JSON.parse(json)
             root.signInStep(account, state, step.text, step.url)
         }
@@ -713,6 +724,44 @@ Item {
             }
         }
         SettingGroup {
+            title: qsTr("Sounds")
+            SettingCard {
+                SettingRow {
+                    title: qsTr("Play sounds")
+                    description: qsTr("For new mail, sent mail, mail that was not sent and calendar notifications.")
+                    Switch {
+                        objectName: "soundsSwitch"
+                        text: qsTr("Play sounds")
+                        hideLabel: true
+                        checked: root.notifications.sounds
+                        onToggled: root.notifications.sounds = checked
+                    }
+                }
+            }
+        }
+        SettingGroup {
+            title: qsTr("Reading")
+            SettingCard {
+                SettingRow {
+                    title: qsTr("Mark as read")
+                    description: root.reading.markRead === "manual" ? qsTr("A thread stays unread until you mark it as read.")
+                        : root.reading.markRead === "open" ? qsTr("Hyperbox marks a thread as read when you open it.")
+                        : qsTr("Hyperbox marks a thread as read after you have it open for this long.")
+                    Select {
+                        objectName: "markReadSelect"
+                        Layout.preferredWidth: Theme.px(280)
+                        label: qsTr("Mark as read")
+                        hideLabel: true
+                        options: [{ value: "open", label: qsTr("When opened") }]
+                            .concat([2, 5, 10, 30].map(n => ({ value: String(n), label: qsTr("After %n seconds", "", n) })))
+                            .concat([{ value: "manual", label: qsTr("Manually") }])
+                        value: root.reading.markRead
+                        onActivated: v => root.reading.markRead = v
+                    }
+                }
+            }
+        }
+        SettingGroup {
             title: qsTr("Sender photos")
             SettingCard {
                 SettingRow {
@@ -766,6 +815,24 @@ Item {
                         anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; leftMargin: 16; rightMargin: 16 }
                         flow: generalPage.flow
                         openUrl: root.openUrl
+                    }
+                }
+                SettingRow {
+                    visible: generalPage.flow.selfUpdating && generalPage.flow.hasNightly
+                    title: qsTr("Version")
+                    description: generalPage.flow.nightly ? qsTr("The newest features, every night. Can have bugs.")
+                        : generalPage.flow.nightlyBuild ? qsTr("Hyperbox replaces this nightly version with a stable one.")
+                        : qsTr("Tested updates, about once a week.")
+                    Select {
+                        objectName: "updateChannel"
+                        Layout.preferredWidth: Theme.px(172)
+                        label: qsTr("Version")
+                        hideLabel: true
+                        listWidth: 172
+                        options: [{ value: "stable", label: qsTr("Stable") }, { value: "nightly", label: qsTr("Nightly") }]
+                        value: generalPage.flow.nightly ? "nightly" : "stable"
+                        enabled: !generalPage.settling
+                        onActivated: v => generalPage.flow.prefs.channel = v
                     }
                 }
                 SettingRow {
@@ -843,7 +910,7 @@ Item {
                                         qsTr("Which features you use and how you reach them (a button, a menu, a shortcut), as you use them."),
                                         qsTr("Your settings as choices, switches and counts, never their text."),
                                         qsTr("Start time, sync times, crashes, hangs and error types, never error text. Crashes and errors go to the error tracker with the file and line in Hyperbox's own code."),
-                                        qsTr("When you turn this off: one last event that says so, then nothing.")
+                                        qsTr("When you turn this off: one count with no install ID, then nothing.")
                                     ]
                                     delegate: RowLayout {
                                         required property string modelData
@@ -1357,7 +1424,7 @@ Item {
                         readonly property string fix: state?.fix ?? ""
                         // The one fix that works from the list: a fix card, or a browser sign-in again.
                         readonly property string action: fix === "bridgeCert" ? qsTr("Review") : fix ? qsTr("Fix")
-                            : state?.state === "signIn" && ["google", "microsoft"].includes(modelData.signIn) ? qsTr("Sign in again") : ""
+                            : state?.state === "signIn" && ["google", "microsoft", "fastmail"].includes(modelData.signIn) ? qsTr("Sign in again") : ""
                         readonly property bool isMovedRow: accountDrag.holding && accountDrag.fromIndex === index
                         readonly property bool isDragged: accountDrag.active && accountDrag.fromIndex === index
                         readonly property alias dragHandleItem: dragHandleControl
@@ -1703,6 +1770,17 @@ Item {
                         options: ["all", "people", "nothing"].map(v => ({ value: v, label: root.scopeNames[v] }))
                         value: root.notifications.scope
                         onActivated: v => root.notifications.scope = v
+                    }
+                }
+                SettingRow {
+                    title: qsTr("Sign-in codes")
+                    description: qsTr("Show the code in the thread list and in a notification, even if you choose Mail from people.")
+                    Switch {
+                        objectName: "signInCodes"
+                        text: qsTr("Sign-in codes")
+                        hideLabel: true
+                        checked: root.notifications.codes
+                        onToggled: root.notifications.codes = checked
                     }
                 }
             }

@@ -37,6 +37,8 @@ pub struct Queued {
 pub struct State {
     /// Off until the person turns it on.
     pub enabled: bool,
+    /// The app told the person that it collects usage data; nothing is sent before.
+    pub told: bool,
     /// A random UUID v4, linked to no account; none while the switch is off.
     pub id: Option<String>,
     /// When the ID was made, in milliseconds since 1970.

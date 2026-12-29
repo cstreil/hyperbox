@@ -3,13 +3,14 @@
 //! private bus. Its own test binary: the item finds its bus through the environment.
 #![cfg(target_os = "linux")]
 
-mod common;
+mod support;
 
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use common::Bus;
 use hyperbox_desktop::linux::tray::{self, TrayIcon, TrayText};
+use support::Bus;
 use tokio::sync::mpsc;
 use zbus::connection::Builder;
 

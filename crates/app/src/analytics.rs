@@ -21,12 +21,22 @@ pub mod qobject {
         /// `HYPERBOX_NO_ANALYTICS=1` or `DO_NOT_TRACK=1` is set: nothing is sent, and the switch
         /// stays off.
         #[qproperty(bool, blocked, READ, CONSTANT)]
+        /// This build sends usage data, so the app must tell the person.
+        #[qproperty(bool, sends, READ, CONSTANT)]
+        /// The person was told that Hyperbox collects usage data; nothing is sent before.
+        #[qproperty(bool, told, READ, NOTIFY)]
         type Analytics = super::AnalyticsRust;
 
-        /// Turns analytics on or off; `place` is where the switch is: "onboarding" or "settings".
+        /// Turns analytics on or off; `place` is where the switch is: "onboarding" or
+        /// "settings".
         #[qinvokable]
         #[cxx_name = "setEnabled"]
         fn switch(self: Pin<&mut Analytics>, on: bool, place: &QString);
+
+        /// The person was told: sending starts now.
+        #[qinvokable]
+        #[cxx_name = "setTold"]
+        fn tell(self: Pin<&mut Analytics>);
 
         /// Counts one use of a feature (`schema.json` names them), reached by `via`: "click",
         /// "key", "palette", "menu" or "gesture". An unknown name counts nothing.
@@ -105,8 +115,8 @@ use cxx_qt_lib::QString;
 use hyperbox_analytics::{
     Active, Analytics as Service, Arch, Common, Config, Count, Desktop, Detail, ErrorKind, Event,
     Feature, Gpu, HttpTransport, Install, Mailbox, Page, Provider, Screen, Session, Settings,
-    Setup, SetupPage, SetupReason, SetupSide, SourcePlace, StackReport, Started, Step, SyncKind,
-    Transport, UpdateStage, UpdateStep, Version, Via, View, Where,
+    Setup, SetupPage, SetupReason, SetupSide, SourcePlace, StackReport, Started, Step, SwitchPlace,
+    SyncKind, Transport, UpdateStage, UpdateStep, Version, Via, View, Where,
 };
 use hyperbox_core::profile;
 use hyperbox_crash::Stack;
@@ -120,6 +130,8 @@ const LAST_VERSION: &str = "analytics-version";
 const UPDATE_APPLYING: &str = "analytics-update-applying";
 
 static START: OnceLock<Instant> = OnceLock::new();
+/// The run's end is recorded and its mark removed.
+static ENDED: AtomicBool = AtomicBool::new(false);
 static FIRST_RUN: AtomicBool = AtomicBool::new(false);
 static SCREEN: AtomicU8 = AtomicU8::new(u8::MAX);
 static STARTED_MS: OnceLock<u64> = OnceLock::new();
@@ -224,12 +236,26 @@ fn blocked() -> bool {
 /// The clean end of a run: `app.quit`, then what waits goes out (for at most 2 s; the rest waits
 /// for the next start), then the mark goes; the analytics thread writes no mark after its quit.
 pub fn quit() {
-    if let Some(analytics) = hyperbox_analytics::global() {
+    end(Service::quit);
+}
+
+/// The system ends the run now: as [`quit`], but nothing is sent, so it takes no longer than a
+/// write to the disk. `app.quit` goes at the next start.
+pub fn ended_by_system() {
+    end(Service::save);
+}
+
+fn end(last: fn(&Service)) {
+    let Some(analytics) = hyperbox_analytics::global() else {
+        return;
+    };
+    // The system can end the run while the app's own quit still sends.
+    if !ENDED.swap(true, Ordering::Relaxed) {
         analytics.record(Event::AppQuit {
             ran_s: START.get().map_or(0, |s| s.elapsed().as_secs()),
             screen: current_screen(),
         });
-        analytics.quit();
+        last(analytics);
     }
     let _ = fs::remove_file(profile::home().join(RUNNING));
 }
@@ -237,6 +263,9 @@ pub fn quit() {
 /// The mark of a running app, written at start and each minute on the analytics thread: when it
 /// started, when it last ran and what was on show. Still there at the next start, it is a crash.
 fn mark_running() {
+    if ENDED.load(Ordering::Relaxed) {
+        return;
+    }
     let started = STARTED_MS.get().copied().unwrap_or_else(now_ms);
     let screen = current_screen().map_or("other", Screen::as_str);
     let _ = fs::write(
@@ -357,9 +386,9 @@ fn common() -> Common {
 
 /// The team's own install: `HYPERBOX_ANALYTICS_INTERNAL=1`, or a test build. A release version is
 /// plain `x.y.z`; a build with a pre-release part (`0.0.4-windows.1`, `0.0.1-dev`) is one the team
-/// made by hand to test, which no person installs.
+/// made by hand to test, which no person installs. People do install the nightly builds.
 fn internal(version: &str, marked: bool) -> bool {
-    marked || version.contains('-')
+    marked || (version.contains('-') && !hyperbox_core::is_nightly(version))
 }
 
 /// Reads the desktop and the GPU (files): it runs on the analytics thread.
@@ -416,6 +445,12 @@ async fn watch_mail(service: &'static crate::service::Service) {
         .values()
         .map(|a| (a.id, Provider::of(a.profile)))
         .collect();
+    // Only a new person is told, on the welcome page: an install with accounts sends as before.
+    if !known.is_empty()
+        && let Some(analytics) = hyperbox_analytics::global()
+    {
+        analytics.set_told();
+    }
     // When each account's round began, and whether it brought mail in a full sync.
     let mut rounds: HashMap<_, (Instant, bool)> = HashMap::new();
     let mut first_sync_told = false;
@@ -551,9 +586,15 @@ async fn active() -> Active {
     }
 }
 
+/// A dev build, a test or a capture shows the welcome line that a release build shows; it
+/// still sends nothing.
+const DEMO_NOTICE: &str = "HYPERBOX_DEMO_USAGE_NOTICE";
+
 pub struct AnalyticsRust {
     enabled: bool,
     blocked: bool,
+    sends: bool,
+    told: bool,
 }
 
 impl Default for AnalyticsRust {
@@ -562,6 +603,10 @@ impl Default for AnalyticsRust {
         Self {
             enabled: !blocked && hyperbox_analytics::global().is_some_and(Service::enabled),
             blocked,
+            sends: !blocked
+                && (hyperbox_analytics::global().is_some()
+                    || std::env::var_os(DEMO_NOTICE).is_some()),
+            told: hyperbox_analytics::global().is_some_and(Service::told),
         }
     }
 }
@@ -590,13 +635,28 @@ impl qobject::Analytics {
         if self.blocked {
             return;
         }
-        let place = Where::parse(&place.to_string()).unwrap_or(Where::Settings);
+        let place = SwitchPlace::parse(&place.to_string()).unwrap_or(SwitchPlace::Settings);
         if let Some(analytics) = hyperbox_analytics::global() {
             analytics.set_enabled(on, place);
         }
         if self.enabled != on {
             self.as_mut().rust_mut().enabled = on;
             self.as_mut().enabled_changed();
+        }
+        self.now_told();
+    }
+
+    fn tell(self: Pin<&mut Self>) {
+        if let Some(analytics) = hyperbox_analytics::global() {
+            analytics.set_told();
+        }
+        self.now_told();
+    }
+
+    fn now_told(mut self: Pin<&mut Self>) {
+        if !self.told {
+            self.as_mut().rust_mut().told = true;
+            self.told_changed();
         }
     }
 
@@ -748,6 +808,84 @@ mod tests {
         assert_eq!(read_mark(""), None);
     }
 
+    /// The end of a run by the system, in a process of its own: this test binary again, with
+    /// the part it plays in `HB_TEST_END`.
+    #[cfg(unix)]
+    #[test]
+    fn a_run_that_the_system_ends_is_no_crash() {
+        use std::os::unix::{net::UnixListener, process::ExitStatusExt};
+        use std::process::Command;
+
+        const PART: &str = "HB_TEST_END";
+        if let Ok(part) = std::env::var(PART) {
+            hyperbox_analytics::install(Service::start(Config {
+                dir: profile::home(),
+                setup: Box::new(|| {
+                    mark_running();
+                    Setup {
+                        common: common(),
+                        transport: None,
+                        events: Vec::new(),
+                    }
+                }),
+                active: Box::new(|| Box::pin(std::future::pending())),
+                tick: Box::new(mark_running),
+            }));
+            while !profile::home().join(RUNNING).exists() {
+                std::thread::sleep(std::time::Duration::from_millis(5));
+            }
+            if part == "display" {
+                crate::session::lost_display(
+                    "The Wayland connection broke. Did the Wayland compositor die?",
+                );
+                std::process::exit(1);
+            }
+            crate::session::watch_signals();
+            // SAFETY: a signal to this process.
+            unsafe { libc::kill(libc::getpid(), part.parse().unwrap()) };
+            std::thread::sleep(std::time::Duration::from_secs(30));
+            unreachable!("the signal ends the process");
+        }
+        // Whether the mark is still there, whether the quit waits for the next start, and the
+        // signal that ended the process.
+        let run = |part: &str| {
+            let home = tempfile::tempdir().unwrap();
+            let socket = home.path().join("wayland");
+            let mut command = Command::new(std::env::current_exe().unwrap());
+            command
+                .args([
+                    "--exact",
+                    "analytics::tests::a_run_that_the_system_ends_is_no_crash",
+                ])
+                .env(PART, part.trim_end_matches(" lives"))
+                .env("HYPERBOX_HOME", home.path())
+                .env("WAYLAND_DISPLAY", &socket)
+                .stdout(std::process::Stdio::null());
+            let _compositor = part
+                .ends_with(" lives")
+                .then(|| UnixListener::bind(&socket).unwrap());
+            let status = command.status().unwrap();
+            let quit = fs::read_dir(home.path())
+                .unwrap()
+                .flatten()
+                .any(|f| fs::read_to_string(f.path()).is_ok_and(|text| text.contains("app.quit")));
+            (home.path().join(RUNNING).exists(), quit, status.signal())
+        };
+        for signal in [libc::SIGTERM, libc::SIGHUP, libc::SIGINT] {
+            assert_eq!(run(&signal.to_string()), (false, true, Some(signal)));
+        }
+        assert_eq!(run("display"), (false, true, None));
+        assert_eq!(
+            run("display lives"),
+            (true, false, None),
+            "the compositor closed only our connection"
+        );
+        assert_eq!(
+            run(&libc::SIGKILL.to_string()),
+            (true, false, Some(libc::SIGKILL))
+        );
+    }
+
     #[test]
     fn an_update_that_did_not_install_is_told_once() {
         let home = std::env::temp_dir().join(format!("hb-update-mark-{}", std::process::id()));
@@ -804,6 +942,8 @@ mod tests {
         assert!(internal("0.1.61", true));
         assert!(internal("0.0.4-windows.1", false));
         assert!(internal("0.0.1-dev", false));
+        assert!(!internal("0.1.86-nightly.3", false));
+        assert!(internal("0.1.86-nightly.3", true));
     }
 
     #[test]

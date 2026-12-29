@@ -204,13 +204,18 @@ names!(
 
 names!(Where { Onboarding = "onboarding", Settings = "settings" });
 names!(
+    /// Where the person turned usage data on or off: the welcome page or Settings.
+    SwitchPlace { Onboarding = "onboarding", Settings = "settings" }
+);
+names!(
     /// A page of account setup (AddAccount's `step`, in snake case).
     SetupPage {
         Welcome = "welcome", Address = "address", Manual = "manual", Proton = "proton",
         Limits = "limits", Calendar = "calendar", Gmail = "gmail", GmailPassword = "gmail_password",
         GmailHelp = "gmail_help", GmailCalendar = "gmail_calendar", OwnApp = "own_app",
         OwnAppTesting = "own_app_testing", Google = "google", Microsoft = "microsoft",
-        MicrosoftConfirm = "microsoft_confirm", ImportChoose = "import_choose",
+        MicrosoftConfirm = "microsoft_confirm", Fastmail = "fastmail",
+        FastmailConfirm = "fastmail_confirm", ImportChoose = "import_choose",
         ImportSignIn = "import_sign_in", ImportSummary = "import_summary",
     }
 );
@@ -550,12 +555,12 @@ pub enum Event {
         to_version: Option<Version>,
         stage: Option<UpdateStage>,
     },
+    /// Goes out with no install ID.
     AnalyticsDisabled {
-        place: Where,
-        days: u64,
+        place: SwitchPlace,
     },
     AnalyticsEnabled {
-        place: Where,
+        place: SwitchPlace,
     },
     /// Every setting's value, once a day.
     SettingsSnapshot(Settings),
@@ -785,11 +790,9 @@ impl Event {
                     put("stage", json!(stage.as_str()));
                 }
             }
-            Event::AnalyticsDisabled { place, days } => {
+            Event::AnalyticsDisabled { place } | Event::AnalyticsEnabled { place } => {
                 put("where", json!(place.as_str()));
-                put("days", json!(days));
             }
-            Event::AnalyticsEnabled { place } => put("where", json!(place.as_str())),
             Event::SettingsSnapshot(settings) => return settings.to_map(),
             Event::SettingChanged(setting, value) => {
                 return Settings::changed_props(*setting, value);

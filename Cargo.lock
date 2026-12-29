@@ -2181,6 +2181,7 @@ dependencies = [
  "hyperbox-mcp",
  "hyperbox-migrate",
  "hyperbox-mime",
+ "hyperbox-net",
  "hyperbox-providers",
  "hyperbox-render",
  "hyperbox-signature",
@@ -2197,6 +2198,7 @@ dependencies = [
  "reqwest",
  "rusqlite",
  "rustix",
+ "semver",
  "serde",
  "serde_json",
  "sha2 0.10.9",
@@ -2218,6 +2220,7 @@ version = "0.0.0-dev"
 dependencies = [
  "agent-client-protocol",
  "futures",
+ "hyperbox-net",
  "libc",
  "log",
  "serde_json",
@@ -2337,6 +2340,7 @@ dependencies = [
  "hyperbox-ical",
  "hyperbox-net",
  "jiff 0.2.43",
+ "log",
  "quick-xml",
  "reqwest",
  "serde",
@@ -2417,6 +2421,7 @@ dependencies = [
  "hyperbox-tokens",
  "image",
  "ksni",
+ "libloading",
  "log",
  "objc2",
  "objc2-app-kit",
@@ -2522,6 +2527,7 @@ dependencies = [
  "hyperbox-mime",
  "hyperbox-net",
  "jiff 0.2.43",
+ "log",
  "psl",
  "reqwest",
  "serde",
@@ -2581,12 +2587,23 @@ dependencies = [
 name = "hyperbox-net"
 version = "0.0.0-dev"
 dependencies = [
+ "bytes",
  "fastrand",
  "futures-util",
+ "http-body",
  "hyperbox-core",
  "reqwest",
  "tokio",
+ "url",
  "wiremock",
+]
+
+[[package]]
+name = "hyperbox-otp"
+version = "0.0.0-dev"
+dependencies = [
+ "hyperbox-core",
+ "mail-parser",
 ]
 
 [[package]]
@@ -2668,6 +2685,7 @@ dependencies = [
  "hyperbox-ical",
  "hyperbox-mime",
  "hyperbox-net",
+ "hyperbox-otp",
  "hyperbox-providers",
  "hyperbox-store",
  "jiff 0.2.43",
@@ -3280,6 +3298,16 @@ name = "libc"
 version = "0.2.191"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "65cd87c9a6d60536580b316ad985726104730a5151c99845f2490428ef91240a"
+
+[[package]]
+name = "libloading"
+version = "0.8.9"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d7c4b02199fee7c5d21a5ae7d8cfa79a6ef5bb2fc834d6e9058e89c825efdc55"
+dependencies = [
+ "cfg-if",
+ "windows-link",
+]
 
 [[package]]
 name = "libm"

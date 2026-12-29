@@ -240,7 +240,10 @@ impl Start {
     /// `from` is the address of the original's Account it is sent from (`sender::reply_from`).
     pub fn of(kind: Kind, original: &MessageMeta, own: &[&str], from: String) -> Self {
         let chips = |all| -> Vec<Recipient> {
-            let (to, cc) = reply_recipients(original, own, all);
+            let (mut to, cc) = reply_recipients(original, own, all);
+            if to.is_empty() && cc.is_empty() {
+                to = own_recipients(original, own, &from);
+            }
             let to = to.iter().map(|a| Recipient::new(a, Field::To));
             to.chain(cc.iter().map(|a| Recipient::new(a, Field::Cc)))
                 .collect()
@@ -624,11 +627,14 @@ pub(crate) fn selection_quote(meta: &MessageMeta, selected: &str, offset: i32) -
 }
 
 /// "On Tue, 10 Nov 2026 at 09:41, Lina Haddad <lina@example.com> wrote:", or in German
-/// "Am Di., 10. Nov. 2026 um 09:41 schrieb Lina Haddad <lina@example.com>:".
+/// "Am Di., 10. Nov. 2026 um 09:41 schrieb Lina Haddad <lina@example.com>:"; without the date when
+/// the Message has none.
 fn attribution(meta: &MessageMeta, offset: i32) -> String {
-    let date = format_date(meta.date, offset);
     let from = mailbox(&meta.from);
-    tr_args("On %1, %2 wrote:", &[&date, &from])
+    match format_date(meta.date, offset) {
+        Some(date) => tr_args("On %1, %2 wrote:", &[&date, &from]),
+        None => tr_args("%1 wrote:", &[&from]),
+    }
 }
 
 /// A composition's body parts (`Request::body`).
@@ -679,6 +685,32 @@ pub fn reply_recipients(
     to.retain(&mut keep);
     cc.retain(&mut keep);
     (to, cc)
+}
+
+/// Who a reply goes to when `meta` is between the person's own addresses only: its Reply-To when
+/// that is someone else (a contact form that mails its owner), else the own addresses other than
+/// `from`, which the reply is sent from, else that one (a note to yourself).
+fn own_recipients(meta: &MessageMeta, own: &[&str], from: &str) -> Vec<Address> {
+    let is_own = |a: &Address| own.iter().any(|o| o.eq_ignore_ascii_case(a.email.trim()));
+    let asked: Vec<Address> = (meta.reply_to.iter())
+        .filter(|a| !a.email.trim().is_empty() && !is_own(a))
+        .cloned()
+        .collect();
+    if !asked.is_empty() {
+        return asked;
+    }
+    let mut seen = HashSet::new();
+    let mut people: Vec<Address> = std::iter::once(&meta.from)
+        .chain(&meta.to)
+        .filter(|a| !a.email.trim().is_empty())
+        .filter(|a| seen.insert(a.email.trim().to_ascii_lowercase()))
+        .cloned()
+        .collect();
+    let other = |a: &Address| !a.email.trim().eq_ignore_ascii_case(from.trim());
+    if people.iter().any(other) {
+        people.retain(other);
+    }
+    people
 }
 
 /// The person got `meta` in Bcc: someone else sent it, and none of `own` is in its To or Cc.
@@ -767,15 +799,15 @@ fn quoted(text: &str) -> String {
         .join("\n")
 }
 
-/// The forward header: a rule, then From, Date, Subject, To and Cc.
+/// The forward header: a rule, then From, Date (when the Message has one), Subject, To and Cc.
 fn forward_header(meta: &MessageMeta, offset: i32) -> Vec<String> {
     let list = |a: &[Address]| a.iter().map(mailbox).collect::<Vec<_>>().join(", ");
     let mut out = vec![
         "---------- Forwarded message ----------".to_string(),
         format!("From: {}", mailbox(&meta.from)),
-        format!("Date: {}", format_date(meta.date, offset)),
-        format!("Subject: {}", meta.subject),
     ];
+    out.extend(format_date(meta.date, offset).map(|date| format!("Date: {date}")));
+    out.push(format!("Subject: {}", meta.subject));
     if !meta.to.is_empty() {
         out.push(format!("To: {}", list(&meta.to)));
     }
@@ -807,8 +839,12 @@ fn mailbox(address: &Address) -> String {
 }
 
 /// `Tue, 10 Nov 2026 at 09:41` in the time zone `offset` seconds from UTC, with German names
-/// and order ("Di., 10. Nov. 2026 um 09:41") in the German app.
-fn format_date(secs: Timestamp, offset: i32) -> String {
+/// and order ("Di., 10. Nov. 2026 um 09:41") in the German app. A Message without a usable date
+/// has 0: `None`.
+fn format_date(secs: Timestamp, offset: i32) -> Option<String> {
+    if secs <= 0 {
+        return None;
+    }
     const DAYS: [&str; 7] = ["Thu", "Fri", "Sat", "Sun", "Mon", "Tue", "Wed"];
     const MONTHS: [&str; 12] = [
         "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
@@ -824,7 +860,7 @@ fn format_date(secs: Timestamp, offset: i32) -> String {
     let (y, m, d) = civil_from_days(days);
     let day = days.rem_euclid(7) as usize;
     let month = (m - 1) as usize;
-    if effective_language() == Language::German {
+    Some(if effective_language() == Language::German {
         format!(
             "{}, {d}. {} {y} um {:02}:{:02}",
             DE_DAYS[day],
@@ -840,7 +876,7 @@ fn format_date(secs: Timestamp, offset: i32) -> String {
             minutes / 60,
             minutes % 60
         )
-    }
+    })
 }
 
 /// Year, month (1 … 12) and day of the days since 1970-01-01 (H. Hinnant's algorithm).
@@ -893,6 +929,7 @@ mod tests {
             attachments: vec![],
             automated: false,
             list_post: None,
+            code: None,
             size: 0,
         }
     }
@@ -926,6 +963,38 @@ mod tests {
             (emails(&to), emails(&cc)),
             (vec!["lina@example.com"], vec!["omar@example.org"])
         );
+    }
+
+    /// Mail to yourself, and mail between two of your accounts: a reply goes to the other address,
+    /// and with no other one, to yourself. It never opens with an empty To.
+    #[test]
+    fn a_reply_between_my_own_addresses_has_a_recipient() {
+        const WORK: &str = "work@example.net";
+        let own = [ME, WORK];
+        let to = |from: &str, to: &str, sends_from: &str| {
+            let m = meta(person(None, from), vec![person(None, to)], vec![]);
+            let start = Start::of(Kind::Reply, &m, &own, sends_from.into());
+            let emails = |list: &[Recipient]| -> Vec<String> {
+                assert!(list.iter().all(|r| r.field == Field::To));
+                list.iter().map(|r| r.email.clone()).collect()
+            };
+            assert_eq!(emails(&start.reply), emails(&start.reply_all));
+            emails(&start.reply)
+        };
+        assert_eq!(to(ME, ME, ME), [ME], "a note to yourself");
+        assert_eq!(to(ME, WORK, WORK), [ME], "in the account that got it");
+        assert_eq!(to(ME, WORK, ME), [WORK], "in the account that sent it");
+    }
+
+    /// A contact form mails the owner of the site from the owner's own address, with the visitor in
+    /// Reply-To.
+    #[test]
+    fn a_reply_to_a_contact_form_goes_to_the_visitor() {
+        let mut m = meta(person(None, ME), vec![person(None, ME)], vec![]);
+        m.reply_to = vec![lina()];
+        let start = Start::of(Kind::Reply, &m, &[ME], ME.into());
+        let to: Vec<&str> = start.reply.iter().map(|r| r.email.as_str()).collect();
+        assert_eq!(to, [lina().email]);
     }
 
     #[test]
@@ -2022,12 +2091,46 @@ mod tests {
 
     #[test]
     fn dates_read_in_the_local_time_zone() {
-        assert_eq!(format_date(0, 0), "Thu, 1 Jan 1970 at 00:00");
-        assert_eq!(
-            format_date(1_794_303_660, -10 * 3600),
-            "Mon, 9 Nov 2026 at 23:41"
+        for (secs, offset, date) in [
+            (0, 0, None),
+            (0, 3600, None),
+            (60, 0, Some("Thu, 1 Jan 1970 at 00:01")),
+            (1_794_303_660, -10 * 3600, Some("Mon, 9 Nov 2026 at 23:41")),
+            (951_782_400, 0, Some("Tue, 29 Feb 2000 at 00:00")),
+        ] {
+            assert_eq!(format_date(secs, offset).as_deref(), date);
+        }
+    }
+
+    /// The quote said "Thu, 1 Jan 1970", and that went to the recipient.
+    #[test]
+    fn the_quote_of_a_message_without_a_date_names_no_date() {
+        let mut m = meta(lina(), vec![person(None, "me@example.com")], vec![]);
+        m.date = 0;
+        let body = MessageBody {
+            text: Some("Hi!".into()),
+            ..MessageBody::default()
+        };
+        let reply = request(Kind::Reply, "Yes").body(Some((&m, &body)), 3600);
+        assert!(
+            !reply.text.contains("1970") && !reply.html.unwrap_or_default().contains("1970"),
+            "{}",
+            reply.text
         );
-        assert_eq!(format_date(951_782_400, 0), "Tue, 29 Feb 2000 at 00:00");
+        assert!(
+            reply
+                .text
+                .contains("\n\nLina Haddad <lina@example.com> wrote:\n> Hi!"),
+            "{}",
+            reply.text
+        );
+        let forward = request(Kind::Forward, "FYI").body(Some((&m, &body)), 3600);
+        assert!(!forward.text.contains("Date:"), "{}", forward.text);
+        assert!(!forward.html.unwrap_or_default().contains("Date:"));
+        let quoted = quote(Kind::Forward, &m, &body, 3600).unwrap();
+        assert!(!quoted.text().contains("Date:"), "{}", quoted.text());
+        let selected = selection_quote(&m, "Hi!", 3600).unwrap();
+        assert!(!selected.text().contains("1970"), "{}", selected.text());
     }
 
     #[test]

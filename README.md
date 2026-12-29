@@ -97,7 +97,7 @@ More: [install guide](docs/install.md) · [dev setup](CONTRIBUTING.md)
     <td valign="top"><b>Private by design</b><br>No scripts in mail, remote images blocked until you allow them, tokens in the system keyring.</td>
   </tr>
   <tr>
-    <td valign="top"><b>At home on your desktop</b><br>Your desktop's accent color, light and dark mode, 10 themes, native Wayland, a tray icon on Linux and Windows, a menu bar item on macOS.</td>
+    <td valign="top"><b>At home on your desktop</b><br>Your desktop's accent color, light and dark mode, 11 themes, native Wayland, a tray icon on Linux and Windows, a menu bar item on macOS.</td>
     <td valign="top"><b>Every action has a key</b><br><kbd>Ctrl</kbd>+<kbd>K</kbd> opens the command palette, and <kbd>?</kbd> shows every shortcut.</td>
   </tr>
 </table>
@@ -128,7 +128,7 @@ The banner, the film and the screenshots below show the original Hyperbox design
     <td width="50%">
       <img src="docs/images/dark-settings.png#gh-dark-mode-only" alt="Appearance settings: mode, layout, motion and the themes.">
 <img src="docs/images/light-settings.png#gh-light-mode-only" alt="Appearance settings: mode, layout, motion and the themes.">
-      <p align="center"><b>Appearance.</b> Your desktop's colors or one of 10 themes, in three layouts.</p>
+      <p align="center"><b>Appearance.</b> Your desktop's colors or one of 11 themes, in three layouts.</p>
     </td>
   </tr>
 </table>
@@ -147,7 +147,7 @@ Hyperbox lays HTML mail out with [litehtml](https://github.com/litehtml/litehtml
 | --- | --- | --- | --- |
 | Gmail and Google Workspace | App password for this fork | IMAP, SMTP | Google Calendar with your own Google app |
 | Outlook.com and Microsoft 365 | Microsoft sign-in | IMAP, SMTP or Microsoft Graph | Microsoft Graph |
-| Fastmail | Fastmail sign-in or app password | IMAP, SMTP | CalDAV |
+| Fastmail | Fastmail sign-in, or app password | JMAP with push; IMAP and SMTP with an app password | CalDAV |
 | iCloud | App password | IMAP, SMTP | CalDAV |
 | Yahoo, AOL, Zoho, GMX, WEB.DE, Yandex | App password | IMAP, SMTP | CalDAV |
 | Proton Mail | [Proton Mail Bridge](https://proton.me/mail/bridge) password | IMAP, SMTP through Bridge | — |
@@ -228,6 +228,14 @@ The original author, Hossam Saraya, paid for the audit with his own money. An au
 Hyperbox is free and open source, and it always will be. Hossam Saraya builds the original Hyperbox alone, with no investors and no ads. This fork takes no donations. If the original Hyperbox makes your mail a little better, a donation gives its author more time to work on it: new features, faster fixes, and the costs of keeping it running. Every donation helps, big or small. Thank you!
 
 <a href="https://paypal.me/hossamsaraya"><img src="https://img.shields.io/badge/Donate%20with%20PayPal-5a49f0?style=for-the-badge&logo=paypal&logoColor=white" alt="Donate to the original author with PayPal" height="40"></a>
+
+## Contributors
+
+A lot of what works in Hyperbox works because someone here fixed it. They got stuck IMAP and Outlook accounts syncing again, made the trackpad scroll right on macOS, and made attachments open on Windows. Save as PDF came from them too. Thank you, all of you!
+
+<a href="https://github.com/daedlock/hyperbox/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=daedlock/hyperbox" alt="Photos of the people who contributed to Hyperbox">
+</a>
 
 ## Community and support
 

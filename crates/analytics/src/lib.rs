@@ -1,6 +1,7 @@
 //! Hyperbox usage analytics (docs/adr/0026). Off by default: nothing is recorded or sent until the
-//! person turns on the switch in Settings › General. Turned off again, the app sends one last
-//! `app.settings.usage_data.disabled` and nothing more until it is on again.
+//! person turns on the switch in Settings › General. Turned off again, what waits is dropped, one
+//! `app.settings.usage_data.disabled` goes out with no install ID, and nothing more until it is on
+//! again.
 //!
 //! The app records typed [`Event`]s and [`Count`]s from any thread; a thread of its own keeps them
 //! in a file in the profile's folder, adds each minute's counts up, and sends a gzipped batch to
@@ -45,7 +46,7 @@ const PER_REQUEST: usize = 100;
 const SAVE_EVERY: Duration = Duration::from_secs(60);
 const FIRST_WAIT: u64 = 60;
 const LONGEST_WAIT: u64 = 6 * 3600;
-/// How long a switch-off waits for the last batch (on the analytics thread).
+/// How long a switch-off waits for its one count (on the analytics thread).
 const LAST_SEND: Duration = Duration::from_secs(3);
 /// The longest a quit waits for the last batch; a slow network keeps it for the next start.
 const QUIT_SEND: Duration = Duration::from_secs(2);
@@ -83,8 +84,11 @@ enum Command {
     Settings(Settings),
     /// The day's facts changed: `app.active` goes again at the next tick.
     ActiveAgain(ActiveTrigger),
-    Switch(bool, Where),
-    Quit(mpsc::Sender<()>),
+    /// The person knows about the usage data: what waits goes now.
+    Told,
+    Switch(bool, SwitchPlace),
+    /// The last command; true sends what waits first.
+    Quit(bool, mpsc::Sender<()>),
 }
 
 /// The handle the app keeps; cheap to clone.
@@ -92,13 +96,16 @@ enum Command {
 pub struct Analytics {
     tx: UnboundedSender<Command>,
     enabled: Arc<AtomicBool>,
+    told: Arc<AtomicBool>,
 }
 
 impl Analytics {
     /// Starts the analytics thread.
     pub fn start(config: Config) -> Analytics {
         let (tx, rx) = unbounded_channel();
-        let enabled = Arc::new(AtomicBool::new(State::load(&config.dir).enabled));
+        let state = State::load(&config.dir);
+        let enabled = Arc::new(AtomicBool::new(state.enabled));
+        let told = Arc::new(AtomicBool::new(state.told));
         let flag = enabled.clone();
         let started = std::thread::Builder::new()
             .name("analytics".into())
@@ -114,11 +121,22 @@ impl Analytics {
         if let Err(e) = started {
             log::warn!("analytics: no thread ({e})");
         }
-        Analytics { tx, enabled }
+        Analytics { tx, enabled, told }
     }
 
     pub fn enabled(&self) -> bool {
         self.enabled.load(Ordering::Relaxed)
+    }
+
+    /// The person knows that Hyperbox collects usage data.
+    pub fn told(&self) -> bool {
+        self.told.load(Ordering::Relaxed)
+    }
+
+    /// The person knows that Hyperbox collects usage data: what waits goes out now.
+    pub fn set_told(&self) {
+        self.told.store(true, Ordering::Relaxed);
+        let _ = self.tx.send(Command::Told);
     }
 
     pub fn record(&self, event: Event) {
@@ -157,9 +175,10 @@ impl Analytics {
         }
     }
 
-    /// The switch. Off sends `app.settings.usage_data.disabled`, then forgets the install ID, the counts and
-    /// the queue; on makes a new ID.
-    pub fn set_enabled(&self, on: bool, place: Where) {
+    /// The switch. Off drops the install ID, the counts and the queue, and sends one
+    /// `app.settings.usage_data.disabled` with no ID; on makes a new ID.
+    pub fn set_enabled(&self, on: bool, place: SwitchPlace) {
+        self.told.store(true, Ordering::Relaxed);
         self.enabled.store(on, Ordering::Relaxed);
         let _ = self.tx.send(Command::Switch(on, place));
     }
@@ -167,9 +186,18 @@ impl Analytics {
     /// Sends what waits (at most `QUIT_SEND`), then saves the rest for the next start. Call
     /// once, as the app ends.
     pub fn quit(&self) {
+        self.end(true, QUIT_SEND + QUIT_SAVE);
+    }
+
+    /// Saves what waits for the next start and sends nothing: the system ends the app now.
+    pub fn save(&self) {
+        self.end(false, QUIT_SAVE);
+    }
+
+    fn end(&self, send: bool, wait: Duration) {
         let (reply, done) = mpsc::channel();
-        if self.tx.send(Command::Quit(reply)).is_ok() {
-            let _ = done.recv_timeout(QUIT_SEND + QUIT_SAVE);
+        if self.tx.send(Command::Quit(send, reply)).is_ok() {
+            let _ = done.recv_timeout(wait);
         }
     }
 }
@@ -267,8 +295,9 @@ async fn run(
     clock: fn() -> u64,
 ) {
     let setup = (config.setup)();
+    let state = State::load(&config.dir);
     let mut s = Service {
-        state: State::load(&config.dir),
+        state,
         dir: config.dir,
         common: setup.common,
         run: String::new(),
@@ -299,7 +328,10 @@ async fn run(
     let mut tick_at = Instant::now() + FIRST_TICK;
     loop {
         let mut wake = tick_at;
-        if let Some(at) = s.retry_at.filter(|_| !s.state.queue.is_empty()) {
+        if let Some(at) = s
+            .retry_at
+            .filter(|_| s.state.told && !s.state.queue.is_empty())
+        {
             wake = wake.min(at);
         }
         if s.dirty {
@@ -309,8 +341,8 @@ async fn run(
         tokio::select! {
             command = rx.recv() => match command {
                 None => break,
-                Some(Command::Quit(reply)) => {
-                    s.quit().await;
+                Some(Command::Quit(send, reply)) => {
+                    s.quit(send).await;
                     let _ = reply.send(());
                     return;
                 }
@@ -326,7 +358,7 @@ async fn run(
                 }
             }
         }
-        if send && s.state.enabled && s.retry_at.is_none_or(|at| Instant::now() >= at) {
+        if send && s.may_send() {
             s.flush().await;
         }
         if s.dirty && s.saved_at.elapsed() >= SAVE_EVERY {
@@ -339,6 +371,11 @@ async fn run(
 impl Service {
     fn now(&self) -> u64 {
         (self.clock)()
+    }
+
+    /// Sharing is on, the person was told, and the gate did not say later.
+    fn may_send(&self) -> bool {
+        self.state.enabled && self.state.told && self.retry_at.is_none_or(|at| Instant::now() >= at)
     }
 
     fn new_id(&mut self) {
@@ -360,10 +397,10 @@ impl Service {
 
     /// The last batch: this minute's counts and the queue, for at most `QUIT_SEND`; the rest
     /// stays in the file for the next start.
-    async fn quit(&mut self) {
+    async fn quit(&mut self, send: bool) {
         if self.state.enabled {
             self.state.roll(self.now() / MINUTE_MS + 1, &self.run);
-            if self.retry_at.is_none_or(|at| Instant::now() >= at) {
+            if send && self.may_send() {
                 let _ = timeout(QUIT_SEND, self.flush()).await;
             }
         }
@@ -414,19 +451,22 @@ impl Service {
                 false
             }
             Command::Switch(false, place) if self.state.enabled => {
-                let days = self.now().saturating_sub(self.state.id_made) / DAY_MS;
-                // This minute's counts go with the last batch.
-                self.state.roll(self.now() / MINUTE_MS + 1, &self.run);
-                self.push(&Event::AnalyticsDisabled { place, days });
-                self.retry_at = None;
-                let _ = timeout(LAST_SEND, self.flush()).await;
                 self.state.clear();
                 self.state.enabled = false;
+                self.state.told = true;
+                self.pending_active = None;
                 self.save();
+                let _ = timeout(LAST_SEND, self.count_off(place)).await;
                 false
+            }
+            Command::Told if !self.state.told => {
+                self.state.told = true;
+                self.save();
+                true
             }
             Command::Switch(true, place) if !self.state.enabled => {
                 self.state.enabled = true;
+                self.state.told = true;
                 self.state.minute = self.now() / MINUTE_MS;
                 self.new_id();
                 self.push(&Event::AnalyticsEnabled { place });
@@ -462,6 +502,27 @@ impl Service {
         // An idle minute writes no file.
         if (self.state.counts.len(), self.state.queue.len()) != before {
             self.dirty = true;
+        }
+    }
+
+    /// The one count of a switch-off, so the share of people who turn it off is known. It says
+    /// only where the switch was: no install ID, no run, nothing about the system. One try.
+    async fn count_off(&self, place: SwitchPlace) {
+        let Some(transport) = self.transport.as_ref() else {
+            return;
+        };
+        let event = Event::AnalyticsDisabled { place };
+        let common = if self.common.internal {
+            json!({ "internal": true })
+        } else {
+            json!({})
+        };
+        let body = json!({
+            "common": common,
+            "events": [{ "event": event.name(), "at": self.now(), "props": event.props() }],
+        });
+        if let Ok(bytes) = serde_json::to_vec(&body) {
+            transport.send(bytes).await;
         }
     }
 

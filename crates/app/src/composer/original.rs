@@ -307,6 +307,7 @@ mod tests {
             attachments,
             automated: false,
             list_post: None,
+            code: None,
             size: 0,
         }
     }

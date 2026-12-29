@@ -206,6 +206,10 @@
             <translation>Fastmail Basic erlaubt keine Mail-Apps. Wenn du den Tarif Basic hast, wechsle zu Standard oder Professional. Wenn nicht, erstelle ein neues App-Passwort.</translation>
         </message>
         <message>
+            <source>Fastmail account</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
             <source>Fastmail could not sync. Try again later.</source>
             <translation>Fastmail konnte nicht abgleichen. Versuche es später erneut.</translation>
         </message>
@@ -220,6 +224,14 @@
         <message>
             <source>Fastmail did not accept the app password. Mail, sending and calendar are paused.</source>
             <translation>Fastmail hat das App-Passwort nicht akzeptiert. Mail, Senden und Kalender sind pausiert.</translation>
+        </message>
+        <message>
+            <source>Fastmail ended the sign-in. Mail and sending are paused until you sign in again.</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Fastmail ended the sign-in. Mail, sending and calendar are paused until you sign in again.</source>
+            <translation type="unfinished" />
         </message>
         <message>
             <source>Google</source>
@@ -444,6 +456,10 @@
         <message>
             <source>Sign-in</source>
             <translation>Anmeldung</translation>
+        </message>
+        <message>
+            <source>Signed in with Fastmail.</source>
+            <translation type="unfinished" />
         </message>
         <message>
             <source>Signed in with Google.</source>
@@ -1084,6 +1100,10 @@
             <translation>%1 wird geprüft…</translation>
         </message>
         <message>
+            <source>Checking your account</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
             <source>Choose another JSON file…</source>
             <translation>Andere JSON-Datei auswählen…</translation>
         </message>
@@ -1138,6 +1158,10 @@
         <message>
             <source>Continue in your browser</source>
             <translation>Im Browser weitermachen</translation>
+        </message>
+        <message>
+            <source>Continue with Fastmail</source>
+            <translation type="unfinished" />
         </message>
         <message>
             <source>Continue with Gmail</source>
@@ -1196,12 +1220,36 @@
             <translation>Extern</translation>
         </message>
         <message>
+            <source>Fastmail</source>
+            <translation type="unfinished">Fastmail</translation>
+        </message>
+        <message>
+            <source>Fastmail account found</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Fastmail did not accept Hyperbox</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
             <source>Fastmail did not accept this app password. Your Fastmail password does not work here: make an app password in your Fastmail settings.</source>
             <translation>Fastmail hat dieses App-Passwort nicht akzeptiert. Dein Fastmail-Passwort funktioniert hier nicht: Erstelle ein App-Passwort in deinen Fastmail-Einstellungen.</translation>
         </message>
         <message>
             <source>Fastmail needs an app password for mail apps. Make one in your Fastmail settings.</source>
             <translation>Fastmail braucht für Mail-Apps ein App-Passwort. Erstelle eines in deinen Fastmail-Einstellungen.</translation>
+        </message>
+        <message>
+            <source>Fastmail refused the browser sign-in for this device. Use an app password: it gives the same mail, sending and calendar.</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Fastmail signed you in as %1.</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Fastmail signed you in. Hyperbox checks each part before it saves the account.</source>
+            <translation type="unfinished" />
         </message>
         <message>
             <source>Found %1</source>
@@ -1352,12 +1400,24 @@
             <translation>Hyperbox-Client-ID</translation>
         </message>
         <message>
+            <source>Hyperbox collects anonymous usage data.</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
             <source>Hyperbox could not find a calendar for %1. If your provider has one, paste its calendar address. Your provider’s help pages list it, often as the CalDAV address.</source>
             <translation>Hyperbox konnte keinen Kalender für %1 finden. Wenn dein Anbieter einen hat, füge seine Kalenderadresse ein. Die Hilfeseiten deines Anbieters nennen sie, oft als CalDAV-Adresse.</translation>
         </message>
         <message>
+            <source>Hyperbox could not reach Fastmail. Connect to the internet, then try again.</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
             <source>Hyperbox could not read this file. Choose it again.</source>
             <translation>Hyperbox konnte diese Datei nicht lesen. Wähle sie erneut aus.</translation>
+        </message>
+        <message>
+            <source>Hyperbox could not read your calendars. Connect them later on the calendar page.</source>
+            <translation type="unfinished" />
         </message>
         <message>
             <source>Hyperbox could not save the account. Try again.</source>
@@ -1692,6 +1752,10 @@
             <translation>Mail lesen funktioniert, aber Senden nicht: Hyperbox kann sich nicht mit %1 auf Port %2 verbinden.</translation>
         </message>
         <message>
+            <source>See more</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
             <source>Select &lt;b&gt;%1&lt;/b&gt;, then paste the 16 letters below.</source>
             <translation>Wähle &lt;b&gt;„%1“&lt;/b&gt; und füge dann die 16 Buchstaben unten ein.</translation>
         </message>
@@ -1752,6 +1816,10 @@
             <translation>Bei %1 anmelden</translation>
         </message>
         <message>
+            <source>Sign in to Fastmail, then come back.</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
             <source>Sign in to Google, then come back.</source>
             <translation>Melde dich bei Google an und komm dann zurück.</translation>
         </message>
@@ -1776,6 +1844,14 @@
             <translation>Mit einem App-Passwort anmelden</translation>
         </message>
         <message>
+            <source>Sign-in stopped</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Signed in as %1</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
             <source>Skip the calendar</source>
             <translation>Kalender überspringen</translation>
         </message>
@@ -1798,6 +1874,10 @@
         <message>
             <source>The admin can mark Hyperbox as Trusted with this ID in the Google Admin console, under Security › Access and data control › API controls.</source>
             <translation>Die Administration kann Hyperbox mit dieser ID in der Google Admin-Konsole unter Sicherheit › Zugriffs- und Datenkontrolle › API-Steuerung als vertrauenswürdig markieren.</translation>
+        </message>
+        <message>
+            <source>The browser sign-in did not finish, so Hyperbox saved nothing. Sign in again when you are ready.</source>
+            <translation type="unfinished" />
         </message>
         <message>
             <source>The certificate of %1 %2. Hyperbox connects only to servers it can verify. Check the server name.</source>
@@ -1864,6 +1944,10 @@
             <translation>App-Passwort verwenden</translation>
         </message>
         <message>
+            <source>Use an app password instead</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
             <source>Use another account</source>
             <translation>Anderes Konto verwenden</translation>
         </message>
@@ -1910,6 +1994,10 @@
         <message>
             <source>Yahoo needs an app password for mail apps. Make one in your Yahoo account security settings.</source>
             <translation>Yahoo braucht für Mail-Apps ein App-Passwort. Erstelle eines in den Sicherheitseinstellungen deines Yahoo-Kontos.</translation>
+        </message>
+        <message>
+            <source>You are offline</source>
+            <translation type="unfinished">Du bist offline</translation>
         </message>
         <message>
             <source>You are offline. Connect to the internet.</source>
@@ -2858,11 +2946,11 @@
         </message>
         <message>
             <source>Downloading a file</source>
-            <translation>Datei wird heruntergeladen</translation>
+            <translation type="vanished">Datei wird heruntergeladen</translation>
         </message>
         <message>
             <source>Editing an image</source>
-            <translation>Bild wird bearbeitet</translation>
+            <translation type="vanished">Bild wird bearbeitet</translation>
         </message>
         <message>
             <source>Searching the web</source>
@@ -3043,6 +3131,10 @@
             <translation>Weiteres Konto hinzufügen</translation>
         </message>
         <message>
+            <source>All %1 drafts in view are selected.</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
             <source>All %1 threads in view are selected.</source>
             <translation>Alle %1 Threads in der Ansicht sind ausgewählt.</translation>
         </message>
@@ -3113,6 +3205,10 @@
         <message>
             <source>Drafts you start are saved here.</source>
             <translation>Entwürfe, die du beginnst, werden hier gespeichert.</translation>
+        </message>
+        <message>
+            <source>Every draft in view</source>
+            <translation type="unfinished" />
         </message>
         <message>
             <source>Every thread in view</source>
@@ -3232,6 +3328,10 @@
         <message>
             <source>No mail matches</source>
             <translation>Keine Mails gefunden</translation>
+        </message>
+        <message>
+            <source>No recipients</source>
+            <translation type="unfinished">Keine Empfänger</translation>
         </message>
         <message>
             <source>No spam</source>
@@ -3432,6 +3532,10 @@
         <message>
             <source>Threads you move to %1 show up here.</source>
             <translation>Threads, die du in den Ordner „%1“ verschiebst, erscheinen hier.</translation>
+        </message>
+        <message>
+            <source>To %1</source>
+            <translation type="unfinished">An %1</translation>
         </message>
         <message>
             <source>Trash</source>
@@ -7770,6 +7874,14 @@
     <context>
         <name>ComposeFlow</name>
         <message>
+            <source>%1 drafts are open or on their way, so Hyperbox did not discard them</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>%1 drafts discarded</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
             <source>%1 edits plain text. This message loses its %2. Hyperbox keeps the files you attached.</source>
             <translation>%1 bearbeitet reinen Text. Diese Nachricht verliert %2. Hyperbox behält die Dateien, die du angehängt hast.</translation>
         </message>
@@ -7788,6 +7900,10 @@
         <message>
             <source>%1 rejected “%2”</source>
             <translation>%1 hat „%2“ abgelehnt</translation>
+        </message>
+        <message>
+            <source>%1, but Hyperbox could not discard %2</source>
+            <translation type="unfinished" />
         </message>
         <message>
             <source>1 message is waiting to be sent</source>
@@ -7856,6 +7972,14 @@
         <message>
             <source>Go back</source>
             <translation>Zurück</translation>
+        </message>
+        <message>
+            <source>Hyperbox could not restore %1 drafts</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Hyperbox could not restore 1 draft</source>
+            <translation type="unfinished" />
         </message>
         <message>
             <source>Hyperbox could not save the draft</source>
@@ -7992,6 +8116,10 @@
         <message>
             <source>Signature removed</source>
             <translation>Signatur entfernt</translation>
+        </message>
+        <message>
+            <source>The draft is open or on its way, so Hyperbox did not discard it</source>
+            <translation type="unfinished" />
         </message>
         <message>
             <source>These files exceed the %1 MB sending limit. Remove a file to send.</source>
@@ -11686,6 +11814,10 @@
             <translation>Hyperbox %1 wurde nicht installiert</translation>
         </message>
         <message>
+            <source>Hyperbox is back to version %1</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
             <source>Hyperbox is updated to %1</source>
             <translation>Hyperbox wurde auf %1 aktualisiert</translation>
         </message>
@@ -13113,12 +13245,20 @@
             <translation>Auswahl aufheben</translation>
         </message>
         <message>
+            <source>Code copied</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
             <source>Connect to the internet to forward this message as an attachment.</source>
             <translation>Verbinde dich mit dem Internet, um diese Nachricht als Anhang weiterzuleiten.</translation>
         </message>
         <message>
             <source>Copy</source>
             <translation>Kopieren</translation>
+        </message>
+        <message>
+            <source>Copy code</source>
+            <translation type="unfinished" />
         </message>
         <message>
             <source>Copy link address</source>
@@ -13135,6 +13275,10 @@
         <message>
             <source>Discard draft</source>
             <translation>Entwurf verwerfen</translation>
+        </message>
+        <message>
+            <source>Discard drafts</source>
+            <translation type="unfinished" />
         </message>
         <message>
             <source>Folder name</source>
@@ -13195,6 +13339,10 @@
         <message>
             <source>Not spam</source>
             <translation>Kein Spam</translation>
+        </message>
+        <message>
+            <source>Open</source>
+            <translation type="unfinished" />
         </message>
         <message>
             <source>Open in new window</source>
@@ -13551,6 +13699,21 @@
         </message>
     </context>
     <context>
+        <name>RowCode</name>
+        <message>
+            <source>Copied</source>
+            <translation type="unfinished">Kopiert</translation>
+        </message>
+        <message>
+            <source>Copy code</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Copy code %1</source>
+            <translation type="unfinished" />
+        </message>
+    </context>
+    <context>
         <name>RowDrag</name>
         <message>
             <source>%1 threads</source>
@@ -13671,6 +13834,10 @@ Vorher war es %3.</translation>
             <translation>%1 hat Hyperbox keinen Zugriff auf deine Mail gegeben. Versuche es erneut und erlaube den Zugriff auf deine Mail und deine E-Mail-Adresse.</translation>
         </message>
         <message>
+            <source>%1 did not open the calendar. Sign in to the account again in Settings.</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
             <source>%1 does not accept the Hyperbox %1 client. Check %2 in the client file, then try again.</source>
             <translation>%1 akzeptiert den Hyperbox-%1-Client nicht. Prüfe %2 in der Client-Datei und versuche es dann erneut.</translation>
         </message>
@@ -13787,6 +13954,10 @@ Vorher war es %3.</translation>
         <message>
             <source>%1 took too long to answer. Try again.</source>
             <translation>%1 hat zu lange für eine Antwort gebraucht. Versuche es erneut.</translation>
+        </message>
+        <message>
+            <source>%1 wrote:</source>
+            <translation type="unfinished" />
         </message>
         <message numerus="yes">
             <source>%n calendar updates</source>
@@ -14088,6 +14259,10 @@ Vorher war es %3.</translation>
             <translation>Verbinde dich mit dem Internet, um diese Nachricht als Anhang weiterzuleiten.</translation>
         </message>
         <message>
+            <source>Copy code</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
             <source>Could not apply a change: %1</source>
             <translation>Änderung konnte nicht angewendet werden: %1</translation>
         </message>
@@ -14321,7 +14496,7 @@ Vorher war es %3.</translation>
         </message>
         <message>
             <source>Hyperbox cannot sign in to Fastmail in the browser yet.</source>
-            <translation>Hyperbox kann sich noch nicht in Fastmail im Browser anmelden.</translation>
+            <translation type="vanished">Hyperbox kann sich noch nicht in Fastmail im Browser anmelden.</translation>
         </message>
         <message>
             <source>Hyperbox cannot start %1. Install it, or correct its command in Settings › AI.</source>
@@ -14378,6 +14553,10 @@ Vorher war es %3.</translation>
         <message>
             <source>Hyperbox could not make the run's folder.</source>
             <translation>Hyperbox konnte den Ordner für den KI-Durchlauf nicht erstellen.</translation>
+        </message>
+        <message>
+            <source>Hyperbox could not open the draft, because the system keyring did not give the sign-in</source>
+            <translation type="unfinished" />
         </message>
         <message>
             <source>Hyperbox could not open the draft: %1</source>
@@ -15031,6 +15210,10 @@ Vorher war es %3.</translation>
         <message>
             <source>The server returned the same folder page twice.</source>
             <translation>Der Server hat dieselbe Ordnerseite zweimal gesendet.</translation>
+        </message>
+        <message>
+            <source>The sign-in is not in the keyring.</source>
+            <translation type="unfinished" />
         </message>
         <message>
             <source>The sign-in took too long. Try again.</source>
@@ -15754,8 +15937,16 @@ Vorher war es %3.</translation>
     <context>
         <name>SelectionSummary</name>
         <message>
+            <source>%1 drafts selected</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
             <source>%1 threads selected</source>
             <translation>%1 Threads ausgewählt</translation>
+        </message>
+        <message>
+            <source>1 draft selected</source>
+            <translation type="unfinished" />
         </message>
         <message>
             <source>1 thread selected</source>
@@ -16005,6 +16196,10 @@ Vorher war es %3.</translation>
             <translation>Eine zufällige Installations-ID, die nicht mit einem Konto verknüpft ist. Hyperbox erstellt jedes Mal eine neue, wenn du dies wieder einschaltest.</translation>
         </message>
         <message>
+            <source>A thread stays unread until you mark it as read.</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
             <source>AI</source>
             <translation>KI</translation>
         </message>
@@ -16031,6 +16226,13 @@ Vorher war es %3.</translation>
         <message>
             <source>Advanced</source>
             <translation>Erweitert</translation>
+        </message>
+        <message numerus="yes">
+            <source>After %n seconds</source>
+            <translation type="unfinished">
+                <numerusform />
+                <numerusform />
+            </translation>
         </message>
         <message>
             <source>After archive, delete or move</source>
@@ -16285,6 +16487,10 @@ Vorher war es %3.</translation>
             <translation>Für Menüs, Listen und Schaltflächen. Mails behalten die Schriften, die der Absender gewählt hat.</translation>
         </message>
         <message>
+            <source>For new mail, sent mail, mail that was not sent and calendar notifications.</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
             <source>Formatted mail uses theme colors.</source>
             <translation>Formatierte Mails verwenden die Farben des Themes.</translation>
         </message>
@@ -16377,6 +16583,14 @@ Vorher war es %3.</translation>
             <translation>Hyperbox verlässt das Dock, wenn du sein letztes Fenster schließt. Das Menüleistensymbol öffnet es wieder.</translation>
         </message>
         <message>
+            <source>Hyperbox marks a thread as read after you have it open for this long.</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Hyperbox marks a thread as read when you open it.</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
             <source>Hyperbox never sends</source>
             <translation>Hyperbox sendet nie</translation>
         </message>
@@ -16391,6 +16605,10 @@ Vorher war es %3.</translation>
         <message>
             <source>Hyperbox read your addresses from Gmail</source>
             <translation>Hyperbox hat deine Adressen aus Gmail gelesen</translation>
+        </message>
+        <message>
+            <source>Hyperbox replaces this nightly version with a stable one.</source>
+            <translation type="unfinished" />
         </message>
         <message>
             <source>Hyperbox runs in the background after you log in.</source>
@@ -16529,8 +16747,16 @@ Vorher war es %3.</translation>
             <translation>Mail braucht eine Freigabe</translation>
         </message>
         <message>
+            <source>Manually</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
             <source>Mark addresses outside my domains</source>
             <translation>Adressen außerhalb meiner Domains markieren</translation>
+        </message>
+        <message>
+            <source>Mark as read</source>
+            <translation type="unfinished">Als gelesen markieren</translation>
         </message>
         <message>
             <source>Match HTML mail to the theme</source>
@@ -16567,6 +16793,10 @@ Vorher war es %3.</translation>
         <message>
             <source>New messages have no formatting. Change it for one message in its More menu.</source>
             <translation>Neue Nachrichten haben keine Formatierung. Für eine einzelne Nachricht änderst du das im Menü „Mehr“.</translation>
+        </message>
+        <message>
+            <source>Nightly</source>
+            <translation type="unfinished" />
         </message>
         <message>
             <source>Not in the menu bar? Open Menu Bar settings</source>
@@ -16649,6 +16879,10 @@ Vorher war es %3.</translation>
             <translation>Passwort nicht akzeptiert</translation>
         </message>
         <message>
+            <source>Play sounds</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
             <source>Prepare messages</source>
             <translation>Nachrichten vorbereiten</translation>
         </message>
@@ -16675,6 +16909,10 @@ Vorher war es %3.</translation>
         <message>
             <source>Read threads get lighter.</source>
             <translation>Gelesene Threads erscheinen heller.</translation>
+        </message>
+        <message>
+            <source>Reading</source>
+            <translation type="unfinished" />
         </message>
         <message>
             <source>Recipients at other domains show in the warning color, and Hyperbox asks before it sends to them.</source>
@@ -16797,6 +17035,10 @@ Vorher war es %3.</translation>
             <translation>In der Omarchy-Leiste anzeigen</translation>
         </message>
         <message>
+            <source>Show the code in the thread list and in a notification, even if you choose Mail from people.</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
             <source>Shows when notifications are on.</source>
             <translation>Wird angezeigt, wenn Benachrichtigungen eingeschaltet sind.</translation>
         </message>
@@ -16807,6 +17049,10 @@ Vorher war es %3.</translation>
         <message>
             <source>Sign in again</source>
             <translation>Erneut anmelden</translation>
+        </message>
+        <message>
+            <source>Sign-in codes</source>
+            <translation type="unfinished" />
         </message>
         <message>
             <source>Sign-in expired</source>
@@ -16825,8 +17071,16 @@ Vorher war es %3.</translation>
             <translation>Sanftes Scrollen</translation>
         </message>
         <message>
+            <source>Sounds</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
             <source>Source code</source>
             <translation>Quellcode</translation>
+        </message>
+        <message>
+            <source>Stable</source>
+            <translation type="unfinished" />
         </message>
         <message>
             <source>Star</source>
@@ -16877,6 +17131,10 @@ Vorher war es %3.</translation>
             <translation>System folgt deinem Desktop.</translation>
         </message>
         <message>
+            <source>Tested updates, about once a week.</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
             <source>Text</source>
             <translation>Text</translation>
         </message>
@@ -16907,6 +17165,10 @@ Vorher war es %3.</translation>
         <message>
             <source>The menu bar icon fills with paper when new mail waits and is empty when the inbox is clear.</source>
             <translation>Das Menüleistensymbol füllt sich mit Papier, wenn neue Mails warten, und ist leer, wenn der Posteingang leer ist.</translation>
+        </message>
+        <message>
+            <source>The newest features, every night. Can have bugs.</source>
+            <translation type="unfinished" />
         </message>
         <message>
             <source>The original Hyperbox is free and open source. A star helps more people find it.</source>
@@ -17005,6 +17267,10 @@ Vorher war es %3.</translation>
             <translation>Anderes Theme verwenden</translation>
         </message>
         <message>
+            <source>Version</source>
+            <translation type="unfinished">Version</translation>
+        </message>
+        <message>
             <source>Version %1</source>
             <translation>Version %1</translation>
         </message>
@@ -17029,12 +17295,20 @@ Vorher war es %3.</translation>
             <translation>Was sich öffnet, wenn der offene Thread die Liste verlässt.</translation>
         </message>
         <message>
+            <source>When opened</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
             <source>When you close the window</source>
             <translation>Wenn du das Fenster schließt</translation>
         </message>
         <message>
+            <source>When you turn this off: one count with no install ID, then nothing.</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
             <source>When you turn this off: one last event that says so, then nothing.</source>
-            <translation>Wenn du dies ausschaltest: ein letztes Ereignis, das dies meldet, danach nichts mehr.</translation>
+            <translation type="vanished">Wenn du dies ausschaltest: ein letztes Ereignis, das dies meldet, danach nichts mehr.</translation>
         </message>
         <message>
             <source>Which features you use and how you reach them (a button, a menu, a shortcut), as you use them.</source>
@@ -17160,8 +17434,12 @@ Vorher war es %3.</translation>
             <translation>Externe Bilder</translation>
         </message>
         <message>
+            <source>Startup, reading, sender photos, updates and usage data</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
             <source>Startup, sender photos, updates and usage data</source>
-            <translation>Start, Absenderfotos, Updates und Nutzungsdaten</translation>
+            <translation type="vanished">Start, Absenderfotos, Updates und Nutzungsdaten</translation>
         </message>
         <message>
             <source>Theme, style, layout, mail list and messages</source>
@@ -18058,7 +18336,7 @@ Vorher war es %3.</translation>
         </message>
         <message>
             <source>Downloading an image</source>
-            <translation>Bild wird heruntergeladen</translation>
+            <translation type="vanished">Bild wird heruntergeladen</translation>
         </message>
         <message>
             <source>Drawing images</source>
@@ -19385,6 +19663,10 @@ Vorher war es %3.</translation>
             <source>Unread. </source>
             <translation>Ungelesen. </translation>
         </message>
+        <message>
+            <source>code %1</source>
+            <translation type="unfinished" />
+        </message>
     </context>
     <context>
         <name>ThreadRowSkeleton</name>
@@ -19574,6 +19856,10 @@ Vorher war es %3.</translation>
             <translation>Wird neu gestartet…</translation>
         </message>
         <message>
+            <source>The current one is too old for your mail data.</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
             <source>The last check did not finish.</source>
             <translation>Die letzte Prüfung wurde nicht abgeschlossen.</translation>
         </message>
@@ -19602,6 +19888,10 @@ Vorher war es %3.</translation>
             <translation>Jetzt aktualisieren</translation>
         </message>
         <message>
+            <source>Waiting for the next stable version</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
             <source>What is new in %1</source>
             <translation>Neu in %1</translation>
         </message>
@@ -19612,6 +19902,53 @@ Vorher war es %3.</translation>
         <message>
             <source>and build it again.</source>
             <translation>und baue es erneut.</translation>
+        </message>
+    </context>
+    <context>
+        <name>UsageDataDialog</name>
+        <message>
+            <source>Anonymous usage data</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>App version, system and country</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Crashes and errors</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Done</source>
+            <translation type="unfinished">Fertig</translation>
+        </message>
+        <message>
+            <source>Features and settings you use</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>It helps fix bugs and decide what to build next. Hyperbox sends:</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>It is tied to a random ID, not to you. Your mail, contacts and searches are never sent.</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>It is tied to a random ID, not to you. Your mail, contacts and searches are never sent. %1</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Privacy policy</source>
+            <translation type="unfinished">Datenschutzerklärung</translation>
+        </message>
+        <message>
+            <source>Share usage data</source>
+            <translation type="unfinished" />
+        </message>
+        <message>
+            <source>Types of account you add, like Gmail</source>
+            <translation type="unfinished" />
         </message>
     </context>
     <context>
