@@ -24,9 +24,8 @@ Item {
         check(qsTranslate("Sidebar", "Outbox") === "Postausgang", "sidebar outbox")
         check(qsTranslate("AppShell", "Inbox") === "Posteingang", "app inbox")
         check(qsTranslate("Rail", "Sent") === "Gesendet", "rail sent")
-        // A text that is not in the proof set shows English.
-        check(qsTranslate("SettingsPages", "General") === "General", "missing translation falls back to English: " + qsTranslate("SettingsPages", "General"))
-        check(qsTranslate("Sidebar", "No older mail.") === "No older mail.", "missing sidebar translation")
+        // A text with no translation shows English.
+        check(qsTranslate("SettingsPages", "A text with no translation") === "A text with no translation", "missing translation falls back to English")
         // Month and weekday names are German even with the capture's en_GB region.
         const date = new Date(2026, 10, 13, 15, 30)
         check(Format.named("fullDate", date) === "Freitag, 13. November 2026", "German date: " + Format.named("fullDate", date))

@@ -30,7 +30,7 @@ Item {
             plain: false, remote_content: false, attachments: [], unread: false, starred: false, loading: false, draft: false,
             draft_key: null }, fields)
     }
-    function mine(id, date, fields) { return message(id, Object.assign({ from: "You", sender: { name: "", email: "me@example.com" }, date }, fields)) }
+    function mine(id, date, fields) { return message(id, Object.assign({ from: "You", own: true, sender: { name: "", email: "me@example.com" }, date }, fields)) }
     function row(outbox, messageId, state) {
         return { id: outbox, account: 1, messageId, reply: 3, subject: "Re: Car", to: ["Lina Haddad"], sendAt: 0, sendAtMs: -1,
                  undoWindow: false, heldMs: null, sentDate: null, state, reason: "", failure: null, scheduled: false, cancelOnReply: false }
