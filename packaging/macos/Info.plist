@@ -6,6 +6,12 @@
 <dict>
   <key>CFBundleDevelopmentRegion</key>
   <string>en</string>
+  <!-- The app's languages (crates/app/i18n): macOS shows its own file dialogs in them. -->
+  <key>CFBundleLocalizations</key>
+  <array>
+    <string>en</string>
+    <string>de</string>
+  </array>
   <key>CFBundleExecutable</key>
   <string>hyperbox</string>
   <key>CFBundleIconFile</key>
