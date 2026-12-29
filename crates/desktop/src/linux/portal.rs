@@ -60,11 +60,14 @@ async fn proxy() -> zbus::Result<Proxy<'static>> {
 /// (which oo7 turns on), it starts a hidden runtime with one worker per CPU core, and each of
 /// those threads keeps its own malloc arena for the life of the app.
 pub(crate) fn block_on<T>(future: impl Future<Output = zbus::Result<T>>) -> zbus::Result<T> {
+    runtime()?.block_on(future)
+}
+
+fn runtime() -> zbus::Result<tokio::runtime::Runtime> {
     tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()
-        .map_err(zbus::Error::from)?
-        .block_on(future)
+        .map_err(zbus::Error::from)
 }
 
 /// Reads the settings. An error means no portal on the session bus.
@@ -92,21 +95,24 @@ pub fn read() -> zbus::Result<Settings> {
 /// Calls `f` each time the portal reports a change to an appearance setting, until `f` returns
 /// false or the bus connection ends. Blocks: run it on its own thread.
 pub fn watch(mut f: impl FnMut() -> bool) -> zbus::Result<()> {
-    block_on(async {
-        let proxy = proxy().await?;
-        let mut signals = proxy.receive_signal("SettingChanged").await?;
-        while let Some(message) = signals.next().await {
-            let namespace: Option<String> = message
-                .body()
-                .deserialize::<(String, String, OwnedValue)>()
-                .ok()
-                .map(|(namespace, _, _)| namespace);
-            if namespace.as_deref().is_some_and(Settings::watches) && !f() {
-                break;
-            }
+    let runtime = runtime()?;
+    // The stream starts a task when it drops, which needs the runtime around it.
+    let _entered = runtime.enter();
+    let mut signals =
+        runtime.block_on(async { proxy().await?.receive_signal("SettingChanged").await })?;
+    // `f` runs outside the runtime: it reads the portal with [`read`], which starts its own, and
+    // tokio panics when one starts inside another.
+    while let Some(message) = runtime.block_on(signals.next()) {
+        let namespace: Option<String> = message
+            .body()
+            .deserialize::<(String, String, OwnedValue)>()
+            .ok()
+            .map(|(namespace, _, _)| namespace);
+        if namespace.as_deref().is_some_and(Settings::watches) && !f() {
+            break;
         }
-        Ok(())
-    })
+    }
+    Ok(())
 }
 
 /// `ReadOne` (portal version 2 and later), else the older `Read`, which wraps the value once more.
