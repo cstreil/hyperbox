@@ -1,0 +1,16 @@
+{
+  "name": "hyprpost-site",
+  "compatibility_date": "2026-10-18",
+  // The Cloudflare account of this deployment (hyprpost.app). deploy.sh stops when the sign-in
+  // cannot reach this account; forks of this fork set their own account id here.
+  "account_id": "408de2ccb40764c3d059abe41be63869",
+  "workers_dev": false,
+  "routes": [{ "pattern": "hyprpost.app", "custom_domain": true }],
+
+  // Static files only, no code: /privacy serves privacy.html, and public/_headers sets the headers.
+  "assets": {
+    "directory": "./public",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page"
+  }
+}

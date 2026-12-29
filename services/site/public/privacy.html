@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy · Hyprpost</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/themes.css">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar">
+  <a class="brand" href="/"><img src="/favicon.svg" alt="" width="26" height="26">Hyprpost</a>
+  <nav aria-label="Page">
+    <a href="/#features">Features</a>
+    <a href="https://github.com/cstreil/hyprpost">GitHub</a>
+  </nav>
+  <a class="button small" href="/#install">Install</a>
+</header>
+<main id="main" class="text">
+<h1>Privacy</h1>
+<p>Last changed: 29 December 2026</p>
+<p><strong>In short:</strong> this website sets no cookies and tracks nobody. The app sends no usage data, and I never see your mail. I only receive data when you write to me or book a time with me.</p>
+<p>Responsible under the GDPR is Christian Streil, Germany. For questions about your data, write to <a href="mailto:privacy@hyprpost.app">privacy@hyprpost.app</a>.</p>
+
+<h2>This website</h2>
+<p>The site is delivered by Cloudflare (Cloudflare, Inc., USA). To send you a page, Cloudflare processes your IP address, the time, the address of the page and details of your browser. This is needed to deliver the site and keep it safe (Art. 6(1)(f) GDPR). Cloudflare may process data in the USA; it takes part in the EU–US Data Privacy Framework.</p>
+<p>Fonts and pictures come from this site. There are no cookies, no analytics, no forms and no embedded content. The theme you pick is forgotten when you leave the page.</p>
+<p>Links to GitHub and PayPal lead to those companies, and their own privacy rules apply there. GitHub (Microsoft) also hosts the downloads and sees your IP address when you fetch one.</p>
+
+<h2>The app</h2>
+<p>Hyprpost runs on your computer. Your mail is stored there, and your passwords are in your system's keyring. There is no Hyprpost account, no usage data, and crash files stay on your disk. These are the connections it makes:</p>
+<div class="scroll"><table>
+<thead><tr><th>Connects to</th><th>When</th><th>What it sends</th></tr></thead>
+<tbody>
+<tr><td>Your mail and calendar servers</td><td>Always; that is its job</td><td>Your sign-in and your mail and events</td></tr>
+<tr><td>GitHub</td><td>Shortly after the start and every 6 hours, to look for updates. You can turn it off</td><td>A request for a file with the newest version, so your IP address</td></tr>
+<tr><td>Your provider's domain, DNS and the Thunderbird provider list</td><td>When you add an account</td><td>The domain of your address</td></tr>
+<tr><td>Servers of pictures in a mail</td><td>Only when you allow pictures</td><td>A request for the picture; the sender can see that you opened the mail</td></tr>
+<tr><td>Logo.dev, Google, Gravatar or DiceBear</td><td>Only when you turn on sender pictures</td><td>The sender's domain, or a hash of an address</td></tr>
+<tr><td>The website of your company's domain</td><td>When you open the signature editor with a work address</td><td>A request for the page and its logo</td></tr>
+<tr><td>Your own booking or image server</td><td>Only when you enter one</td><td>What you set up there, such as calendar access or a logo</td></tr>
+<tr><td>AI tools on your computer</td><td>Only when you turn them on</td><td>What you let them read, to the provider of that tool</td></tr>
+</tbody>
+</table></div>
+
+<h2>When you book a time with me</h2>
+<p>My own booking page is on <strong>book.hyprpost.app</strong>. Other people who use Hyprpost run their own booking servers and are responsible for them.</p>
+<p>When you book, I process your name, your email address, the time, your time zone and what you enter in the form. I need this to hold the meeting with you (Art. 6(1)(b) or (f) GDPR). The data is in a Cloudflare database in the EU and in my calendar. You get a confirmation by email with a link to move or cancel the booking. Cloudflare Turnstile checks that a person is booking; for that it reads technical details of your browser. The log of sent mails is deleted after 30 days. I delete bookings when I no longer need them, and at any time when you ask me to.</p>
+<p>Logos in the signature of my mails can come from <strong>img.hyprpost.app</strong>. When your mail program loads one, Cloudflare processes your IP address.</p>
+
+<h2>When you write to me</h2>
+<p>I process your address and your message to answer you (Art. 6(1)(b) or (f) GDPR). The mail is on a server that I run myself. Cloudflare forwards incoming mail to it, and Resend (USA) delivers my answers. I delete the mail when the matter is closed, unless the law makes me keep it.</p>
+<p>Issues on GitHub are public. Please remove personal data from logs and screenshots first.</p>
+
+<h2>Your rights</h2>
+<p>You can ask me what data I hold about you, and have it corrected, deleted, limited or handed over (Art. 15 to 20 GDPR). <strong>You can object to processing that is based on Art. 6(1)(f) GDPR (Art. 21).</strong> You can also complain to a data protection authority, for example the one where you live.</p>
+<p>You do not have to give me any data. Without it I cannot answer you or take a booking. No decisions are made automatically.</p>
+</main>
+<footer>
+  <p>Hyprpost is made by Christian Streil. It is not affiliated with Hyprland, Omarchy or the author of Hyperbox.</p>
+  <nav aria-label="More">
+    <a href="/privacy">Privacy</a>
+    <a href="https://github.com/cstreil/hyprpost/blob/main/LICENSE">License</a>
+    <a href="mailto:support@hyprpost.app">Contact</a>
+  </nav>
+</footer>
+</body>
+</html>

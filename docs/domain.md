@@ -1,6 +1,6 @@
 # The domain: hyprpost.app
 
-`hyprpost.app` is the product's domain: the app's website, its privacy policy, `book.hyprpost.app` for the booking service and `img.hyprpost.app` for the image host of signatures. The values below are the names the fork uses. The Cloudflare account id and zone id are filled in; replace the example DNS targets (`<pages project>.pages.dev`) with the deployment's own. `services/wrangler.sh` refuses a deploy while `wrangler.jsonc` still holds a `REPLACE_WITH_…` placeholder or the sign-in reaches another account.
+`hyprpost.app` is the product's domain: the app's website, its privacy policy, `book.hyprpost.app` for the booking service and `img.hyprpost.app` for the image host of signatures. The values below are the names the fork uses. The Cloudflare account id and zone id are filled in. `services/wrangler.sh` refuses a deploy while `wrangler.jsonc` still holds a `REPLACE_WITH_…` placeholder or the sign-in reaches another account.
 
 Make all DNS changes in Cloudflare (the account's Free plan and zone), never at the registrar. The DNS records live in the zone of `hyprpost.app`.
 
@@ -8,7 +8,7 @@ Make all DNS changes in Cloudflare (the account's Free plan and zone), never at 
 
 | Name | What | How |
 | --- | --- | --- |
-| `hyprpost.app` | The landing page and privacy policy (`https://hyprpost.app`, `https://hyprpost.app/privacy`) | The Pages/static site of the fork |
+| `hyprpost.app` | The landing page and privacy policy (`https://hyprpost.app`, `https://hyprpost.app/privacy`) | Custom domain of the Worker `hyprpost-site` (`services/site/wrangler.jsonc`), static files only |
 | `www.hyprpost.app` | 301 to `https://hyprpost.app/<path>` (the query stays) | Redirect rule "www to apex (301)" |
 | `book.hyprpost.app` | The booking service | Custom domain of the Worker `hyprpost-booking` (`services/booking/wrangler.jsonc`), D1 database `hyprpost-booking` |
 | `img.hyprpost.app` | The image host: logos and link icons of signatures | Custom domain of the Worker `hyprpost-images` (`services/images/wrangler.jsonc`), R2 bucket `hyprpost-images` |
@@ -17,11 +17,11 @@ The Workers have `workers_dev: false`: no `*.workers.dev` address is kept. The o
 
 ## DNS records
 
-Replace the example targets with the deployment's own. The Cloudflare zone id is `3e1aeb22f2f14d616830fe0886c23d45` and the account id `408de2ccb40764c3d059abe41be63869` (the same values as in the Workers' `wrangler.jsonc`).
+The Cloudflare zone id is `3e1aeb22f2f14d616830fe0886c23d45` and the account id `408de2ccb40764c3d059abe41be63869` (the same values as in the Workers' `wrangler.jsonc`).
 
 | Type | Name | Content | Proxy | Made by | Why |
 | --- | --- | --- | --- | --- | --- |
-| CNAME | `hyprpost.app` | `<pages project>.pages.dev` | on | Pages custom domain | The landing page (Cloudflare flattens the CNAME at the apex) |
+| (Worker) | `hyprpost.app` | Worker `hyprpost-site` | on | Worker custom domain | The landing page. Do not edit it by hand |
 | AAAA | `www` | `100::` | on | by hand | A name for the redirect rule only; no request reaches an origin |
 | (Worker) | `book` | Worker `hyprpost-booking` | on | Worker custom domain | The booking service. Do not edit it by hand |
 | (Worker) | `img` | Worker `hyprpost-images` | on | Worker custom domain | The image host. Do not edit it by hand |
