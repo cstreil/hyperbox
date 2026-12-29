@@ -17,7 +17,7 @@ Zero dependencies, like the booking service: TypeScript that `wrangler` bundles 
 ## Tests
 
 ```sh
-node --test services/images/test/
+node --test 'services/images/test/*.test.ts'
 ```
 
 Type check (TypeScript is not a dependency; use any `tsc` 5.8 or later): `cd services/images && wrangler types --include-env=false && tsc -p .`

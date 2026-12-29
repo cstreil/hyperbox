@@ -13,11 +13,11 @@
     <string>de</string>
   </array>
   <key>CFBundleExecutable</key>
-  <string>hyperbox</string>
+  <string>hyprpost</string>
   <key>CFBundleIconFile</key>
-  <string>hyperbox.icns</string>
+  <string>hyprpost.icns</string>
   <key>CFBundleIconName</key>
-  <string>Hyperbox</string>
+  <string>Hyprpost</string>
   <key>CFBundleIdentifier</key>
   <string>@BUNDLE_ID@</string>
   <key>CFBundleInfoDictionaryVersion</key>

@@ -1,4 +1,4 @@
-# Hyperbox built from source against the Qt of nixpkgs. Nix updates it, so the build has no
+# Hyprpost built from source against the Qt of nixpkgs. Nix updates it, so the build has no
 # Velopack updater (docs/release.md, "For distribution packagers").
 {
   lib,
@@ -35,7 +35,7 @@ let
   # files, headers and host tools). Nix keeps each module in its own prefix, so the build gets one
   # tree that holds them all and a qmake that reports it.
   qtTree = symlinkJoin {
-    name = "hyperbox-qt-${qt6.qtbase.version}";
+    name = "hyprpost-qt-${qt6.qtbase.version}";
     paths = qtModules;
   };
   qtConf = writeText "qt.conf" ''
@@ -45,7 +45,7 @@ let
   qmake = writeShellScriptBin "qmake" ''exec ${qt6.qtbase}/bin/qmake -qtconf ${qtConf} "$@"'';
 in
 rustPlatform.buildRustPackage {
-  pname = "hyperbox";
+  pname = "hyprpost";
   inherit version;
 
   src = lib.fileset.toSource {
@@ -64,7 +64,7 @@ rustPlatform.buildRustPackage {
     "-p"
     "hyperbox"
     "--bin"
-    "hyperbox"
+    "hyprpost"
   ];
   buildNoDefaultFeatures = true;
   doCheck = false;
@@ -90,7 +90,7 @@ rustPlatform.buildRustPackage {
     # secrets stay out of the repo (OWASP ASVS), so Gmail here signs in with the person's own
     # client (docs/install.md, "Nix").
     HYPERBOX_MICROSOFT_CLIENT_ID = "68589adb-2028-4f73-8ea5-a3f38cf4715e";
-    HYPERBOX_UPDATE_EXPLANATION = "Hyperbox came from Nix. Update it with Nix: nix profile upgrade, or update your flake inputs.";
+    HYPERBOX_UPDATE_EXPLANATION = "Hyprpost came from Nix. Update it with Nix: nix profile upgrade, or update your flake inputs.";
     # .cargo/config.toml names sccache for local builds.
     RUSTC_WRAPPER = "";
     CARGO_BUILD_RUSTC_WRAPPER = "";
@@ -103,20 +103,20 @@ rustPlatform.buildRustPackage {
 
   postInstall = ''
     data=crates/desktop/data
-    install -Dm644 $data/email.hyperbox.Hyperbox.desktop -t $out/share/applications
-    install -Dm644 $data/email.hyperbox.Hyperbox.metainfo.xml -t $out/share/metainfo
+    install -Dm644 $data/app.hyprpost.Hyprpost.desktop -t $out/share/applications
+    install -Dm644 $data/app.hyprpost.Hyprpost.metainfo.xml -t $out/share/metainfo
     install -d $out/share/icons
     cp -r $data/icons/hicolor $out/share/icons/
     install -d $out/share/dbus-1/services
-    printf '[D-BUS Service]\nName=email.hyperbox.Hyperbox\nExec=%s --background\n' \
-      $out/bin/hyperbox > $out/share/dbus-1/services/email.hyperbox.Hyperbox.service
+    printf '[D-BUS Service]\nName=app.hyprpost.Hyprpost\nExec=%s --background\n' \
+      $out/bin/hyprpost > $out/share/dbus-1/services/app.hyprpost.Hyprpost.service
   '';
 
   meta = {
     description = "Hyper fast email client for the modern human, written in Rust";
-    homepage = "https://hyperbox.email";
+    homepage = "https://hyprpost.app";
     license = lib.licenses.gpl3Plus;
-    mainProgram = "hyperbox";
+    mainProgram = "hyprpost";
     platforms = lib.platforms.linux;
   };
 }

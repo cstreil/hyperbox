@@ -3,7 +3,7 @@
 //! socket address holds at most [`SUN_PATH_MAX`] bytes, and a profile folder under a long XDG
 //! path can be longer. On Linux a path that does not fit goes through the open folder's
 //! `/proc/self/fd` entry, which is short for any folder; elsewhere the path is used as it is
-//! (macOS has no `/proc`, and the profile's home folder, `~/.hyperbox`, is short).
+//! (macOS has no `/proc`, and the profile's home folder, `~/.hyprpost`, is short).
 
 use std::fs::File;
 use std::io;

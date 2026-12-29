@@ -1,6 +1,6 @@
 //! The app's `log` logger: each record, without personal data ([`redact`]), goes to stderr (the
 //! journal when the desktop starts Hyperbox) and to a log file in the profile's logs folder.
-//! The file is size-capped: at [`CAP`] it becomes `hyperbox.log.1`, and the oldest of [`KEPT`]
+//! The file is size-capped: at [`CAP`] it becomes `hyprpost.log.1`, and the oldest of [`KEPT`]
 //! old files goes.
 
 use std::cell::Cell;
@@ -13,7 +13,7 @@ use log::{Log, Metadata, Record};
 
 use super::redact::redact;
 
-pub const FILE: &str = "hyperbox.log";
+pub const FILE: &str = "hyprpost.log";
 const CAP: u64 = 1024 * 1024;
 const KEPT: usize = 3;
 /// `RUST_LOG` replaces it. Velopack logs each step of its start at info. A debug build also
@@ -139,7 +139,7 @@ impl LogFile {
         Ok(())
     }
 
-    /// `hyperbox.log` becomes `hyperbox.log.1`, `.1` becomes `.2`, and so on; the rename over
+    /// `hyprpost.log` becomes `hyprpost.log.1`, `.1` becomes `.2`, and so on; the rename over
     /// `.KEPT` drops the oldest.
     fn rotate(&mut self) -> io::Result<()> {
         for n in (1..KEPT).rev() {

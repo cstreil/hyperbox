@@ -70,6 +70,7 @@ fn open(dir: &Path, secrets: Arc<dyn Secrets>, net: Arc<FakeCalDav>) -> Service 
         .unwrap();
     Service {
         runtime,
+        settings_file: parts.settings_file,
         engine: parts.engine,
         reads: parts.reads,
         accounts: tokio::sync::watch::Sender::new(parts.accounts),

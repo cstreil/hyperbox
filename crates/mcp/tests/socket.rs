@@ -104,7 +104,7 @@ async fn an_agent_connects_with_its_key_only_and_a_new_key_cuts_it_off() {
         )
         .await;
     let init = client.answer(1).await.unwrap();
-    assert_eq!(init["result"]["serverInfo"]["name"], "hyperbox");
+    assert_eq!(init["result"]["serverInfo"]["name"], "hyprpost");
     client
         .send(json!({"jsonrpc": "2.0", "method": "notifications/initialized"}))
         .await;

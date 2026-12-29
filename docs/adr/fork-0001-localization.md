@@ -3,7 +3,7 @@
 Date: 2026-12-28. Status: accepted (owner).
 
 ## Decision
-Hyperbox has a multilingual UI. English stays the source language: every source string is
+Hyprpost has a multilingual UI. English stays the source language: every source string is
 written in `qsTr()` in the QML, and upstream English text is never changed for a translation.
 Translations live in `crates/app/i18n/hyperbox_<lang>.ts` (Qt Linguist source, one file per
 language). `lrelease` compiles each `.ts` to a `.qm` at build time, and the build embeds the

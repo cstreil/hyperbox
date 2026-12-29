@@ -1,14 +1,17 @@
-//! Hyperbox usage analytics (docs/adr/0026). Off by default: nothing is recorded or sent until the
-//! person turns on the switch in Settings › General. Turned off again, what waits is dropped, one
-//! `app.settings.usage_data.disabled` goes out with no install ID, and nothing more until it is on
-//! again.
+//! Hyperbox usage analytics (docs/adr/0026). In this fork usage data is out: [`ENABLED`] is
+//! false, so nothing is recorded, stored or sent, whatever an old `analytics.json` says. The crate
+//! and its call sites stay for upstream merges.
 //!
-//! The app records typed [`Event`]s and [`Count`]s from any thread; a thread of its own keeps them
+//! Upstream records typed [`Event`]s and [`Count`]s from any thread; a thread of its own keeps them
 //! in a file in the profile's folder, adds each minute's counts up, and sends a gzipped batch to
-//! `t.hyperbox.email` every minute or at 50 events. A quit sends what waits for at most
-//! `QUIT_SEND`; what does not go in time goes at the next start. Each event carries the ID of the
-//! run that made it, so a journey reads as one run. After a failure it waits longer each time, up
-//! to 6 hours. Nothing here blocks the caller.
+//! its gate every minute or at 50 events. A quit sends what waits for at most `QUIT_SEND`; what
+//! does not go in time goes at the next start. Each event carries the ID of the run that made it,
+//! so a journey reads as one run. After a failure it waits longer each time, up to 6 hours.
+//! Nothing here blocks the caller.
+
+/// This fork sends no usage data (docs/adr/0026). One compile-time constant turns the whole crate
+/// off: nothing is recorded, stored or sent, whatever an old `analytics.json` says.
+pub const ENABLED: bool = false;
 
 mod client;
 mod count;
@@ -100,8 +103,17 @@ pub struct Analytics {
 }
 
 impl Analytics {
-    /// Starts the analytics thread.
+    /// Starts the analytics thread. In this fork ([`ENABLED`] false) it starts nothing and leaves
+    /// no state on disk.
     pub fn start(config: Config) -> Analytics {
+        if !ENABLED {
+            let (tx, _rx) = unbounded_channel();
+            return Analytics {
+                tx,
+                enabled: Arc::new(AtomicBool::new(false)),
+                told: Arc::new(AtomicBool::new(false)),
+            };
+        }
         let (tx, rx) = unbounded_channel();
         let state = State::load(&config.dir);
         let enabled = Arc::new(AtomicBool::new(state.enabled));
@@ -135,6 +147,9 @@ impl Analytics {
 
     /// The person knows that Hyperbox collects usage data: what waits goes out now.
     pub fn set_told(&self) {
+        if !ENABLED {
+            return;
+        }
         self.told.store(true, Ordering::Relaxed);
         let _ = self.tx.send(Command::Told);
     }
@@ -178,6 +193,9 @@ impl Analytics {
     /// The switch. Off drops the install ID, the counts and the queue, and sends one
     /// `app.settings.usage_data.disabled` with no ID; on makes a new ID.
     pub fn set_enabled(&self, on: bool, place: SwitchPlace) {
+        if !ENABLED {
+            return;
+        }
         self.told.store(true, Ordering::Relaxed);
         self.enabled.store(on, Ordering::Relaxed);
         let _ = self.tx.send(Command::Switch(on, place));
@@ -218,18 +236,27 @@ pub fn global() -> Option<&'static Analytics> {
 /// sent: a crash report on disk names them too).
 pub fn record(event: Event) {
     hyperbox_crash::crumb(event.name());
+    if !ENABLED {
+        return;
+    }
     if let Some(a) = GLOBAL.get() {
         a.record(event);
     }
 }
 
 pub fn count(count: Count) {
+    if !ENABLED {
+        return;
+    }
     if let Some(a) = GLOBAL.get() {
         a.count(count);
     }
 }
 
 pub fn refresh_active(trigger: ActiveTrigger) {
+    if !ENABLED {
+        return;
+    }
     if let Some(a) = GLOBAL.get() {
         a.refresh_active(trigger);
     }

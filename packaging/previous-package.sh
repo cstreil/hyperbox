@@ -9,5 +9,34 @@ repo=${PREVIOUS_RELEASES:-}
 [ -n "$repo" ] || exit 0
 source=(github --repoUrl "$repo")
 [[ $version != *-nightly.* ]] || source=(http --url "$repo/releases/download/nightly")
-vpk "${@:4}" download "${source[@]}" --channel "$channel" --outputDir "$out" \
-  || echo "no earlier build in $repo: no delta package"
+if vpk "${@:4}" download "${source[@]}" --channel "$channel" --outputDir "$out"; then
+  for package in "$out"/*-full.nupkg; do
+    [ -f "$package" ] || continue
+    pack=$(python3 - "$package" <<'PY'
+import re
+import sys
+import zipfile
+
+try:
+    with zipfile.ZipFile(sys.argv[1]) as archive:
+        for name in archive.namelist():
+            if name.endswith(".nuspec"):
+                match = re.search(rb"<id>\s*([^<\s]+)\s*</id>", archive.read(name))
+                if match:
+                    print(match.group(1).decode("utf-8", "replace"), end="")
+                    sys.exit(0)
+except Exception:
+    pass
+PY
+)
+    case "$pack" in
+      Hyprpost) ;;
+      *)
+        echo "the previous package is ${pack:-unknown}, not Hyprpost: no delta package"
+        rm -f "$out"/*.nupkg
+        ;;
+    esac
+  done
+else
+  echo "no earlier build in $repo: no delta package"
+fi

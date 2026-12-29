@@ -27,7 +27,7 @@ case "${1:-deploy}" in
       exit 1
     fi
     ;;
-  deploy) need_account; node --test test/ && wr deploy ;;
+  deploy) need_account; node --test 'test/*.test.ts' && wr deploy ;;
   deploy-dry-run) need_configured; wr deploy --dry-run --outdir "$(mktemp -d)" ;;
   *) wr "$@" ;;
 esac

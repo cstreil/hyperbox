@@ -14,10 +14,10 @@
     in
     {
       packages = forSystems (pkgs: rec {
-        hyperbox = pkgs.callPackage ./nix/package.nix { };
-        default = hyperbox;
+        hyprpost = pkgs.callPackage ./nix/package.nix { };
+        default = hyprpost;
       });
-      overlays.default = final: _: { hyperbox = final.callPackage ./nix/package.nix { }; };
+      overlays.default = final: _: { hyprpost = final.callPackage ./nix/package.nix { }; };
       formatter = forSystems (pkgs: pkgs.nixfmt-rfc-style);
     };
 }

@@ -342,20 +342,19 @@ Item {
                   test.click(test.find(test.pages.aboutPage, "All release notes"))
                   test.click(test.find(test.pages.aboutPage, "This fork on GitHub"))
                   test.click(test.find(test.pages.aboutPage, "Original project on GitHub"))
-                  test.click(test.find(test.pages.aboutPage, "github.com/cstreil/hyperbox"))
+                  test.click(test.find(test.pages.aboutPage, "github.com/cstreil/hyprpost"))
                   test.click(test.find(test.pages.aboutPage, "New issue"))
                   test.click(test.named("starOnGitHub"))
-                  test.click(test.named("joinDiscord"))
               } },
-            { what: "the links open their pages", until: () => test.opened.length === 7,
+            { what: "the links open their pages", until: () => test.opened.length === 6,
               then: () => {
-                  check(test.opened[0] === "https://github.com/cstreil/hyperbox/releases", "the release notes of this fork: " + test.opened[0])
-                  check(test.opened[1] === "https://github.com/cstreil/hyperbox", "this fork's repository: " + test.opened[1])
+                  check(test.opened[0] === "https://github.com/cstreil/hyprpost/releases", "the release notes of this fork: " + test.opened[0])
+                  check(test.opened[1] === "https://github.com/cstreil/hyprpost", "this fork's repository: " + test.opened[1])
                   check(test.opened[2] === "https://github.com/daedlock/hyperbox", "the original project: " + test.opened[2])
-                  check(test.opened[3] === "https://github.com/cstreil/hyperbox", "the source code of this fork: " + test.opened[3])
-                  check(test.opened[4].startsWith("https://github.com/cstreil/hyperbox/issues/new?template=bug_report.yml&version="), "a filled bug report form of this fork: " + test.opened[4])
+                  check(test.opened[3] === "https://github.com/cstreil/hyprpost", "the source code of this fork: " + test.opened[3])
+                  check(test.opened[4].startsWith("https://github.com/cstreil/hyprpost/issues/new?template=bug_report.yml&version="), "a filled bug report form of this fork: " + test.opened[4])
                   check(test.opened[5] === "https://github.com/daedlock/hyperbox", "Star opens the original repository: " + test.opened[5])
-                  check(test.opened[6] === "https://discord.gg/SWndJDP7tn", "the Discord invite of the original: " + test.opened[6])
+                  check(!test.named("joinDiscord"), "the original's Discord is not linked")
                   test.nav("Accounts")
               } },
             { what: "Accounts lists the accounts", until: () => test.settings.section === "Accounts" && test.pages.accountList.visible && !test.pages.stack.busy,

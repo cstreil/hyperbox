@@ -840,7 +840,7 @@ impl Host for AppHost {
         }
         let downloads = attachment_files::download_dir()
             .ok_or_else(|| Error::Invalid("This computer has no Downloads folder.".into()))?;
-        let mut dir = downloads.join("Hyperbox");
+        let mut dir = downloads.join(hyperbox_core::profile::FOLDER);
         if let Some(folder) = folder.as_deref().filter(|f| !f.trim().is_empty()) {
             dir.push(attachment_files::safe_name(folder));
         }

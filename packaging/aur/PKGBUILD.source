@@ -7,7 +7,7 @@ pkgver=0.1.0
 pkgrel=1
 pkgdesc='Hyper fast email client for the modern human, written in Rust'
 arch=('x86_64' 'aarch64')
-url='https://hyperbox.email'
+url='https://hyprpost.app'
 license=('GPL-3.0-or-later')
 depends=(
   'gcc-libs' 'glibc' 'hicolor-icon-theme' 'icu'

@@ -42,7 +42,7 @@ pub fn play(sound: Sound) -> Result<(), String> {
         rate: 48_000,
         channels: 2,
     };
-    let name: &CStr = c"Hyperbox";
+    let name: &CStr = c"Hyprpost";
     let mut error = 0;
     // SAFETY: the types above are the ones of pulse/simple.h, the strings and the samples
     // live longer than the calls, and the stream is freed once, on every path.

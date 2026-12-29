@@ -15,7 +15,7 @@ use crate::omarchy_bar::{BarWidget, Feed};
 use crate::service::service;
 
 /// The plugin's id, and the name of its folder.
-const ID: &str = "hyperbox.bar";
+const ID: &str = "hyprpost.bar";
 const SOCKET: &str = "bar.sock";
 /// The longest line a widget sends.
 const MAX_LINE: u64 = 1024;
@@ -86,7 +86,7 @@ impl BarWidget for OmarchyWidget {
 
     fn placed(&self) -> bool {
         plugin_dir().is_some_and(|d| d.is_dir())
-            && shell("listPlugins").is_ok_and(|list| enabled(&list))
+            && shell("listPlugins").is_ok_and(|list| enabled(&list, ID))
     }
 
     fn place(&self, on: bool) -> Result<(), String> {
@@ -148,14 +148,57 @@ async fn talk(stream: UnixStream, feed: Arc<Feed>) {
     }
 }
 
-fn plugin_dir() -> Option<PathBuf> {
+fn config_dir() -> Option<PathBuf> {
     let set = |name| {
         std::env::var_os(name)
             .filter(|v| !v.is_empty())
             .map(PathBuf::from)
     };
-    let config = set("XDG_CONFIG_HOME").or_else(|| Some(set("HOME")?.join(".config")))?;
-    Some(config.join("omarchy/plugins").join(ID))
+    set("XDG_CONFIG_HOME").or_else(|| Some(set("HOME")?.join(".config")))
+}
+
+fn plugin_dir() -> Option<PathBuf> {
+    plugin_dir_for(ID)
+}
+
+fn plugin_dir_for(id: &str) -> Option<PathBuf> {
+    Some(config_dir()?.join("omarchy/plugins").join(id))
+}
+
+/// Moves a widget of the old name (`hyperbox.bar`) to this plugin id: writes the new files,
+/// puts the new widget on the bar when the old one was there, disables and removes the old
+/// plugin, and rescans. Idempotent: a second call finds no old plugin.
+pub(crate) fn migrate_legacy() {
+    let old_id = crate::name_migration::OLD_WIDGET_ID;
+    let (Some(old_dir), Some(new_dir)) = (plugin_dir_for(old_id), plugin_dir()) else {
+        return;
+    };
+    if old_dir == new_dir || !old_dir.is_dir() {
+        return;
+    }
+    let was_enabled = shell("listPlugins").is_ok_and(|list| enabled(&list, old_id));
+    if let Err(e) = write_files(&new_dir) {
+        eprintln!("hyprpost: the bar widget was not moved: {e}");
+        return;
+    }
+    let _ = shell("rescanPlugins");
+    if was_enabled {
+        if let Err(e) = run("omarchy-bar", &["put", ID, "--section", "right"]) {
+            eprintln!("hyprpost: the bar widget was not put on the bar: {e}");
+        }
+        let home = hyperbox_core::profile::home().display().to_string();
+        if let Err(e) = run("omarchy-bar", &["set", ID, "home", &home]) {
+            eprintln!("hyprpost: the bar widget's profile was not set: {e}");
+        }
+    }
+    let _ = run("omarchy-plugin-disable", &[old_id]);
+    match std::fs::remove_dir_all(&old_dir) {
+        Err(e) if e.kind() != io::ErrorKind::NotFound => {
+            eprintln!("hyprpost: the old bar widget folder stays: {e}");
+        }
+        _ => {}
+    }
+    let _ = shell("rescanPlugins");
 }
 
 /// Writes the files that differ: the shell reads the plugin again after each write.
@@ -171,11 +214,11 @@ fn write_files(dir: &Path) -> io::Result<()> {
     Ok(())
 }
 
-fn enabled(list: &str) -> bool {
+fn enabled(list: &str, id: &str) -> bool {
     let plugins: Vec<serde_json::Value> = serde_json::from_str(list).unwrap_or_default();
     plugins
         .iter()
-        .any(|p| p["id"] == ID && p["enabled"] == true)
+        .any(|p| p["id"] == id && p["enabled"] == true)
 }
 
 /// Asks the running Omarchy shell.
@@ -231,9 +274,10 @@ mod tests {
 
     #[test]
     fn placed_is_what_the_shell_says() {
-        assert!(enabled(r#"[{"id":"hyperbox.bar","enabled":true}]"#));
-        assert!(!enabled(r#"[{"id":"hyperbox.bar","enabled":false}]"#));
-        assert!(!enabled(r#"[{"id":"omarchy.clock","enabled":true}]"#));
-        assert!(!enabled("no JSON"));
+        assert!(enabled(r#"[{"id":"hyprpost.bar","enabled":true}]"#, ID));
+        assert!(!enabled(r#"[{"id":"hyprpost.bar","enabled":false}]"#, ID));
+        assert!(!enabled(r#"[{"id":"omarchy.clock","enabled":true}]"#, ID));
+        assert!(!enabled(r#"[{"id":"hyperbox.bar","enabled":true}]"#, ID));
+        assert!(!enabled("no JSON", ID));
     }
 }

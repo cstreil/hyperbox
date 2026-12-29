@@ -5610,12 +5610,20 @@
             <translation>Eine Kopie deines Kalenderzugriffs</translation>
         </message>
         <message>
+            <source>A key is saved in your keyring. Leave it empty to keep it.</source>
+            <translation>Ein Schlüssel ist in deinem Schlüsselbund gespeichert. Lass das Feld leer, um ihn zu behalten.</translation>
+        </message>
+        <message>
             <source>Booking</source>
             <translation>Buchung</translation>
         </message>
         <message>
             <source>Booking is off</source>
             <translation>Buchung ist ausgeschaltet</translation>
+        </message>
+        <message>
+            <source>Booking needs your own booking server. Set it up as described in services/booking/README.md, then enter its address and sign-up key here.</source>
+            <translation>Für Buchungen brauchst du deinen eigenen Buchungsserver. Richte ihn wie in services/booking/README.md beschrieben ein und trage hier seine Adresse und seinen Anmeldeschlüssel ein.</translation>
         </message>
         <message>
             <source>Busy times, not events</source>
@@ -5658,6 +5666,14 @@
             <translation>Gespeichert: dein Link %1. Weiter: dein Link.</translation>
         </message>
         <message>
+            <source>Server address</source>
+            <translation>Serveradresse</translation>
+        </message>
+        <message>
+            <source>Server saved.</source>
+            <translation>Server gespeichert.</translation>
+        </message>
+        <message>
             <source>Set up booking</source>
             <translation>Buchung einrichten</translation>
         </message>
@@ -5666,16 +5682,36 @@
             <translation>Teile einen Link. Andere wählen eine freie Zeit, und sie landet in deinem Kalender.</translation>
         </message>
         <message>
+            <source>Sign-up key</source>
+            <translation>Anmeldeschlüssel</translation>
+        </message>
+        <message>
             <source>Start over</source>
             <translation>Neu beginnen</translation>
+        </message>
+        <message>
+            <source>Starts with https://; plain http is only for localhost.</source>
+            <translation>Beginnt mit https://; einfaches http ist nur für localhost erlaubt.</translation>
         </message>
         <message>
             <source>The key is in your link. Without it, the service cannot read them.</source>
             <translation>Der Schlüssel steckt in deinem Link. Ohne ihn kann der Buchungsdienst sie nicht lesen.</translation>
         </message>
         <message>
+            <source>The server that holds your booking page and the copy of your calendar access.</source>
+            <translation>Der Server, auf dem deine Buchungsseite und die Kopie deines Kalenderzugriffs liegen.</translation>
+        </message>
+        <message>
+            <source>The server's SIGNUP_KEY. It is kept in your keyring.</source>
+            <translation>Der SIGNUP_KEY des Servers. Er wird in deinem Schlüsselbund gespeichert.</translation>
+        </message>
+        <message>
             <source>What the booking service keeps</source>
             <translation>Was der Buchungsdienst speichert</translation>
+        </message>
+        <message>
+            <source>Your booking server</source>
+            <translation>Dein Buchungsserver</translation>
         </message>
         <message>
             <source>Your link</source>
@@ -5684,6 +5720,10 @@
         <message>
             <source>Your link stops working, and the service deletes the copy.</source>
             <translation>Dein Link funktioniert nicht mehr, und der Buchungsdienst löscht die Kopie.</translation>
+        </message>
+        <message>
+            <source>Your own server is needed</source>
+            <translation>Du brauchst einen eigenen Server</translation>
         </message>
         <message>
             <source>Your page never shows your events.</source>
@@ -8924,7 +8964,11 @@
         </message>
         <message>
             <source>Open hyperbox.email</source>
-            <translation>hyperbox.email öffnen</translation>
+            <translation type="vanished">hyperbox.email öffnen</translation>
+        </message>
+        <message>
+            <source>Open hyprpost.app</source>
+            <translation>hyprpost.app öffnen</translation>
         </message>
         <message>
             <source>Open the inbox</source>
@@ -14383,6 +14427,22 @@ Vorher war es %3.</translation>
             <translation>Gib einen Termintitel ein.</translation>
         </message>
         <message>
+            <source>Enter the booking server address first.</source>
+            <translation>Trage zuerst die Adresse des Buchungsservers ein.</translation>
+        </message>
+        <message>
+            <source>Enter the booking server address in Settings › Booking first.</source>
+            <translation>Trage zuerst die Adresse des Buchungsservers unter Einstellungen › Buchung ein.</translation>
+        </message>
+        <message>
+            <source>Enter the booking server's sign-up key in Settings › Booking first.</source>
+            <translation>Trage zuerst den Anmeldeschlüssel des Buchungsservers unter Einstellungen › Buchung ein.</translation>
+        </message>
+        <message>
+            <source>Enter the image server address first.</source>
+            <translation>Trage zuerst die Adresse des Bildservers ein.</translation>
+        </message>
+        <message>
             <source>Enter valid guest addresses.</source>
             <translation>Gib gültige E-Mail-Adressen der Gäste ein.</translation>
         </message>
@@ -14637,6 +14697,10 @@ Vorher war es %3.</translation>
         <message>
             <source>Hyperbox could not save the calendar. Try again.</source>
             <translation>Hyperbox konnte den Kalender nicht speichern. Versuche es erneut.</translation>
+        </message>
+        <message>
+            <source>Hyperbox could not save the upload key in your keyring.</source>
+            <translation>Hyperbox konnte den Upload-Schlüssel nicht in deinem Schlüsselbund speichern.</translation>
         </message>
         <message>
             <source>Hyperbox could not start the network client.</source>
@@ -15156,6 +15220,10 @@ Vorher war es %3.</translation>
             <translation>Der Ordner der gelöschten Nachricht ist weg. Verschiebe die Nachricht aus dem Papierkorb.</translation>
         </message>
         <message>
+            <source>The image host key or address is not valid.</source>
+            <translation>Der Schlüssel oder die Adresse des Bildservers ist ungültig.</translation>
+        </message>
+        <message>
             <source>The logo is too large. Use an image of at most 1 MB.</source>
             <translation>Das Logo ist zu groß. Verwende ein Bild mit höchstens 1 MB.</translation>
         </message>
@@ -15240,6 +15308,22 @@ Vorher war es %3.</translation>
             <translation>Der Server</translation>
         </message>
         <message>
+            <source>The server address is not valid.</source>
+            <translation>Die Serveradresse ist ungültig.</translation>
+        </message>
+        <message>
+            <source>The server address must not hold a path, query or fragment.</source>
+            <translation>Die Serveradresse darf keinen Pfad, keine Abfrage und kein Fragment enthalten.</translation>
+        </message>
+        <message>
+            <source>The server address must not hold a user name or password.</source>
+            <translation>Die Serveradresse darf keinen Benutzernamen und kein Passwort enthalten.</translation>
+        </message>
+        <message>
+            <source>The server address must start with https://. Plain http is allowed only for localhost.</source>
+            <translation>Die Serveradresse muss mit https:// beginnen. Einfaches http ist nur für localhost erlaubt.</translation>
+        </message>
+        <message>
             <source>The server repeated a sync page. Retrying shortly.</source>
             <translation>Der Server hat eine Abgleichseite wiederholt. Hyperbox versucht es gleich noch einmal.</translation>
         </message>
@@ -15260,6 +15344,10 @@ Vorher war es %3.</translation>
             <translation>Die Anmeldung hat zu lange gedauert. Versuche es erneut. Wenn Google „Zugriff blockiert“ anzeigt, füge Gmail mit einem App-Passwort hinzu.</translation>
         </message>
         <message>
+            <source>The sign-up key is not valid.</source>
+            <translation>Der Anmeldeschlüssel ist ungültig.</translation>
+        </message>
+        <message>
             <source>The signature is too large. Hyperbox takes at most 64 KB.</source>
             <translation>Die Signatur ist zu groß. Hyperbox erlaubt höchstens 64 KB.</translation>
         </message>
@@ -15274,6 +15362,10 @@ Vorher war es %3.</translation>
         <message>
             <source>The thread is at the top of the Inbox again.</source>
             <translation>Der Thread steht wieder ganz oben im Posteingang.</translation>
+        </message>
+        <message>
+            <source>The upload key is not valid.</source>
+            <translation>Der Upload-Schlüssel ist ungültig.</translation>
         </message>
         <message>
             <source>The work on the file stopped.</source>
@@ -16145,6 +16237,21 @@ Vorher war es %3.</translation>
         </message>
     </context>
     <context>
+        <name>ServerFields</name>
+        <message>
+            <source>Save</source>
+            <translation>Speichern</translation>
+        </message>
+        <message>
+            <source>Server address</source>
+            <translation>Serveradresse</translation>
+        </message>
+        <message>
+            <source>Starts with https://; plain http is only for localhost.</source>
+            <translation>Beginnt mit https://; einfaches http ist nur für localhost erlaubt.</translation>
+        </message>
+    </context>
+    <context>
         <name>ServiceList</name>
         <message>
             <source>Services</source>
@@ -16234,6 +16341,10 @@ Vorher war es %3.</translation>
         <message>
             <source>90 days</source>
             <translation>90 Tage</translation>
+        </message>
+        <message>
+            <source>A key is saved in your keyring. Leave it empty to keep it.</source>
+            <translation>Ein Schlüssel ist in deinem Schlüsselbund gespeichert. Lass das Feld leer, um ihn zu behalten.</translation>
         </message>
         <message>
             <source>A random install ID that is not linked to any account. Hyperbox makes a new one each time you turn this on again.</source>
@@ -16332,7 +16443,7 @@ Vorher war es %3.</translation>
         </message>
         <message>
             <source>Ask a question, or talk with other people who use the original Hyperbox.</source>
-            <translation>Stelle eine Frage oder tausche dich mit anderen aus, die das ursprüngliche Hyperbox verwenden.</translation>
+            <translation type="vanished">Stelle eine Frage oder tausche dich mit anderen aus, die das ursprüngliche Hyperbox verwenden.</translation>
         </message>
         <message>
             <source>Back to mail</source>
@@ -16480,7 +16591,7 @@ Vorher war es %3.</translation>
         </message>
         <message>
             <source>Discord</source>
-            <translation>Discord</translation>
+            <translation type="vanished">Discord</translation>
         </message>
         <message>
             <source>Dock and menu bar</source>
@@ -16719,6 +16830,10 @@ Vorher war es %3.</translation>
             <translation>IMAP ist aus</translation>
         </message>
         <message>
+            <source>Image server address</source>
+            <translation>Bildserveradresse</translation>
+        </message>
+        <message>
             <source>Import and export</source>
             <translation>Import und Export</translation>
         </message>
@@ -16740,7 +16855,7 @@ Vorher war es %3.</translation>
         </message>
         <message>
             <source>Join</source>
-            <translation>Beitreten</translation>
+            <translation type="vanished">Beitreten</translation>
         </message>
         <message>
             <source>Keep running in the background</source>
@@ -16773,6 +16888,10 @@ Vorher war es %3.</translation>
         <message>
             <source>Load remote images</source>
             <translation>Externe Bilder laden</translation>
+        </message>
+        <message>
+            <source>Logos and link icons in signatures go to your own image server. Text signatures work without one.</source>
+            <translation>Logos und Link-Icons in Signaturen werden auf deinen eigenen Bildserver hochgeladen. Textsignaturen funktionieren ohne ihn.</translation>
         </message>
         <message>
             <source>Mail</source>
@@ -16905,6 +17024,10 @@ Vorher war es %3.</translation>
         <message>
             <source>Open nothing</source>
             <translation>Nichts öffnen</translation>
+        </message>
+        <message>
+            <source>Open services/images/README.md</source>
+            <translation>services/images/README.md öffnen</translation>
         </message>
         <message>
             <source>Open the next thread</source>
@@ -17059,6 +17182,10 @@ Vorher war es %3.</translation>
             <translation>Server ausgelastet</translation>
         </message>
         <message>
+            <source>Server saved.</source>
+            <translation>Server gespeichert.</translation>
+        </message>
+        <message>
             <source>Set a different choice for one account.</source>
             <translation>Lege für einzelne Konten eine andere Auswahl fest.</translation>
         </message>
@@ -17107,6 +17234,10 @@ Vorher war es %3.</translation>
             <translation>Anmeldung abgelaufen</translation>
         </message>
         <message>
+            <source>Signature images</source>
+            <translation>Signaturbilder</translation>
+        </message>
+        <message>
             <source>Size</source>
             <translation>Größe</translation>
         </message>
@@ -17145,6 +17276,10 @@ Vorher war es %3.</translation>
         <message>
             <source>Start time, sync times, crashes, hangs and error types, never error text. Crashes and errors go to the error tracker with the file and line in Hyperbox's own code.</source>
             <translation>Startzeit, Abgleichzeiten, Abstürze, Hänger und Fehlerarten, nie Fehlertext. Abstürze und Fehler gehen mit Datei und Zeile im Code von Hyperbox an den Fehler-Tracker.</translation>
+        </message>
+        <message>
+            <source>Starts with https://; plain http is only for localhost.</source>
+            <translation>Beginnt mit https://; einfaches http ist nur für localhost erlaubt.</translation>
         </message>
         <message>
             <source>Startup</source>
@@ -17231,6 +17366,10 @@ Vorher war es %3.</translation>
             <translation>Die Versionshinweise stehen auf GitHub.</translation>
         </message>
         <message>
+            <source>The server's UPLOAD_KEY. It is kept in your keyring.</source>
+            <translation>Der UPLOAD_KEY des Servers. Er wird in deinem Schlüsselbund gespeichert.</translation>
+        </message>
+        <message>
             <source>The thread below the list</source>
             <translation>Der Thread unter der Liste</translation>
         </message>
@@ -17301,6 +17440,10 @@ Vorher war es %3.</translation>
         <message>
             <source>Updates</source>
             <translation>Updates</translation>
+        </message>
+        <message>
+            <source>Upload key</source>
+            <translation>Upload-Schlüssel</translation>
         </message>
         <message>
             <source>Usage data</source>
@@ -17482,8 +17625,12 @@ Vorher war es %3.</translation>
             <translation>Externe Bilder</translation>
         </message>
         <message>
+            <source>Startup, reading, sender photos and updates</source>
+            <translation>Start, Lesen, Absenderfotos und Updates</translation>
+        </message>
+        <message>
             <source>Startup, reading, sender photos, updates and usage data</source>
-            <translation>Start, Lesen, Absenderfotos, Updates und Nutzungsdaten</translation>
+            <translation type="vanished">Start, Lesen, Absenderfotos, Updates und Nutzungsdaten</translation>
         </message>
         <message>
             <source>Startup, sender photos, updates and usage data</source>
@@ -18113,6 +18260,10 @@ Vorher war es %3.</translation>
             <translation>Titel hinzufügen</translation>
         </message>
         <message>
+            <source>Adding a logo needs your own image server. Set one up in Settings › Privacy. Text signatures work without one.</source>
+            <translation>Für ein Logo brauchst du deinen eigenen Bildserver. Richte ihn unter Einstellungen › Datenschutz ein. Textsignaturen funktionieren ohne ihn.</translation>
+        </message>
+        <message>
             <source>Back</source>
             <translation>Zurück</translation>
         </message>
@@ -18158,7 +18309,11 @@ Vorher war es %3.</translation>
         </message>
         <message>
             <source>Hyperbox keeps the logo at r2.hyperbox.email, so every mail program can show it. Anyone with the link can see it.</source>
-            <translation>Hyperbox speichert das Logo auf r2.hyperbox.email, damit jedes Mailprogramm es anzeigen kann. Wer den Link hat, kann es sehen.</translation>
+            <translation type="vanished">Hyperbox speichert das Logo auf r2.hyperbox.email, damit jedes Mailprogramm es anzeigen kann. Wer den Link hat, kann es sehen.</translation>
+        </message>
+        <message>
+            <source>Hyperbox keeps the logo on your image server, so every mail program can show it. Anyone with the link can see it.</source>
+            <translation>Hyperbox speichert das Logo auf deinem Bildserver, damit jedes Mailprogramm es anzeigen kann. Wer den Link hat, kann es sehen.</translation>
         </message>
         <message>
             <source>Icons</source>
@@ -18179,6 +18334,10 @@ Vorher war es %3.</translation>
         <message>
             <source>L</source>
             <translation>L</translation>
+        </message>
+        <message>
+            <source>Link icons need your own image server. Add one in Settings › Privacy. Links still work without icons.</source>
+            <translation>Link-Icons brauchen deinen eigenen Bildserver. Füge ihn unter Einstellungen › Datenschutz hinzu. Links funktionieren auch ohne Icons.</translation>
         </message>
         <message>
             <source>Links</source>
@@ -18279,6 +18438,10 @@ Vorher war es %3.</translation>
         <message>
             <source>The signature is your own HTML now. Hyperbox can still change your name, title, phone, links and logo. The design and colour tools are off.</source>
             <translation>Die Signatur ist jetzt dein eigenes HTML. Hyperbox kann noch deinen Namen, Titel, Telefon, Links und Logo ändern. Die Design- und Farbwerkzeuge sind aus.</translation>
+        </message>
+        <message>
+            <source>This logo is already hosted and stays valid. Adding or replacing a logo needs your own image server in Settings › Privacy.</source>
+            <translation>Dieses Logo ist bereits gehostet und bleibt gültig. Zum Hinzufügen oder Ersetzen eines Logos brauchst du deinen eigenen Bildserver unter Einstellungen › Datenschutz.</translation>
         </message>
         <message>
             <source>Title</source>

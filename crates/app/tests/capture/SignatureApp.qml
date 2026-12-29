@@ -14,7 +14,8 @@ import "../../../ui/tests/support"
 // links, links-new, links-words, logo, logo-up, logo-failed, save-upload, save-failed,
 // colour-custom, colour-light, preview-flip, phone, html, custom, relayout, discard, first-auto,
 // suggesting, looking, offer, offer-busy, info, ai-focus, ai-keys, ai-typed, ai-busy,
-// ai-changed, ai-log, ai-error, ai-split, aioff, aioff-none, aioff-part.
+// ai-changed, ai-log, ai-error, ai-split, aioff, aioff-none, aioff-part, noserver (no image
+// server: the Logo pane says why no logo or icon can be added).
 Item {
     id: test
     readonly property bool busy: true
@@ -31,9 +32,9 @@ Item {
     readonly property string logoFile: fakes + "signature/acme-logo.png"
     // Another logo: the window then has a change to save.
     readonly property string otherLogo: fakes + "signature/acme-logo-teal.png"
-    readonly property bool aiOff: view.startsWith("aioff")
+    readonly property bool aiOff: view.startsWith("aioff") || view === "noserver"
     // A new signature (no saved one) in these views.
-    readonly property bool fresh: ["first-auto", "suggesting", "looking", "offer", "offer-busy", "aioff", "aioff-none"].indexOf(view) >= 0
+    readonly property bool fresh: ["first-auto", "suggesting", "looking", "offer", "offer-busy", "aioff", "aioff-none", "noserver"].indexOf(view) >= 0
     // An AI design first in these views (the prototype's SUGGESTED).
     readonly property bool suggested: ["ai-log", "info", "ai-focus", "ai-keys", "ai-typed", "ai-busy", "ai-changed", "ai-error", "ai-split"].indexOf(view) >= 0
     readonly property string sentBlock: "-- \nLina Haddad\nHead of Design, Acme\n+1 555 0142\nacme.example.com\nlinkedin.com/in/linahaddad"
@@ -83,10 +84,11 @@ Item {
     function openWindow() {
         const a = account()
         main.editSignature(a.id, a.tone, a.address, "Lina Haddad")
-        win.editor.uploadMode = "ok"
+        win.editor.uploadMode = test.view === "noserver" ? "" : "ok"
         win.editor.searchPath = test.fakes + (["suggesting", "offer", "offer-busy"].indexOf(test.view) >= 0 ? "signature-slow" : "signature")
         // A saved signature is made first in most views: its search never ends, so AI never starts.
-        win.editor.sentFixture = test.view === "looking" || !test.fresh ? "hold"
+        win.editor.sentFixture = test.view === "noserver" ? "[]"
+            : test.view === "looking" || !test.fresh ? "hold"
             : test.view === "aioff-none" ? "[]" : JSON.stringify(test.sentMail)
     }
     function seed() {
@@ -172,6 +174,8 @@ Item {
                        { what: "busy", until: () => editor.aiPhase === "suggesting" }],
         "aioff": [{ what: "found", until: () => editor.startNote === "found" && settled() }],
         "aioff-none": [{ what: "none", until: () => editor.startNote === "none" && settled() }],
+        "noserver": [{ what: "the fields", then: () => { editor.setField("name", "Lina Haddad"); editor.setField("company", "Acme"); } },
+                     { what: "Logo opens", then: () => win.pick("logo") }],
     })
 
     readonly property var setup: [

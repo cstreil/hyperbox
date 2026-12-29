@@ -34,6 +34,7 @@ Rectangle {
 
     Component.onCompleted: BookingKit.loadAccounts()
     readonly property string shown: !BookingKit.loaded ? "hub"
+        : !BookingKit.configured ? "off"
         : page === "auto" || (page === "setup" && !BookingKit.setup && !BookingKit.turnedOn) ? (BookingKit.turnedOn ? "hub" : "off")
         : !BookingKit.turnedOn && ["hub", "editor", "hours", "calendars", "page"].includes(page) ? "off"
         : page

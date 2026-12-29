@@ -289,7 +289,7 @@ mod tests {
             Some(AUR)
         );
         // An AppImage elsewhere on the same computer: no marker, so it stays an AppImage.
-        let appimage = root.path().join("home/Applications/Hyperbox.AppImage");
+        let appimage = root.path().join("home/Applications/Hyprpost.AppImage");
         let marker = marker_for(&appimage, &package);
         assert_eq!(marker, None);
         assert_eq!(

@@ -98,6 +98,18 @@ pub fn is_running(data: &Path) -> bool {
         .is_ok_and(|folder| matches!(folder.try_lock(), Err(fs::TryLockError::WouldBlock)))
 }
 
+/// Takes the folder's instance lock for a migration, without creating the folder or binding a
+/// socket: `Some(lock)` when this process holds it now, `None` when another app owns the folder.
+#[cfg(unix)]
+pub fn try_lock_folder(data: &Path) -> io::Result<Option<File>> {
+    let folder = File::open(data)?;
+    match folder.try_lock() {
+        Ok(()) => Ok(Some(folder)),
+        Err(fs::TryLockError::WouldBlock) => Ok(None),
+        Err(fs::TryLockError::Error(e)) => Err(e),
+    }
+}
+
 #[cfg(unix)]
 impl Instance {
     /// Returns None once the owner has an activation request in its socket buffer.

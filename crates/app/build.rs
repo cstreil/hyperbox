@@ -161,6 +161,7 @@ fn main() {
                     "qml/FaceStyleChoice.qml",
                     "qml/AccountSending.qml",
                     "qml/ListViewOptions.qml",
+                    "qml/ServerFields.qml",
                     "qml/BookingCall.qml",
                     "qml/BookingTextArea.qml",
                     "qml/BookingPageCard.qml",
@@ -235,10 +236,12 @@ fn main() {
             .files([
                 "src/account_setup.rs",
                 "src/i18n.rs",
+                "src/app_settings.rs",
                 "src/agent_settings.rs",
                 "src/analytics.rs",
                 "src/ai_backends.rs",
                 "src/booking.rs",
+                "src/image_server.rs",
                 "src/app_info.rs",
                 "src/updates.rs",
                 "src/instance.rs",
@@ -274,6 +277,7 @@ fn main() {
                 "src/qml_dev.rs",
             ])
             .cpp_file("cpp/i18n.cpp")
+            .cpp_file("cpp/settings.cpp")
             .cpp_file("cpp/instance.cpp")
             .cpp_file("cpp/quit.cpp")
             .cpp_file("cpp/graphics.cpp")

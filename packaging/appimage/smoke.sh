@@ -2,7 +2,7 @@
 # A smoke check of the AppImage on a clean Ubuntu 24.04 with a desktop's base libraries (the ones
 # the AppImage leaves to the system: GL, X11, fontconfig, Wayland, ALSA). Every library resolves,
 # and the binary starts. Run it as root in ubuntu:24.04:
-#   docker run --rm -v "$PWD/dist:/dist:ro" -v "$PWD/packaging:/p:ro" ubuntu:24.04 /p/appimage/smoke.sh /dist/appimage/Hyperbox-2026.12.0-linux-x86_64.AppImage
+#   docker run --rm -v "$PWD/dist:/dist:ro" -v "$PWD/packaging:/p:ro" ubuntu:24.04 /p/appimage/smoke.sh /dist/appimage/Hyprpost-2026.12.0-linux-x86_64.AppImage
 set -euo pipefail
 appimage=$1
 apt-get update -qq
@@ -13,7 +13,7 @@ apt-get install -y -qq --no-install-recommends libgl1 libegl1 libx11-6 libx11-xc
   libgl1-mesa-dri xvfb xauth dbus >/dev/null
 cd "$(mktemp -d)"
 "$appimage" --appimage-extract >/dev/null
-missing=$(find squashfs-root \( -name '*.so*' -o -path '*/usr/bin/hyperbox' \) -type f \
+missing=$(find squashfs-root \( -name '*.so*' -o -path '*/usr/bin/hyprpost' \) -type f \
   -exec ldd {} + 2>/dev/null | grep 'not found' | sort -u || true)
 if [ -n "$missing" ]; then echo "missing libraries:"; echo "$missing"; exit 1; fi
 echo "libraries: all found"
@@ -25,11 +25,11 @@ echo "updater: present"
 # What AppImage managers and AppImageUpdate read (docs/release.md).
 arch=$(uname -m)
 version=$(basename "$appimage" "-linux-$arch.AppImage")
-version=${version#Hyperbox-}
+version=${version#Hyprpost-}
 release=latest
 [[ $version != *-nightly.* ]] || release=nightly
 info=$(readelf --string-dump=.upd_info "$appimage")
-[[ $info == *"gh-releases-zsync|cstreil|hyperbox|$release|Hyperbox-*-linux-$arch.AppImage.zsync"* ]] \
+[[ $info == *"gh-releases-zsync|cstreil|hyprpost|$release|Hyprpost-*-linux-$arch.AppImage.zsync"* ]] \
   || { echo "no update information in the AppImage's runtime"; exit 1; }
 grep -qx "X-AppImage-Version=$version" squashfs-root/*.desktop \
   || { echo "the desktop file does not name version $version"; exit 1; }

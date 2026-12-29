@@ -1,7 +1,7 @@
 Closes #
 
-<!-- This is a fork of Hyperbox. A problem of this fork belongs here; report a problem of the original Hyperbox to the original project.
-The issue above must have the `accepted` label: https://github.com/cstreil/hyperbox/blob/main/CONTRIBUTING.md#before-you-open-a-pull-request -->
+<!-- Hyprpost is an independent fork of Hyperbox by Hossam Saraya, not affiliated with him, Hyprland or Omarchy. A problem of this fork belongs here; report a problem of the original Hyperbox to the original project.
+The issue above must have the `accepted` label: https://github.com/cstreil/hyprpost/blob/main/CONTRIBUTING.md#before-you-open-a-pull-request -->
 
 ## Change
 

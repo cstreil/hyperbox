@@ -867,6 +867,7 @@ Item {
         // environment (HYPERBOX_NO_ANALYTICS, DO_NOT_TRACK) can block them; the switch then shows
         // off and cannot change.
         SettingGroup {
+            visible: Analytics.sends
             title: qsTr("Usage data")
             SettingCard {
                 SettingRow {
@@ -953,7 +954,7 @@ Item {
                     ExternalLink {
                         objectName: "privacyPolicyLink"
                         text: qsTr("Privacy policy")
-                        onClicked: root.openUrl("https://hyperbox.email/privacy")
+                        onClicked: root.openUrl("https://hyprpost.app/privacy")
                     }
                 }
             }
@@ -1901,6 +1902,47 @@ Item {
                         onToggled: root.privacy.blockRemoteImages = !checked
                     }
                 }
+                SettingRow {
+                    title: qsTr("Usage data")
+                    description: qsTr("Hyperbox sends no usage data.")
+                }
+            }
+        }
+
+        ServerFields {
+            id: imageServerFields
+            objectPrefix: "imageServer"
+            title: qsTr("Signature images")
+            subtitle: qsTr("Logos and link icons in signatures go to your own image server. Text signatures work without one.")
+            addressLabel: qsTr("Image server address")
+            addressHint: qsTr("Starts with https://; plain http is only for localhost.")
+            secretLabel: qsTr("Upload key")
+            secretHint: imageServerFields.keySet
+                ? qsTr("A key is saved in your keyring. Leave it empty to keep it.")
+                : qsTr("The server's UPLOAD_KEY. It is kept in your keyring.")
+            initialAddress: ImageServer.server
+            keySet: ImageServer.keySet
+            linkText: qsTr("Open services/images/README.md")
+            linkAddress: "https://github.com/cstreil/hyprpost/blob/main/services/images/README.md"
+            onLinkClicked: Qt.openUrlExternally(linkAddress)
+            onSaveRequested: (address, secret) => {
+                imageServerFields.busy = true
+                imageServerFields.error = ""
+                imageServerFields.notice = ""
+                ImageServer.save(address, secret)
+            }
+        }
+        Connections {
+            target: ImageServer
+            function onServerChanged() { imageServerFields.setAddress(ImageServer.server) }
+            function onSaved(error) {
+                imageServerFields.busy = false
+                imageServerFields.error = error
+                if (error === "") {
+                    imageServerFields.notice = qsTr("Server saved.")
+                    imageServerFields.clearSecret()
+                    imageServerFields.setAddress(ImageServer.server)
+                }
             }
         }
     }
@@ -2106,7 +2148,7 @@ Item {
                         ExternalLink {
                             logo: "github"
                             text: qsTr("This fork on GitHub")
-                            onClicked: root.openUrl("https://github.com/cstreil/hyperbox")
+                            onClicked: root.openUrl("https://github.com/cstreil/hyprpost")
                         },
                         ExternalLink {
                             logo: "github"
@@ -2174,7 +2216,7 @@ Item {
                     ExternalLink {
                         id: allNotes
                         text: qsTr("All release notes")
-                        onClicked: root.openUrl("https://github.com/cstreil/hyperbox/releases")
+                        onClicked: root.openUrl("https://github.com/cstreil/hyprpost/releases")
                     }
                 }
             }
@@ -2188,8 +2230,8 @@ Item {
                     leading: RowIcon { name: "code" }
                     ExternalLink {
                         logo: "github"
-                        text: "github.com/cstreil/hyperbox"
-                        onClicked: root.openUrl("https://github.com/cstreil/hyperbox")
+                        text: "github.com/cstreil/hyprpost"
+                        onClicked: root.openUrl("https://github.com/cstreil/hyprpost")
                     }
                 }
                 SettingRow {
@@ -2216,17 +2258,6 @@ Item {
                         trailingIcon: "external"
                         text: qsTr("Star")
                         onClicked: root.openUrl("https://github.com/daedlock/hyperbox")
-                    }
-                }
-                SettingRow {
-                    title: qsTr("Discord")
-                    description: qsTr("Ask a question, or talk with other people who use the original Hyperbox.")
-                    leading: RowIcon { name: "discord" }
-                    Button {
-                        objectName: "joinDiscord"
-                        trailingIcon: "external"
-                        text: qsTr("Join")
-                        onClicked: root.openUrl("https://discord.gg/SWndJDP7tn")
                     }
                 }
             }

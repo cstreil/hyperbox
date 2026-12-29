@@ -89,6 +89,36 @@ pub use registration::forget as forget_registration;
 pub use secret_service::SecretService;
 pub use secrets::{BOOKING_ACCOUNT, INSTALL_SECRETS, MemorySecrets, SecretKind, Secrets};
 
+/// Copies the account secrets stored under the old app name (`old_service` on macOS, the old
+/// Secret Service `old_schema` and `old_application` on Linux) into this profile's keyring items,
+/// verifies each copy by reading it back and keeps the old items. Returns whether the old name
+/// had items. A refused prompt or keyring error leaves the old items intact and returns `Err`.
+pub fn copy_legacy_secrets(
+    old_service: &str,
+    old_schema: &str,
+    old_application: &str,
+) -> std::result::Result<bool, String> {
+    #[cfg(target_os = "macos")]
+    {
+        let _ = (old_schema, old_application);
+        keychain::copy_legacy_keychain(old_service)
+    }
+    #[cfg(target_os = "linux")]
+    {
+        let _ = old_service;
+        let runtime = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .map_err(|e| format!("no keyring thread: {e}"))?;
+        runtime.block_on(secret_service::copy_legacy(old_schema, old_application))
+    }
+    #[cfg(not(any(target_os = "macos", target_os = "linux")))]
+    {
+        let _ = (old_service, old_schema, old_application);
+        Ok(false)
+    }
+}
+
 /// The system's keyring: the Secret Service on Linux, the Keychain on macOS, the Credential
 /// Manager on Windows. Each connects with `connect()` and checks with `ready()`.
 #[cfg(target_os = "linux")]

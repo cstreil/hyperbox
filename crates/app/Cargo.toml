@@ -1,6 +1,6 @@
 [package]
 name = "hyperbox"
-default-run = "hyperbox"
+default-run = "hyprpost"
 description = "Hyperbox desktop app: the QML UI and the bridge to hyperbox-core."
 version.workspace = true
 edition.workspace = true
@@ -99,6 +99,10 @@ x11rb = "0.13.2"
 [build-dependencies]
 dotenvy = "0.15"
 cxx-qt-build.workspace = true
+
+[[bin]]
+name = "hyprpost"
+path = "src/main.rs"
 
 [[bin]]
 name = "hyperbox-capture"

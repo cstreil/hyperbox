@@ -56,6 +56,7 @@ mod microsoft;
 mod opening;
 mod private;
 mod senders;
+pub(crate) mod servers;
 mod sign_in;
 pub mod staged;
 mod trashed;
@@ -115,6 +116,8 @@ impl Mode {
 /// The app's mail service: the runtime, the engine, and the Accounts it syncs.
 pub struct Service {
     runtime: Runtime,
+    /// The profile's settings file: the same file the QML `Settings` objects use.
+    settings_file: PathBuf,
     pub engine: Engine,
     /// The person's changes on their way to the store.
     changes: Arc<changes::Changes>,
@@ -171,6 +174,11 @@ pub fn service() -> &'static Service {
             failure.detail
         )
     })
+}
+
+/// The signature image server address from the settings file (empty when none).
+pub(crate) fn image_server_base() -> String {
+    servers::images_base()
 }
 
 /// The service, when it has started.
@@ -305,6 +313,7 @@ impl Service {
         }
         let service = Self {
             runtime,
+            settings_file: parts.settings_file,
             engine: parts.engine,
             changes: Default::default(),
             trashed: Default::default(),
@@ -365,6 +374,8 @@ impl Service {
             accounts,
             secrets: None,
             backends: Backends::new(None, None),
+            settings_file: std::env::temp_dir()
+                .join(format!("hyperbox-demo-{}.conf", std::process::id())),
         })
     }
 
@@ -423,7 +434,13 @@ impl Service {
             accounts,
             secrets: Some(secrets),
             backends,
+            settings_file: data.join("settings.conf"),
         })
+    }
+
+    /// The profile's settings file (the same INI file the QML `Settings` objects use).
+    pub(crate) fn settings_file(&self) -> &Path {
+        &self.settings_file
     }
 
     /// The keyring can take a password now (journey spec F12). Always true in the demo and in
@@ -1204,6 +1221,7 @@ struct Parts {
     accounts: HashMap<AccountId, Account>,
     secrets: Option<Arc<dyn Secrets>>,
     backends: Backends,
+    settings_file: PathBuf,
 }
 
 /// A new IMAP Account with a password (id 0 until the store saves it). Gmail servers typed
@@ -1591,6 +1609,7 @@ pub(crate) mod tests {
         let parts = runtime.block_on(Service::open_real(dir, secrets)).unwrap();
         Service {
             runtime,
+            settings_file: parts.settings_file,
             engine: parts.engine,
             changes: Default::default(),
             trashed: Default::default(),

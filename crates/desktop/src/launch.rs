@@ -32,5 +32,5 @@ pub struct Request {
     pub token: String,
 }
 
-/// The desktop entry's action names (`Actions=` in `email.hyperbox.Hyperbox.desktop`).
+/// The desktop entry's action names (`Actions=` in `app.hyprpost.Hyprpost.desktop`).
 pub const COMPOSE_ACTION: &str = "compose";

@@ -75,7 +75,7 @@ Item {
             p.openSection(qsTranslate("SettingsSections", "Accounts"))
             Qt.callLater(() => p.openAccount(JSON.parse(MailService.accountsJson)[Number(state || 0)].id))
         } else {
-            if (page === "booking" && state !== "") Booking.useDemo(state)
+            if (page === "booking" && state !== "" && !["noserver", "server"].includes(state)) Booking.useDemo(state)
             if (page === "privacy" && state === "blocked") Qt.callLater(() => p.privacy.blockRemoteImages = true)
             if (state === "note") Qt.callLater(() => p.windowChosen = "90")
             if (state.startsWith("mac")) Qt.callLater(() => test.useMac(state))
@@ -222,6 +222,14 @@ Item {
             { what: "its size", until: () => test.main.width === test.windowWidth && test.main.height === test.windowHeight },
             { what: "the mail is there", until: () => !!test.shell().mailboxChosen, then: () => { test.main.showSettings(Qt.OtherFocusReason); test.mark = Date.now() } },
             { what: "the settings page", until: () => !!test.pages(), then: () => { test.open(); test.mark = Date.now() } },
+            { what: "a demo booking for the server state", then: () => { if (test.page === "booking" && ["noserver", "server"].includes(test.state)) Booking.useDemo("off") } },
+            { what: "the booking state loads", until: () => test.page !== "booking" || !["noserver", "server"].includes(test.state) || (BookingKit.loaded && !BookingKit.turnedOn) },
+            { what: "the booking server", then: () => {
+                if (test.page === "booking" && test.state === "noserver") Booking.call("saveServer", JSON.stringify({ server: "", signupKey: "" }))
+                if (test.page === "booking" && test.state === "server") Booking.call("saveServer", JSON.stringify({ server: "https://booking.example.com", signupKey: "example-signup-key" }))
+            } },
+            { what: "the booking server is saved", until: () => test.page !== "booking" || !["noserver", "server"].includes(test.state)
+                || (test.state === "noserver" ? !BookingKit.configured && BookingKit.snapshot.server === "" : BookingKit.configured && BookingKit.snapshot.server === "https://booking.example.com" && BookingKit.snapshot.signupKeySet) },
             { what: "settled", until: () => test.since(1200), then: () => {
                 if (test.usage() || test.text() || test.place() || test.reading() || test.faces()) return test.mark = Date.now()
                 if (test.page !== "switch") return test.shoot()

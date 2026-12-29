@@ -2,22 +2,22 @@
 <!-- The AppStream entry: software centers (GNOME Software, KDE Discover), Flathub and package
      managers read it. A release build adds its own release entry (packaging/appimage/build.sh). -->
 <component type="desktop-application">
-  <id>email.hyperbox.Hyperbox</id>
+  <id>app.hyprpost.Hyprpost</id>
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>GPL-3.0-or-later</project_license>
-  <name>Hyperbox</name>
+  <name>Hyprpost</name>
   <summary>Hyper fast email client for the modern human, written in Rust</summary>
-  <developer id="email.hyperbox">
-    <name>Hyperbox</name>
+  <developer id="app.hyprpost">
+    <name>Hyprpost</name>
   </developer>
   <description>
     <p>
-      Hyperbox is a free and open source mail and calendar app. Every account is in one window,
+      Hyprpost is a free and open source mail and calendar app. Every account is in one window,
       with a calendar and booking links beside your mail. Your mail stays on your computer.
     </p>
     <p>
-      This is an opinionated fork of Hyperbox by Hossam Saraya, with changes mostly in UI and
-      design.
+      This is an independent fork of the original Hyperbox by Hossam Saraya, with changes mostly
+      in UI and design. Not affiliated with Hossam Saraya, Hyprland or Omarchy.
     </p>
     <ul>
       <li>One inbox for every account: Gmail, Outlook, Fastmail, iCloud, Proton and any IMAP server</li>
@@ -28,16 +28,17 @@
       <li>Every action has a key, and a command palette</li>
     </ul>
   </description>
-  <launchable type="desktop-id">email.hyperbox.Hyperbox.desktop</launchable>
+  <launchable type="desktop-id">app.hyprpost.Hyprpost.desktop</launchable>
   <provides>
-    <binary>hyperbox</binary>
-    <dbus type="user">email.hyperbox.Hyperbox</dbus>
+    <binary>hyprpost</binary>
+    <dbus type="user">app.hyprpost.Hyprpost</dbus>
     <mediatype>x-scheme-handler/mailto</mediatype>
+    <mediatype>x-scheme-handler/hyprpost</mediatype>
   </provides>
-  <url type="homepage">https://github.com/cstreil/hyperbox</url>
-  <url type="bugtracker">https://github.com/cstreil/hyperbox/issues</url>
-  <url type="vcs-browser">https://github.com/cstreil/hyperbox</url>
-  <url type="contribute">https://github.com/cstreil/hyperbox/blob/main/CONTRIBUTING.md</url>
+  <url type="homepage">https://github.com/cstreil/hyprpost</url>
+  <url type="bugtracker">https://github.com/cstreil/hyprpost/issues</url>
+  <url type="vcs-browser">https://github.com/cstreil/hyprpost</url>
+  <url type="contribute">https://github.com/cstreil/hyprpost/blob/main/CONTRIBUTING.md</url>
   <categories>
     <category>Network</category>
     <category>Email</category>
@@ -53,19 +54,19 @@
   <screenshots>
     <screenshot type="default">
       <caption>The Unified Inbox with an open thread</caption>
-      <image>https://raw.githubusercontent.com/daedlock/hyperbox/main/docs/images/dark-inbox.png</image>
+      <image>https://raw.githubusercontent.com/cstreil/hyprpost/main/docs/images/dark-inbox.png</image>
     </screenshot>
     <screenshot>
       <caption>The calendar week with events from three accounts</caption>
-      <image>https://raw.githubusercontent.com/daedlock/hyperbox/main/docs/images/dark-calendar.png</image>
+      <image>https://raw.githubusercontent.com/cstreil/hyprpost/main/docs/images/dark-calendar.png</image>
     </screenshot>
     <screenshot>
       <caption>The command palette</caption>
-      <image>https://raw.githubusercontent.com/daedlock/hyperbox/main/docs/images/dark-palette.png</image>
+      <image>https://raw.githubusercontent.com/cstreil/hyprpost/main/docs/images/dark-palette.png</image>
     </screenshot>
     <screenshot>
       <caption>The light theme</caption>
-      <image>https://raw.githubusercontent.com/daedlock/hyperbox/main/docs/images/light-inbox.png</image>
+      <image>https://raw.githubusercontent.com/cstreil/hyprpost/main/docs/images/light-inbox.png</image>
     </screenshot>
   </screenshots>
   <requires>

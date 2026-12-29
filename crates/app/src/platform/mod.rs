@@ -158,6 +158,16 @@ pub trait Platform: Sync {
     /// uninstall (Velopack's hook, `updater::startup`).
     fn uninstall(&self) {}
 
+    /// Shows a start error before the window exists, so a start that ends there is seen when
+    /// the app was started from a launcher.
+    fn report_start_error(&self, message: &str) {
+        eprintln!("{message}");
+    }
+
+    /// Moves what the old name wrote on this system to Hyprpost (the old bar widget, autostart
+    /// entry and launcher files). Called once by `name_migration`.
+    fn migrate_names(&self) {}
+
     /// Receives launches from the desktop into this running process. Call once, after the
     /// window loaded.
     fn serve_launches(&self) {}
@@ -207,7 +217,7 @@ pub trait Platform: Sync {
     fn executable(&self) -> String {
         std::env::current_exe()
             .map(|p| p.display().to_string())
-            .unwrap_or_else(|_| "hyperbox".into())
+            .unwrap_or_else(|_| "hyprpost".into())
     }
 
     /// Whether the system draws the app's menu bar (macOS): Main then makes the native menus.

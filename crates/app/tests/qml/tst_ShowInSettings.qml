@@ -67,7 +67,7 @@ Item {
               then: () => test.main.openSettingsSection(qsTr("General")) },
             { what: "the old switch became the Dock only", until: () => test.stored() === "dock",
               then: () => check(Number(notifications.value("version", 0)) === 2, "the choices are at version 2") },
-            { what: "General shows", until: () => !!test.named("usageDataRow"),
+            { what: "General shows", until: () => !!test.named("languageSelect"),
               then: () => {
                   test.select = test.named("showIn")
                   check(!!test.select === Platform.dockOptional, "the row shows only where Hyperbox can leave the Dock")

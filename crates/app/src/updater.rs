@@ -36,7 +36,7 @@ use choice::{Choice, Feed, Format, Releases, Running};
 /// The public repo of this fork whose GitHub releases hold the packages and the feeds. The apps
 /// that people have read these addresses. Never point this at upstream: a fork build must only
 /// update from the fork's releases, and the calendar version stays above upstream's `0.1.x`.
-const REPO: &str = "https://github.com/cstreil/hyperbox";
+const REPO: &str = "https://github.com/cstreil/hyprpost";
 /// Another place for the feeds (a folder or a URL), to test an update before a release. The
 /// nightly feed is its `nightly` folder.
 const FEED_OVERRIDE: &str = "HYPERBOX_UPDATE_FEED";
@@ -431,19 +431,19 @@ mod tests {
     #[test]
     fn the_addresses_never_change() {
         let github = |feed, version| address(None, feed, version);
-        assert_eq!(choice::PACK_ID, "Hyperbox");
+        assert_eq!(choice::PACK_ID, "Hyprpost");
         assert_eq!(
             github(Feed::Stable, None),
-            "https://github.com/cstreil/hyperbox/releases/latest/download"
+            "https://github.com/cstreil/hyprpost/releases/latest/download"
         );
         assert_eq!(
             github(Feed::Stable, Some("0.1.85")),
-            "https://github.com/cstreil/hyperbox/releases/download/v0.1.85"
+            "https://github.com/cstreil/hyprpost/releases/download/v0.1.85"
         );
         for version in [None, Some("0.1.86-nightly.2")] {
             assert_eq!(
                 github(Feed::Nightly, version),
-                "https://github.com/cstreil/hyperbox/releases/download/nightly"
+                "https://github.com/cstreil/hyprpost/releases/download/nightly"
             );
         }
     }

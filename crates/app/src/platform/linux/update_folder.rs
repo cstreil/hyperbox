@@ -9,7 +9,7 @@ use std::os::unix::fs::{DirBuilderExt, MetadataExt};
 use std::path::{Path, PathBuf};
 
 /// packaging/install.sh removes it with the app.
-const BESIDE_APP: &str = ".hyperbox-updates";
+const BESIDE_APP: &str = ".hyprpost-updates";
 /// For an AppImage in a folder that this person cannot write to.
 const IN_HOME: &str = "updates";
 
@@ -102,7 +102,7 @@ mod tests {
     use std::os::unix::fs::PermissionsExt;
 
     fn app(root: &Path, folder: &str) -> (PathBuf, PathBuf) {
-        let app = root.join(folder).join("Hyperbox.AppImage");
+        let app = root.join(folder).join("Hyprpost.AppImage");
         let home = root.join("home");
         fs::create_dir_all(app.parent().unwrap()).unwrap();
         fs::create_dir_all(&home).unwrap();
@@ -115,7 +115,7 @@ mod tests {
         let root = tempfile::tempdir().unwrap();
         let (app, home) = app(root.path(), "My Apps");
         let folder = choose(&app, &home).unwrap();
-        assert_eq!(folder, root.path().join("My Apps/.hyperbox-updates"));
+        assert_eq!(folder, root.path().join("My Apps/.hyprpost-updates"));
         let made = fs::metadata(&folder).unwrap();
         assert_eq!(made.permissions().mode() & 0o777, 0o700);
         assert_eq!(made.dev(), fs::metadata(&app).unwrap().dev());

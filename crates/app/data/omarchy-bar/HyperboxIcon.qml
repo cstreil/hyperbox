@@ -3,7 +3,8 @@ import QtQuick.Shapes
 import qs.Commons
 import qs.Commons as Commons
 
-// The one-color Hyperbox glyph: a box, with paper in its opening while mail waits.
+// The one-color Hyprpost glyph (crates/desktop/data/icons/brand/draw.py): an envelope of four panes
+// while mail waits, its outline when the inbox is clear.
 Item {
   id: root
 
@@ -23,18 +24,31 @@ Item {
 
     ShapePath {
       strokeWidth: -1
-      fillColor: root.color
-      PathSvg { path: "M8 1.20 Q7.305 1.20 6.61 1.60 L2.79 3.80 Q1.40 4.60 1.40 6.20 L1.40 9.80 Q1.40 11.40 2.79 12.20 L6.61 14.40 Q7.305 14.80 8 14.80 L8 7.65 Q7.74 7.65 7.48 7.50 L4.27 5.69 Q3.40 5.20 4.27 4.71 L7.13 3.09 Q7.565 2.845 8 2.845 Z" }
+      fillColor: !root.mailWaits ? "transparent" : root.color
+      PathSvg { path: "M3.37 4.05 A0.50 0.50 0 0 1 3.69 3.17 L12.31 3.17 A0.50 0.50 0 0 1 12.63 4.05 L8.33 7.77 A0.50 0.50 0 0 1 7.67 7.77 Z" }
     }
     ShapePath {
       strokeWidth: -1
-      fillColor: Qt.alpha(root.color, root.color.a * 0.6)
-      PathSvg { path: "M8 1.20 Q8.695 1.20 9.39 1.60 L13.21 3.80 Q14.60 4.60 14.60 6.20 L14.60 9.80 Q14.60 11.40 13.21 12.20 L9.39 14.40 Q8.695 14.80 8 14.80 L8 7.65 Q8.26 7.65 8.52 7.50 L11.73 5.69 Q12.60 5.20 11.73 4.71 L8.87 3.09 Q8.435 2.845 8 2.845 Z" }
+      fillColor: !root.mailWaits ? "transparent" : Qt.alpha(root.color, root.color.a * 0.8)
+      PathSvg { path: "M1.38 4.95 A0.50 0.50 0 0 1 2.20 4.57 L6.53 8.30 A0.50 0.50 0 0 1 6.47 9.10 L2.14 11.86 A0.50 0.50 0 0 1 1.38 11.44 Z" }
     }
     ShapePath {
       strokeWidth: -1
-      fillColor: root.mailWaits ? root.color : "transparent"
-      PathSvg { path: "M7.47 4.38 Q8.00 4.10 8.53 4.38 L10.07 5.22 Q10.60 5.50 10.07 5.78 L8.53 6.62 Q8.00 6.90 7.47 6.62 L5.93 5.78 Q5.40 5.50 5.93 5.22 Z" }
+      fillColor: !root.mailWaits ? "transparent" : Qt.alpha(root.color, root.color.a * 0.8)
+      PathSvg { path: "M13.80 4.57 A0.50 0.50 0 0 1 14.62 4.95 L14.62 11.44 A0.50 0.50 0 0 1 13.86 11.86 L9.53 9.10 A0.50 0.50 0 0 1 9.47 8.30 Z" }
+    }
+    ShapePath {
+      strokeWidth: -1
+      fillColor: !root.mailWaits ? "transparent" : Qt.alpha(root.color, root.color.a * 0.6)
+      PathSvg { path: "M7.73 9.66 A0.50 0.50 0 0 1 8.27 9.66 L11.78 11.90 A0.50 0.50 0 0 1 11.51 12.83 L4.49 12.83 A0.50 0.50 0 0 1 4.22 11.90 Z" }
+    }
+    ShapePath {
+      strokeWidth: 1.3
+      strokeColor: root.mailWaits ? "transparent" : root.color
+      fillColor: "transparent"
+      capStyle: ShapePath.RoundCap
+      joinStyle: ShapePath.RoundJoin
+      PathSvg { path: "M2.9 3.35 H13.1 A1.35 1.35 0 0 1 14.45 4.7 V11.3 A1.35 1.35 0 0 1 13.1 12.65 H2.9 A1.35 1.35 0 0 1 1.55 11.3 V4.7 A1.35 1.35 0 0 1 2.9 3.35 Z M2.1 4 L8 8.7 L13.9 4" }
     }
   }
 }

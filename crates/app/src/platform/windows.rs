@@ -45,6 +45,11 @@ impl Platform for Windows {
         Some(hyperbox_migrate::Platform::Windows)
     }
 
+    /// Shows a start error before Qt loads: stderr is all this upstream-only system gets.
+    fn report_start_error(&self, message: &str) {
+        eprintln!("{message}");
+    }
+
     /// Velopack's Setup.exe installs it for the person (`packaging/windows`).
     fn analytics_install(&self) -> hyperbox_analytics::Install {
         hyperbox_analytics::Install::Setup

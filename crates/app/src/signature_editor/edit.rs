@@ -518,6 +518,6 @@ mod tests {
         assert_eq!(link_type(""), "Link");
         assert_eq!(link_type("linkedin.com/in/lina"), "LinkedIn");
         assert_eq!(link_type("acme.example.com"), "Website");
-        assert_eq!(link_type("hyperbox.email/b/lina"), "Booking link");
+        assert_eq!(link_type("book.example.com/lina"), "Booking link");
     }
 }

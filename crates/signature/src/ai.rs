@@ -390,14 +390,16 @@ fn field(s: &str, what: &str) -> Result<String, AiError> {
 /// Checks an answer and makes it a signature. `base` gives what the answer cannot change:
 /// the logo image and the switches. An answer that breaks a rule is refused, with the reason.
 pub fn read_answer(answer: &Value, base: &Signature) -> Result<Signature, AiError> {
-    read_answer_with(answer, base, &[])
+    read_answer_with(answer, base, &[], "")
 }
 
-/// As [`read_answer`], with the images Hyperbox made for the answer ([`images::resolve`]).
+/// As [`read_answer`], with the images Hyperbox made for the answer ([`images::resolve`]) on
+/// the person's image server at `image_base`.
 pub fn read_answer_with(
     answer: &Value,
     base: &Signature,
     made: &[images::Made],
+    image_base: &str,
 ) -> Result<Signature, AiError> {
     let raw: Raw = serde_json::from_value(answer.clone())
         .map_err(|_| invalid("the answer does not match the schema"))?;
@@ -449,13 +451,15 @@ pub fn read_answer_with(
         let mut allowed: BTreeSet<String> = logo.iter().map(|l| l.url.clone()).collect();
         html::walk(&html::parse(&base.html), &mut |e| {
             if e.name == "img"
-                && let Some(src) = e.attr("src").filter(|s| sanitize::is_hosted_image(s))
+                && let Some(src) = e.attr("src").filter(|s| {
+                    sanitize::is_hosted_image(s) || sanitize::is_hosted_image_at(s, image_base)
+                })
             {
                 allowed.insert(src.to_owned());
             }
         });
         allowed.extend(made.iter().map(|m| m.url.clone()));
-        ai_html(&raw.html, allowed)?
+        ai_html(&raw.html, allowed, image_base)?
     } else {
         String::new()
     };
@@ -478,7 +482,7 @@ pub fn read_answer_with(
 
 /// An AI design's HTML: only the allowed images, sanitized, not empty. Its structure is the
 /// AI's: field marks help later field edits but are not required.
-fn ai_html(input: &str, allowed: BTreeSet<String>) -> Result<String, AiError> {
+fn ai_html(input: &str, allowed: BTreeSet<String>, image_base: &str) -> Result<String, AiError> {
     let mut foreign = false;
     html::walk(&html::parse(input), &mut |e| {
         if e.name == "img" && !e.attr("src").is_some_and(|s| allowed.contains(s.trim())) {
@@ -490,6 +494,11 @@ fn ai_html(input: &str, allowed: BTreeSet<String>) -> Result<String, AiError> {
     }
     let policy = Policy {
         only_images: Some(allowed),
+        image_hosts: if !image_base.trim().is_empty() {
+            vec![image_base.to_owned()]
+        } else {
+            Vec::new()
+        },
         ..Policy::default()
     };
     let clean = sanitize::sanitize(input, &policy)
@@ -717,11 +726,11 @@ mod tests {
             hosted('d'),
             hosted('c')
         );
-        let sig = read_answer_with(&with(html), &base, &[made]).unwrap();
+        let sig = read_answer_with(&with(html), &base, &[made], "").unwrap();
         assert!(sig.html.contains(&hosted('d')) && sig.html.contains(&hosted('c')));
         assert!(sig.html.contains("This message is confidential."));
         let foreign = format!("<div data-hb=\"name\">L</div><img src=\"{}\">", hosted('e'));
-        assert!(read_answer_with(&with(foreign), &base, &[]).is_err());
+        assert!(read_answer_with(&with(foreign), &base, &[], "").is_err());
     }
 
     #[test]

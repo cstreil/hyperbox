@@ -46,6 +46,52 @@ async fn sign_up_sends_no_key_and_reads_the_new_one() {
     assert!(!format!("{done:?}").contains("key-1"));
     let request = &server.received_requests().await.unwrap()[0];
     assert!(request.headers.get("authorization").is_none());
+    assert!(request.headers.get("x-signup-key").is_none());
+}
+
+#[tokio::test]
+async fn sign_up_and_recover_carry_the_signup_key_but_never_the_api_key() {
+    let server = MockServer::start().await;
+    Mock::given(method("POST"))
+        .and(path("/api/v1/hosts"))
+        .and(header("x-signup-key", "signup-1"))
+        .respond_with(ResponseTemplate::new(201).set_body_json(json!({
+            "hostId": "h1", "apiKey": "key-1", "url": "https://book.example.com/hossam"
+        })))
+        .expect(1)
+        .mount(&server)
+        .await;
+    Mock::given(method("POST"))
+        .and(path("/api/v1/recover"))
+        .and(header("x-signup-key", "signup-1"))
+        .respond_with(ResponseTemplate::new(202).set_body_json(json!({})))
+        .expect(1)
+        .mount(&server)
+        .await;
+    let wire = HttpWire::insecure_for_tests(&server.uri()).unwrap();
+    let client = Client::new(Arc::new(wire))
+        .with_key("old-api-key")
+        .with_signup_key("signup-1");
+    client
+        .sign_up(&SignUp {
+            slug: "hossam".into(),
+            name: "Hossam".into(),
+            email: "host@example.com".into(),
+            timezone: "Europe/Berlin".into(),
+            locale: None,
+        })
+        .await
+        .unwrap();
+    client.recover("host@example.com").await.unwrap();
+    let requests = server.received_requests().await.unwrap();
+    assert_eq!(requests.len(), 2);
+    for request in &requests {
+        assert!(
+            request.headers.get("authorization").is_none(),
+            "never the API key"
+        );
+        assert_eq!(request.headers.get("x-signup-key").unwrap(), "signup-1");
+    }
 }
 
 #[tokio::test]

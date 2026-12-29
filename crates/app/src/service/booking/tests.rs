@@ -850,3 +850,91 @@ fn another_refusal_asks_for_no_grant() {
 fn service_account() -> AccountId {
     service().accounts()[0].id
 }
+
+struct RecordingWire {
+    log: StdMutex<Vec<Request>>,
+}
+
+impl Default for RecordingWire {
+    fn default() -> Self {
+        Self {
+            log: StdMutex::new(Vec::new()),
+        }
+    }
+}
+
+impl Wire for RecordingWire {
+    fn send(&self, request: Request) -> BoxFuture<'_, hyperbox_booking::Result<Reply>> {
+        self.log.lock().unwrap().push(request);
+        Box::pin(std::future::ready(Err(Failure::unreachable())))
+    }
+}
+
+#[test]
+fn empty_server_settings_make_no_request() {
+    run(async {
+        let wire = Arc::new(RecordingWire::default());
+        let bookings = Bookings::new(wire.clone(), None, Local::memory().at(None));
+        let shown = snapshot(&bookings);
+        assert!(!shown.configured && shown.server.is_empty());
+        bookings.pass(true).await;
+        bookings.pass(false).await;
+        assert!(bookings.start_setup().await.is_err());
+        assert!(bookings.slug_check("sam", "").await.is_err());
+        assert!(bookings.recover("host@example.com").await.is_err());
+        assert!(
+            bookings
+                .recover_confirm("host@example.com", "code")
+                .await
+                .is_err()
+        );
+        assert!(bookings.turn_on(&NoBrowser).await.is_err());
+        assert!(
+            wire.log.lock().unwrap().is_empty(),
+            "requests: {:?}",
+            wire.log.lock().unwrap()
+        );
+    });
+}
+
+#[test]
+fn a_changed_server_never_gets_the_old_keys() {
+    run(async {
+        let wire = Arc::new(RecordingWire::default());
+        let bookings = Bookings::new(wire.clone(), None, Local::memory().at(Some(NOW)));
+        {
+            let mut state = bookings.state.lock().await;
+            state.server = "https://old.example.com".into();
+            state.local.data.server = state.server.clone();
+            state.client = Client::new(wire.clone())
+                .with_key("old-api-key")
+                .with_signup_key("old-signup-key");
+            state.signup_key = Some("old-signup-key".into());
+            state.signup_key_set = true;
+        }
+        bookings
+            .save_server("https://new.example.com", "")
+            .await
+            .unwrap();
+        let shown = snapshot(&bookings);
+        assert_eq!(shown.server, "https://new.example.com");
+        assert!(!shown.signup_key_set);
+        assert!(
+            !bookings.state.lock().await.client.has_key(),
+            "the old API key is gone"
+        );
+        let _ = bookings.recover("host@example.com").await;
+        {
+            let requests = wire.log.lock().unwrap();
+            assert_eq!(requests.len(), 1);
+            assert!(requests[0].key.is_none(), "no old API key");
+            assert!(requests[0].signup_key.is_none(), "no old sign-up key");
+            assert_eq!(requests[0].path, "/api/v1/recover");
+        }
+        bookings.save_server("", "").await.unwrap();
+        wire.log.lock().unwrap().clear();
+        assert!(bookings.recover("host@example.com").await.is_err());
+        assert!(bookings.start_setup().await.is_err());
+        assert!(wire.log.lock().unwrap().is_empty());
+    });
+}

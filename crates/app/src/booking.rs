@@ -302,6 +302,10 @@ async fn dispatch(op: &str, args: &Value, consent: &dyn Consent) -> Answer<Value
                 .await?,
         ),
         "setup" => to_json(b.start_setup().await?),
+        "saveServer" => to_json(
+            b.save_server(&text(args, "server"), &text(args, "signupKey"))
+                .await?,
+        ),
         "busy" => Ok(service().busy_day(&text(args, "date")).await),
         "saveSetup" => to_json(b.save_setup(parse(args)?).await?),
         "turnOn" => {

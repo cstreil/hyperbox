@@ -45,7 +45,7 @@ Item {
                   const command = app.named("agentCommand").value
                   test.firstCommand = command
                   test.firstKey = command.split(" ").pop()
-                  check(command.startsWith("claude mcp add hyperbox -- /") && command.indexOf(" mcp --key hbk_") > 0, "the command: " + command)
+                  check(command.startsWith("claude mcp add hyprpost -- /") && command.indexOf(" mcp --key hbk_") > 0, "the command: " + command)
                   check(test.agents().length === 1 && test.agents()[0].name === "Claude Code", "the agent is made")
                   check(Agents.agentsJson.indexOf(test.firstKey) < 0, "the key is never in the agents' data")
                   app.click(app.named("closeCommand"))

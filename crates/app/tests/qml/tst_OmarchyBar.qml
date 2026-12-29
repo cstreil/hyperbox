@@ -70,7 +70,7 @@ Item {
               } },
             { what: "a thread opens in the mail", until: () => !main.displayingCalendar,
               then: () => main.openSettingsSection(qsTr("General")) },
-            { what: "General shows", until: () => !!test.named("usageDataRow"),
+            { what: "General shows", until: () => !!test.named("languageSelect"),
               then: () => {
                   check(!test.named("omarchyBarSwitch"), "no switch on a desktop with no such bar")
                   const pages = test.findIn(main.contentItem, i => i.bar === OmarchyBar)

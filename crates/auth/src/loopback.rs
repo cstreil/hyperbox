@@ -27,7 +27,7 @@ const ACCEPT_RETRY: Duration = Duration::from_millis(100);
 /// a slow issuer must not keep the tab loading for the whole request timeout.
 const ANSWER_WAIT: Duration = Duration::from_secs(15);
 
-/// The browser pages (artboard `BrowserSignin`), drawn on the BrowserSignin artboard (Hyperbox Screens). Each is
+/// The browser pages (artboard `BrowserSignin`), drawn on the BrowserSignin artboard (Hyprpost Screens). Each is
 /// one self-contained file: inline CSS, icon and fonts, no scripts.
 const SIGNED_IN: &str = include_str!("../templates/done.html");
 const REFUSED: &str = include_str!("../templates/refused.html");
@@ -39,7 +39,7 @@ const PROVIDER: &str = "{provider}";
 /// Where the wrong-account page names the address the person chose and the one to choose.
 const GOT: &str = "{got}";
 const EXPECTED: &str = "{expected}";
-/// Where the pages' "Open Hyperbox" link names the app's URI scheme.
+/// Where the pages' "Open Hyprpost" link names the app's URI scheme.
 const SCHEME: &str = "{scheme}";
 /// Where the refused page says what to do next.
 const NEXT: &str = "{next}";
@@ -217,9 +217,9 @@ fn render(page: &Page) -> (&'static str, String) {
 fn fill(page: &str, provider: &str) -> String {
     // Only Google sign-ins offer an app password as the other way in.
     let next = if provider == "Google" {
-        "Go back to Hyperbox to sign in again, or to use an app password."
+        "Go back to Hyprpost to sign in again, or to use an app password."
     } else {
-        "Go back to Hyperbox for the next step."
+        "Go back to Hyprpost for the next step."
     };
     page.replace(NEXT, next)
         .replace(SCHEME, hyperbox_core::profile::URL_SCHEME)
@@ -418,7 +418,7 @@ mod tests {
         for page in [SIGNED_IN, REFUSED, WRONG_ACCOUNT] {
             let page = fill(page, "Google");
             let link = format!("href=\"{}://return\"", hyperbox_core::profile::URL_SCHEME);
-            assert!(page.contains(&link), "no Open Hyperbox link");
+            assert!(page.contains(&link), "no Open Hyprpost link");
             assert!(page.contains("You can close this tab."));
             for placeholder in [SCHEME, NEXT, PROVIDER] {
                 assert!(!page.contains(placeholder), "{placeholder} is left");
@@ -427,7 +427,7 @@ mod tests {
         let google = fill(REFUSED, "Google");
         assert!(google.contains("to sign in again, or to use an app password."));
         let microsoft = fill(REFUSED, "Microsoft");
-        assert!(microsoft.contains("Go back to Hyperbox for the next step."));
+        assert!(microsoft.contains("Go back to Hyprpost for the next step."));
         assert!(!microsoft.contains("app password"));
     }
 
@@ -543,7 +543,7 @@ mod tests {
         assert!(page.contains("<h1 id=\"title\">Wrong account</h1>"));
         assert!(page.contains(
             "You signed in as &lt;b&gt;&#123;expected}&lt;/b&gt;@example.com. Go back to \
-             Hyperbox and choose p@example.com on the Google page."
+             Hyprpost and choose p@example.com on the Google page."
         ));
         for placeholder in [GOT, EXPECTED, PROVIDER] {
             assert!(!page.contains(placeholder), "{placeholder} is left");

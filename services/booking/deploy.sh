@@ -50,8 +50,8 @@ case "${1:-deploy}" in
     ;;
   secret)
     need_account
-    if [ "$#" -ne 2 ] || [ -z "${2:-}" ]; then
-      echo "./deploy.sh secret NAME takes one secret name; the value comes on stdin." >&2
+    if [ "$#" -ne 2 ] || ! printf '%s' "$2" | grep -qxE '[A-Z_]+'; then
+      echo "./deploy.sh secret NAME takes one secret name in capitals; the value comes on stdin." >&2
       exit 1
     fi
     wr secret put "$2"

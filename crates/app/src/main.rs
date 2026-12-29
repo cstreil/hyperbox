@@ -20,11 +20,31 @@ fn main() {
     unsafe { hyperbox::memory::configure_heap() };
     hyperbox::platform::current().name_process();
     hyperbox_core::set_version(VERSION);
-    // `hyperbox mcp --key <key>`: an agent's MCP on stdio, relayed to the running Hyperbox. It
+    // `hyperbox mcp --key <key>`: an agent's MCP on stdio, relayed to the running Hyprpost. It
     // writes nothing to stdout but MCP, so it runs before the log starts.
     if std::env::args().nth(1).as_deref() == Some("mcp") {
         let args: Vec<String> = std::env::args().skip(2).collect();
         std::process::exit(hyperbox::agents::relay(&args));
+    }
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    let platform = hyperbox::platform::current();
+    // One-time move from the old name (docs/adr/fork-0004): before the updater, the log, the
+    // profile lock, settings, keyring or Qt read anything. A Velopack hook, `mcp`, the
+    // notification check, `--register` and `--demo` never touch the real profile here.
+    let migrate_names = !args.iter().any(|a| {
+        a == "--demo"
+            || a == "--test-notification"
+            || a == "--register"
+            || a.starts_with("--veloapp-")
+    });
+    if migrate_names {
+        match hyperbox::name_migration::start() {
+            hyperbox::name_migration::Outcome::Continue => {}
+            hyperbox::name_migration::Outcome::Stop(message) => {
+                platform.report_start_error(&message);
+                std::process::exit(1);
+            }
+        }
     }
     // Before anything else (docs/adr/0017): an install hook exits here, and an update that the
     // last run downloaded but did not apply is applied now (the new version then starts). A
@@ -37,13 +57,11 @@ fn main() {
     }
     // The log (stderr and the profile's log file; RUST_LOG changes the level) and crash reports.
     hyperbox::diagnostics::start();
-    // A check of the desktop's notifications; it never opens or wakes the running Hyperbox.
-    if std::env::args().any(|a| a == "--test-notification") {
+    // A check of the desktop's notifications; it never opens or wakes the running Hyprpost.
+    if args.iter().any(|a| a == "--test-notification") {
         std::process::exit(hyperbox::send_test_notification());
     }
-    let platform = hyperbox::platform::current();
     // A command of this system that ends the process (the installer's `--register`).
-    let args: Vec<String> = std::env::args().skip(1).collect();
     if let Some(code) = platform.before_qt(&args) {
         std::process::exit(code);
     }

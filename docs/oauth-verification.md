@@ -1,6 +1,6 @@
 # Google and Microsoft app verification
 
-Status: 2026-12-02. This is the record of the provider apps that Hyperbox signs in with, and the text for Google's verification form. Update it when a console setting changes.
+Status: 2026-12-02. This is the record of the provider apps that the original Hyperbox (by Hossam Saraya) signs in with, and the text for Google's verification form. Hyprpost is an independent fork and uses its own sign-in setup; update this record when a console setting of the original project changes.
 
 ## Publisher
 
@@ -15,8 +15,8 @@ The owner, Hossam Saraya, publishes Hyperbox as an individual (owner, 2026-11-29
 | Consent screen | App name Hyperbox; External; In production, not verified: the verification is in Google's review (2026-12-02) |
 | Home, privacy, terms | https://hyperbox.email/, /privacy, /terms |
 | Authorized domain | `hyperbox.email`, verified in Search Console (DNS TXT) |
-| Client | Desktop app "Hyperbox desktop". The local client file is `~/.hyperbox/google.env` (mode 600); `services/booking/deploy.sh secrets` copies it to the booking worker. |
-| Logo | Not uploaded yet: the console's file field takes no automated upload. Use `crates/desktop/data/icons/hicolor/128x128/apps/email.hyperbox.Hyperbox.png` scaled to 120 × 120. |
+| Client | Desktop app "Hyperbox desktop" (created for the original Hyperbox). The local client file is `~/.hyprpost/google.env` (mode 600; before the rename `~/.hyperbox/google.env`); `services/booking/deploy.sh secrets` copies it to the booking worker. |
+| Logo | Not uploaded yet: the console's file field takes no automated upload. Use `crates/desktop/data/icons/hicolor/128x128/apps/app.hyprpost.Hyprpost.png` scaled to 120 × 120. |
 
 ### Scopes
 

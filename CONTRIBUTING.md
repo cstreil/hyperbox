@@ -1,8 +1,8 @@
-# Contributing to Hyperbox
+# Contributing to Hyprpost
 
 Thank you for your help. This file tells you how the code is set up, how to build and test it, and what a good change looks like.
 
-> **This is a fork.** This repository is an opinionated fork of [Hyperbox](https://github.com/daedlock/hyperbox) by Hossam Saraya. Report problems of this fork in [this fork's issues](https://github.com/cstreil/hyperbox/issues/new?template=bug_report.yml), not in the original project. The links below to Discussions, labels and the `accepted` issue process describe the original project; a change that belongs to the original Hyperbox goes there.
+> **This is a fork.** Hyprpost is an independent fork of [Hyperbox](https://github.com/daedlock/hyperbox) by Hossam Saraya, not affiliated with him, Hyprland or Omarchy, under GPL-3.0-or-later. Report problems of this fork in [this fork's issues](https://github.com/cstreil/hyprpost/issues/new?template=bug_report.yml), not in the original project. The links below to Discussions, labels and the `accepted` issue process describe the original project; a change that belongs to the original Hyperbox goes there.
 
 ## Before you start
 
@@ -38,7 +38,7 @@ Every pull request starts from an **accepted issue**: an issue with the `accepte
 | `crates/otp/` | Finds the sign-in code (one-time password) that a mail carries. |
 | `crates/avatars/` | Sender photos and their offline cache. |
 | `crates/booking/` | The client of the booking service, with a local copy and a queue of edits. |
-| `crates/mcp/` | Agent access over MCP: keys, the access table, Recent activity, the tools, and the `hyperbox mcp` relay (docs/adr/0023). No Qt. |
+| `crates/mcp/` | Agent access over MCP: keys, the access table, Recent activity, the tools, and the `hyprpost mcp` relay (docs/adr/0023). No Qt. |
 | `crates/desktop/` | Reads the desktop's look (XDG portal, `kdeglobals`, matugen). Also the desktop entry, D-Bus service and icons (`data/`). |
 | `crates/tokens/` | Design tokens: reads `tokens.json`, converts OKLCH to sRGB, writes `Theme.qml` and `Icons.qml`, and checks color contrast. |
 | `crates/ui/` | `Hyperbox.Ui`, the QML component kit that screens are built from. See [`crates/ui/README.md`](crates/ui/README.md). |
@@ -61,7 +61,7 @@ sudo pacman -S --needed base-devel git clang rustup sqlite \
 rustup default stable
 ```
 
-On other systems, install the same Qt 6 modules from your package manager. Optional: the `libebook-1.2` development files let Hyperbox show photos from your Evolution address books.
+On other systems, install the same Qt 6 modules from your package manager. Optional: the `libebook-1.2` development files let Hyprpost show photos from your Evolution address books.
 
 The build uses [sccache](https://github.com/mozilla/sccache) to share compiled crates between builds. Install it with `cargo install sccache --locked`, or build without it: `export CARGO_BUILD_RUSTC_WRAPPER=""`.
 
@@ -84,7 +84,7 @@ python3 tools/hb.py run --fresh             # first-run setup, in a temp folder 
 | `hb.py gate` | The checks CI runs, on what your branch changed: fmt, clippy, tests and the QML tests ([docs/ci.md](docs/ci.md)). |
 | `hb.py capture driver.qml out.png [w h theme]` | Renders a QML driver offscreen to a PNG. |
 
-QML changes need no build: run the command again. Only Rust changes need a build. QML tests, captures and `hb.py run` use a private D-Bus session, so they never meet a Hyperbox that runs on your desktop.
+QML changes need no build: run the command again. Only Rust changes need a build. QML tests, captures and `hb.py run` use a private D-Bus session, so they never meet a Hyprpost that runs on your desktop.
 
 The JMAP backend also has tests against a real server: Stalwart in Docker, with two test accounts and fixture mail. Without the server they do nothing.
 
@@ -94,29 +94,28 @@ python3 tools/hb.py test hyperbox-jmap stalwart
 python3 tools/jmap_server.py down
 ```
 
-The README film and screenshots come from capture drivers, so they stay true to the app:
+The README screenshots come from capture drivers, so they stay true to the app:
 
 ```sh
 python3 tools/hb.py capture crates/app/tests/capture/Readme.qml $PWD/docs/images/x.png 1440 900 dark   # and light
-python3 tools/readme_film.py   # the film at the top: docs/images/dark-film.webp and light-film.webp
 python3 tools/hb.py capture crates/app/tests/capture/ReadmeBanner.qml $PWD/docs/images/banner-dark.png 2560 1440 dark   # after Readme.qml: it shows the inbox
 HYPERBOX_CAPTURE_TZ=Europe/Berlin python3 tools/hb.py capture crates/app/tests/capture/BookingApp.qml /tmp/BookAppHubDark.png 1440 900 dark
 ```
 
-### Develop beside an installed Hyperbox
+### Develop beside an installed Hyprpost
 
-A debug build (`cargo run`, `tools/hb.py run`) is the **Devel profile**: a separate app that runs at the same time as an installed Hyperbox and never reads or changes its data.
+A debug build (`cargo run`, `tools/hb.py run`) is the **Devel profile**: a separate app that runs at the same time as an installed Hyprpost and never reads or changes its data.
 
 | | Release build | Debug build (Devel profile) |
 | --- | --- | --- |
-| App ID, D-Bus name, Wayland app ID | `email.hyperbox.Hyperbox` | `email.hyperbox.Hyperbox.Devel` |
-| Home folder: settings, mail, caches, client files | `~/.hyperbox` | `~/.hyperbox-devel` |
-| Keyring items | `application=hyperbox` | `application=hyperbox-devel` |
+| App ID, D-Bus name, Wayland app ID | `app.hyprpost.Hyprpost` | `app.hyprpost.Hyprpost.Devel` |
+| Home folder: settings, mail, caches, client files | `~/.hyprpost` | `~/.hyprpost-devel` |
+| Keyring items | `application=hyprpost` | `application=hyprpost-devel` |
 
-Each profile keeps every file in its home folder, on every platform (`%USERPROFILE%\.hyperbox` on Windows):
+Each profile keeps every file in its home folder, on every platform (`%USERPROFILE%\.hyprpost` on Windows):
 
 ```
-~/.hyperbox/
+~/.hyprpost/
 ├── settings.conf       the app's settings (INI)
 ├── google.env          optional OAuth clients (mode 600)
 ├── microsoft.env
@@ -131,13 +130,13 @@ Each profile keeps every file in its home folder, on every platform (`%USERPROFI
 └── launcher.sock       the running app's launch socket
 ```
 
-Only the keyring items and the desktop's launcher files (the desktop entry, the D-Bus service and the icons in `~/.local/share`) are outside it. A build from before 2026-11-30 kept the files in `~/.local/share/Hyperbox`, `~/.config/Hyperbox` and `~/.config/hyperbox`; Hyperbox does not move them. `HYPERBOX_HOME=<folder>` (an absolute path) names another home folder.
+Only the keyring items and the desktop's launcher files (the desktop entry, the D-Bus service and the icons in `~/.local/share`) are outside it. A build from before 2026-11-30 kept the files in `~/.local/share/Hyperbox`, `~/.config/Hyperbox` and `~/.config/hyperbox`; Hyprpost does not move them. The first start of Hyprpost moves `~/.hyperbox` to `~/.hyprpost` (see docs/adr/fork-0004-name.md). `HYPERBOX_HOME=<folder>` (an absolute path) names another home folder.
 
-Set `HYPERBOX_PROFILE` in `.env` (or in the build environment) to choose another profile: a name (letters, digits, `_`) such as `HYPERBOX_PROFILE=Test2` gives a second separate copy, and `HYPERBOX_PROFILE=release` makes any build the release app. Rebuild after a change. Each profile has its own OAuth client files and Material palette. A dev profile installs its own launcher files at each start (the desktop entry "Hyperbox (Devel)", its D-Bus service file and the dev icon: the app icon with a "DEV" pill, `crates/desktop/data/icons/dev/`), so the launcher and the taskbar tell it from the release app; the entry runs the build that started last. Its window shows a "DEV" badge at the foot of the app rail. Notifications and the tray still show the release app's icon. `HYPERBOX_DATA_DIR=<folder>` still points any profile at another data folder (for example, a copy of real mail).
+Set `HYPERBOX_PROFILE` in `.env` (or in the build environment) to choose another profile: a name (letters, digits, `_`) such as `HYPERBOX_PROFILE=Test2` gives a second separate copy, and `HYPERBOX_PROFILE=release` makes any build the release app. Rebuild after a change. Each profile has its own OAuth client files and Material palette. A dev profile installs its own launcher files at each start (the desktop entry "Hyprpost (Devel)", its D-Bus service file and the dev icon: the app icon with a "DEV" pill, `crates/desktop/data/icons/dev/`), so the launcher and the taskbar tell it from the release app; the entry runs the build that started last. Its window shows a "DEV" badge at the foot of the app rail. Notifications and the tray still show the release app's icon. `HYPERBOX_DATA_DIR=<folder>` still points any profile at another data folder (for example, a copy of real mail).
 
 ### Sign-in clients for source builds
 
-Google and Microsoft sign-in need an OAuth client. The release packages have one built in. For a source build, copy `.env.example` to `.env` and fill in your own client: the build reads it, and `tools/slot.py` copies it to each build slot. Rebuild after a change. Hyperbox also reads the same names from the environment, or from a private file (mode 600) in the profile's home folder (`~/.hyperbox/`, or `~/.hyperbox-devel/` for a debug build), at run time; these come before the built-in client:
+Google and Microsoft sign-in need an OAuth client. The release packages have one built in. For a source build, copy `.env.example` to `.env` and fill in your own client: the build reads it, and `tools/slot.py` copies it to each build slot. Rebuild after a change. Hyprpost also reads the same names from the environment, or from a private file (mode 600) in the profile's home folder (`~/.hyprpost/`, or `~/.hyprpost-devel/` for a debug build), at run time; these come before the built-in client:
 
 | Provider | File | Keys |
 | --- | --- | --- |

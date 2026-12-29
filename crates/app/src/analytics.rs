@@ -141,6 +141,11 @@ static STARTED_MS: OnceLock<u64> = OnceLock::new();
 /// analytics thread: the files, the crash check and the system facts are read there.
 pub fn start() {
     START.get_or_init(Instant::now);
+    // Usage data is out in this fork (docs/adr/0026): no switch, no thread, no state file, no
+    // network, whatever an old `analytics.json` says.
+    if !hyperbox_analytics::ENABLED {
+        return;
+    }
     // A debug build (`cargo run`, `hb.py run`) is a developer's: it never sends, also with
     // `HYPERBOX_PROFILE=release`.
     let sends = profile::RELEASE && !cfg!(debug_assertions);
@@ -586,10 +591,6 @@ async fn active() -> Active {
     }
 }
 
-/// A dev build, a test or a capture shows the welcome line that a release build shows; it
-/// still sends nothing.
-const DEMO_NOTICE: &str = "HYPERBOX_DEMO_USAGE_NOTICE";
-
 pub struct AnalyticsRust {
     enabled: bool,
     blocked: bool,
@@ -599,14 +600,11 @@ pub struct AnalyticsRust {
 
 impl Default for AnalyticsRust {
     fn default() -> Self {
-        let blocked = blocked();
         Self {
-            enabled: !blocked && hyperbox_analytics::global().is_some_and(Service::enabled),
-            blocked,
-            sends: !blocked
-                && (hyperbox_analytics::global().is_some()
-                    || std::env::var_os(DEMO_NOTICE).is_some()),
-            told: hyperbox_analytics::global().is_some_and(Service::told),
+            enabled: false,
+            blocked: blocked(),
+            sends: false,
+            told: false,
         }
     }
 }
@@ -632,7 +630,7 @@ fn setup_place(first_run: bool) -> Where {
 
 impl qobject::Analytics {
     fn switch(mut self: Pin<&mut Self>, on: bool, place: &QString) {
-        if self.blocked {
+        if self.blocked || !hyperbox_analytics::ENABLED {
             return;
         }
         let place = SwitchPlace::parse(&place.to_string()).unwrap_or(SwitchPlace::Settings);
@@ -647,6 +645,9 @@ impl qobject::Analytics {
     }
 
     fn tell(self: Pin<&mut Self>) {
+        if !hyperbox_analytics::ENABLED {
+            return;
+        }
         if let Some(analytics) = hyperbox_analytics::global() {
             analytics.set_told();
         }
@@ -812,6 +813,7 @@ mod tests {
     /// the part it plays in `HB_TEST_END`.
     #[cfg(unix)]
     #[test]
+    #[ignore = "this fork sends no usage data, so no run waits with its events"]
     fn a_run_that_the_system_ends_is_no_crash() {
         use std::os::unix::{net::UnixListener, process::ExitStatusExt};
         use std::process::Command;

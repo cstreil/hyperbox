@@ -9,7 +9,7 @@ Item {
 
   // The folder of the Hyperbox profile; empty: the installed app's.
   property string home: ""
-  readonly property string folder: home !== "" ? home : Quickshell.env("HOME") + "/.hyperbox"
+  readonly property string folder: home !== "" ? home : Quickshell.env("HOME") + "/.hyprpost"
 
   readonly property bool connected: socket.connected
   // Hyperbox answered; false before the first line and while it does not run.

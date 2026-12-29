@@ -57,7 +57,7 @@ Dialog {
         },
         Label {
             id: policyText
-            readonly property url address: "https://hyperbox.email/privacy"
+            readonly property url address: "https://hyprpost.app/privacy"
             Layout.fillWidth: true
             style: Theme.text.row
             wrapMode: Text.WordWrap

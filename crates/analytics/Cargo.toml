@@ -1,6 +1,6 @@
 [package]
 name = "hyperbox-analytics"
-description = "Hyperbox usage analytics (docs/adr/0026): the typed events, the day's counts, the queue on disk and the batched client for t.hyperbox.email. No Qt."
+description = "Hyperbox usage analytics (docs/adr/0026): the typed events, the day's counts, the queue on disk and the batched client. Off in this fork: nothing is sent (docs/adr/0026). No Qt."
 version.workspace = true
 edition.workspace = true
 license.workspace = true

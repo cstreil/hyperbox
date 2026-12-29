@@ -22,7 +22,7 @@ They read QML from crates/*/qml (HYPERBOX_QML_SOURCE=1, debug builds), so a QML 
 no build: run the command again. They build the binary once if it is missing. Rust edits need
 `hb build`. Every cargo run is niced and uses 4 jobs, and prints its time.
 On macOS there is no bus, and `hb run` starts the binary inside its dev app bundle
-(target/debug/Hyperbox Devel.app), so notifications, the Keychain and the Dock work as installed.
+(target/debug/Hyprpost Devel.app), so notifications, the Keychain and the Dock work as installed.
 
 Every command first compares Qt's version with target/qt-version: after a Qt upgrade it cleans
 the packages that compile Qt's headers, so no build links C++ of two Qt versions.
@@ -42,7 +42,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-BINS = {"app": "hyperbox", "capture": "hyperbox-capture", "bench": "hyperbox-bench"}
+BINS = {"app": "hyprpost", "capture": "hyperbox-capture", "bench": "hyperbox-bench"}
 CARGO_ENV = {**os.environ, "CARGO_BUILD_JOBS": os.environ.get("CARGO_BUILD_JOBS", "4")}
 MACOS = sys.platform == "darwin"
 
@@ -159,8 +159,8 @@ def mac_bundle(path):
     """The debug binary in its own app bundle (packaging/macos/bundle.py): macOS gives notifications, the
     Keychain's app name and the Dock icon only to a bundle. Made again when the binary changed."""
     profile = profile_name()
-    app = path.parent / (f"Hyperbox {profile}.app" if profile else "Hyperbox.app")
-    exe = app / "Contents" / "MacOS" / "hyperbox"
+    app = path.parent / (f"Hyprpost {profile}.app" if profile else "Hyprpost.app")
+    exe = app / "Contents" / "MacOS" / "hyprpost"
     if not exe.exists() or exe.stat().st_mtime < path.stat().st_mtime:
         cmd = [sys.executable, ROOT / "packaging/macos/bundle.py", path, app, "--version", "0.0.0-dev"]
         subprocess.run([*cmd, *(["--dev", profile] if profile else [])], check=True, stdout=subprocess.DEVNULL)

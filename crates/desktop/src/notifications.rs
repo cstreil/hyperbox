@@ -40,10 +40,10 @@ pub use windows::{
 };
 
 /// The app ID: the desktop entry, the D-Bus name and the Wayland app ID. A dev profile has its
-/// own (`hyperbox_core::profile`), so it runs beside an installed Hyperbox.
+/// own (`hyperbox_core::profile`), so it runs beside an installed Hyprpost.
 pub const APP_ID: &str = hyperbox_core::profile::APP_ID;
 /// The installed icon's name: the release app ID, also in a dev profile, which installs no icon.
-pub const ICON_NAME: &str = "email.hyperbox.Hyperbox";
+pub const ICON_NAME: &str = "app.hyprpost.Hyprpost";
 /// The command-line flag for a start without a window, as start at login uses it.
 pub const BACKGROUND_FLAG: &str = "--background";
 #[cfg(target_os = "linux")]

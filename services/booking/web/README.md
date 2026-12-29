@@ -10,7 +10,7 @@ services/booking/web/
   app.css             Hyprpost tokens (OKLCH, dark first, light by system) and the responsive layout
   app.js              Client router, __BOOT__ hydration + fetch fallback, embed resize observer
   embed.js            Standalone embed script (inline, pop-up badge widget, pop-up link)
-  favicon.svg         The app icon (Hyperbox Brand hand-off: hyperbox.svg)
+  favicon.svg         The app icon (crates/desktop/data/icons/brand/hyperbox.svg)
   lib/
     api.js            Public API client
     dom.js            DOM helper, icons, card and state card, safe link and paragraph renderer

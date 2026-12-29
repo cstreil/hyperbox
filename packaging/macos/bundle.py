@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Makes the macOS app bundle from a built `hyperbox` binary: the Info.plist, the binary, the icon and
+"""Makes the macOS app bundle from a built `hyprpost` binary: the Info.plist, the binary, the icon and
 the sounds, nothing else. The release build (build.sh) then runs macdeployqt on it; a dev build
 (tools/hb.py) runs the bundle as it is, with Qt from Homebrew.
 
@@ -7,7 +7,7 @@ the sounds, nothing else. The release build (build.sh) then runs macdeployqt on 
 
 macOS gives notifications, the Keychain's app name, a login item and the Dock icon only to an app
 bundle with a bundle identifier, so a bare binary cannot do what the installed app does. A dev
-profile gets its own bundle identifier (email.hyperbox.Hyperbox.<profile>), name and icon, as its
+profile gets its own bundle identifier (app.hyprpost.Hyprpost.<profile>), name and icon, as its
 desktop entry does on Linux (crates/app/src/dev_launcher.rs)."""
 import argparse
 import pathlib
@@ -17,7 +17,7 @@ import subprocess
 HERE = pathlib.Path(__file__).resolve().parent
 ICONS = HERE.parents[1] / 'crates' / 'desktop' / 'data' / 'icons' / 'macos'
 SOUNDS = HERE.parents[1] / 'crates' / 'desktop' / 'data' / 'sounds'
-APP_ID = 'email.hyperbox.Hyperbox'
+APP_ID = 'app.hyprpost.Hyprpost'
 
 
 def make(binary, app, version, dev=None):
@@ -27,9 +27,9 @@ def make(binary, app, version, dev=None):
     contents = app / 'Contents'
     (contents / 'MacOS').mkdir(parents=True)
     (contents / 'Resources').mkdir()
-    name = 'Hyperbox' if dev is None else f'Hyperbox {dev}'
+    name = 'Hyprpost' if dev is None else f'Hyprpost {dev}'
     bundle_id = APP_ID if dev is None else f'{APP_ID}.{dev}'
-    scheme = 'hyperbox' if dev is None else f'hyperbox-{dev.lower()}'.replace('_', '-')
+    scheme = 'hyprpost' if dev is None else f'hyprpost-{dev.lower()}'.replace('_', '-')
     plist = (HERE / 'Info.plist').read_text()
     # macOS allows only numbers here: a nightly (0.1.86-nightly.3) shows the version it leads to.
     number = version.split('-')[0]
@@ -37,13 +37,13 @@ def make(binary, app, version, dev=None):
         plist = plist.replace(key, value)
     (contents / 'Info.plist').write_text(plist)
     (contents / 'PkgInfo').write_text('APPL????')
-    shutil.copy2(binary, contents / 'MacOS' / 'hyperbox')
+    shutil.copy2(binary, contents / 'MacOS' / 'hyprpost')
     # The icon (crates/desktop/data/icons/macos/build.py): Assets.car for macOS 26 and later, which draw
     # it with Liquid Glass and its dark, clear and tinted looks (CFBundleIconName), and the .icns for
     # older macOS (CFBundleIconFile).
     suffix = '' if dev is None else '-dev'
     shutil.copy2(ICONS / f'Assets{suffix}.car', contents / 'Resources' / 'Assets.car')
-    shutil.copy2(ICONS / f'hyperbox{suffix}.icns', contents / 'Resources' / 'hyperbox.icns')
+    shutil.copy2(ICONS / f'hyprpost{suffix}.icns', contents / 'Resources' / 'hyprpost.icns')
     # A notification names its sound by a file here (crates/desktop/src/sound.rs).
     for sound in sorted(SOUNDS.glob('*.wav')):
         shutil.copy2(sound, contents / 'Resources' / sound.name)

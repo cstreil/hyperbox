@@ -1,12 +1,9 @@
 //! The setup and "Turn on booking": the link check, the setup the host makes on this computer,
 //! each step of turning on (kept as it finishes), the calendars and "Turn off booking".
 
-use std::sync::Arc;
-
 use hyperbox_auth::{BOOKING_ACCOUNT, SecretKind};
 use hyperbox_booking::local;
 use hyperbox_booking::model::*;
-use hyperbox_booking::wire::{HttpWire, Wire, base_url};
 use hyperbox_booking::{Client, Edit};
 use hyperbox_core::contract::Error;
 use hyperbox_core::contract::model::AccountId;
@@ -14,8 +11,7 @@ use hyperbox_core::contract::model::AccountId;
 use super::access::step_refusal;
 use super::defaults::{Listed, Source, defaults, first_event_types, host_name, slug_candidates};
 use super::{
-    Answer, Bookings, Consent, Kind, MODE, Mode, Offline, Reach, Refusal, Turning, service,
-    source_kind, system_zone,
+    Answer, Bookings, Consent, Kind, Reach, Refusal, Turning, service, source_kind, system_zone,
 };
 use crate::i18n::tr;
 
@@ -23,6 +19,11 @@ impl Bookings {
     /// Whether `slug` is free. A taken link comes with up to three free ones: the host's name's
     /// links (`name`), the link with the first name, then the service's own suggestions.
     pub async fn slug_check(&self, slug: &str, name: &str) -> Answer<SlugCheck> {
+        if !self.is_configured().await {
+            return Err(Refusal::text(tr(
+                "Enter the booking server address in Settings › Booking first.",
+            )));
+        }
         let slug = slug.trim().to_lowercase();
         if slug.is_empty() {
             return Err(Refusal::text(tr("Enter a link name.")));
@@ -78,6 +79,11 @@ impl Bookings {
     /// writable calendar checked, bookings into the first Google account's main calendar, and
     /// weekdays 9 to 5 in the computer's zone. The link is the first free one of the name's.
     pub async fn start_setup(&self) -> Answer<local::Setup> {
+        if !self.is_configured().await {
+            return Err(Refusal::text(tr(
+                "Enter the booking server address in Settings › Booking first.",
+            )));
+        }
         if let Some(setup) = self.state.lock().await.local.data.setup.clone() {
             return Ok(setup);
         }
@@ -160,6 +166,11 @@ impl Bookings {
     /// events grant asks for it in the browser) and the calendars, then the hours and the event
     /// types. Each step is kept as it finishes; another try starts after the last one that did.
     pub async fn turn_on(&self, consent: &dyn Consent) -> Answer<Host> {
+        if !self.is_configured().await {
+            return Err(Refusal::text(tr(
+                "Enter the booking server address in Settings › Booking first.",
+            )));
+        }
         let setup = self
             .state
             .lock()
@@ -286,7 +297,19 @@ impl Bookings {
                 Err(f) => return Err(step_refusal(f)),
             }
         }
-        let fresh = Client::new(self.wire_of(&client));
+        let (server, signup_key) = {
+            let state = self.state.lock().await;
+            (state.server.clone(), state.signup_key.clone())
+        };
+        if !service().is_demo() && signup_key.is_none() {
+            return Err(Refusal::text(tr(
+                "Enter the booking server's sign-up key in Settings › Booking first.",
+            )));
+        }
+        let fresh = match &signup_key {
+            Some(key) => Client::new(self.live_wire(&server)).with_signup_key(key),
+            None => Client::new(self.live_wire(&server)),
+        };
         let signed = fresh
             .sign_up(&SignUp {
                 slug: setup.slug.clone(),
@@ -423,23 +446,11 @@ impl Bookings {
         let mut state = self.state.lock().await;
         state.epoch += 1;
         state.local.clear();
-        state.client = Client::new(self.wire_of(&state.client));
+        state.local.data.server = state.server.clone();
+        state.client = Client::new(self.live_wire(&state.server));
         state.reach = Reach::Ok;
         Self::save(&state);
         self.publish(&state);
         Ok(())
-    }
-
-    fn wire_of(&self, _client: &Client) -> Arc<dyn Wire> {
-        if let Some(demo) = self.demo.lock().ok().and_then(|d| d.clone()) {
-            return demo;
-        }
-        match MODE.get() {
-            Some(Mode::Real { offline: false, .. }) => match HttpWire::new(&base_url()) {
-                Ok(wire) => Arc::new(wire),
-                Err(_) => Arc::new(Offline),
-            },
-            _ => Arc::new(Offline),
-        }
     }
 }

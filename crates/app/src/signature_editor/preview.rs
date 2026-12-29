@@ -3,7 +3,7 @@
 //! URLs so nothing is fetched, the mail HTML with the images on the image host, and the HTML
 //! mode's code, one block per line.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use base64::Engine;
 use hyperbox_signature::{
@@ -27,11 +27,17 @@ impl IconCache {
     }
 }
 
-/// The image host's address of these bytes: the host names an image by its SHA-256.
-pub fn hosted_url(bytes: &[u8], ext: &str) -> String {
+/// The image host's address of these bytes on the person's image server (`base`, empty: the
+/// original host, for signatures that already have their images there). The host names an image
+/// by its SHA-256.
+pub fn hosted_url(bytes: &[u8], ext: &str, base: &str) -> String {
     let hash = Sha256::digest(bytes);
     let hex: String = hash.iter().map(|b| format!("{b:02x}")).collect();
-    format!("{IMAGE_HOST}{hex}.{ext}")
+    if base.trim().is_empty() {
+        format!("{IMAGE_HOST}{hex}.{ext}")
+    } else {
+        format!("{}{hex}.{ext}", hyperbox_signature::image_prefix(base))
+    }
 }
 
 pub fn data_url(bytes: &[u8], mime: &str) -> String {
@@ -65,7 +71,51 @@ pub struct IconSet {
     pub pngs: Vec<Vec<u8>>,
 }
 
-pub fn icons(sig: &Signature, cache: &mut IconCache) -> IconSet {
+/// Every image address of the original host in `html`.
+pub fn legacy_urls(html: &str) -> BTreeSet<String> {
+    let mut out = BTreeSet::new();
+    let mut rest = html;
+    while let Some(at) = rest.find(IMAGE_HOST) {
+        let tail = &rest[at..];
+        let end = tail
+            .find(|c: char| c.is_whitespace() || matches!(c, '"' | '\'' | '<' | '>' | ')' | ','))
+            .unwrap_or(tail.len());
+        let url = &tail[..end];
+        if hyperbox_signature::is_hosted_image(url) {
+            out.insert(url.to_owned());
+        }
+        rest = &tail[IMAGE_HOST.len()..];
+    }
+    out
+}
+
+/// The images of the original host in a stored signature (its mail HTML, own HTML and logo).
+pub fn legacy_from_stored(stored: &serde_json::Value) -> BTreeSet<String> {
+    let mut out = BTreeSet::new();
+    for key in ["mail", "html"] {
+        if let Some(html) = stored.get(key).and_then(serde_json::Value::as_str) {
+            out.extend(legacy_urls(html));
+        }
+    }
+    if let Some(logo) = stored
+        .pointer("/fields/logo/url")
+        .and_then(serde_json::Value::as_str)
+        && hyperbox_signature::is_hosted_image(logo)
+    {
+        out.insert(logo.to_owned());
+    }
+    out
+}
+
+/// The link icons of `sig`. `legacy`: the original host's images already in the signature stay
+/// unchanged and are never uploaded again; new icons go to `base` only when it is set. `None`
+/// (tests and captures that fake an upload) keeps the original host for every icon.
+pub fn icons(
+    sig: &Signature,
+    cache: &mut IconCache,
+    base: &str,
+    legacy: Option<&BTreeSet<String>>,
+) -> IconSet {
     let tone = sig.accent.tones().icon;
     let mut set = IconSet {
         hosted: Icons::new(),
@@ -74,9 +124,19 @@ pub fn icons(sig: &Signature, cache: &mut IconCache) -> IconSet {
     };
     for kind in icon_kinds(sig) {
         if let Some(png) = cache.png(kind, tone) {
-            set.hosted.insert(kind, hosted_url(&png, "png"));
-            set.data.insert(kind, data_url(&png, "image/png"));
-            set.pngs.push(png);
+            let old = hosted_url(&png, "png", "");
+            match legacy {
+                Some(set_legacy) if set_legacy.contains(&old) => {
+                    set.hosted.insert(kind, old);
+                    set.data.insert(kind, data_url(&png, "image/png"));
+                }
+                Some(_) if base.trim().is_empty() => {}
+                _ => {
+                    set.hosted.insert(kind, hosted_url(&png, "png", base));
+                    set.data.insert(kind, data_url(&png, "image/png"));
+                    set.pngs.push(png);
+                }
+            }
         }
     }
     set
@@ -104,12 +164,17 @@ fn page(body: &str) -> String {
 }
 
 /// The person's own HTML keeps the images of any `https:` address; a design made by Hyperbox or
-/// AI has its images on the image host.
-pub fn policy(design: Design) -> Policy {
+/// AI has its images on the image host, or the person's own image server at `base`.
+pub fn policy(design: Design, base: &str) -> Policy {
     Policy {
         remote_images: match design {
             Design::Custom => RemoteImages::Https,
             Design::Builtin(_) | Design::Ai => RemoteImages::Drop,
+        },
+        image_hosts: if base.trim().is_empty() {
+            Vec::new()
+        } else {
+            vec![base.trim_end_matches('/').to_owned()]
         },
         ..Policy::default()
     }
@@ -121,17 +186,25 @@ pub fn image_data_url(bytes: &[u8]) -> String {
 }
 
 /// The mail HTML, with the images at their addresses, through the sanitizer.
-pub fn mail_html(sig: &Signature, set: &IconSet) -> Option<String> {
+pub fn mail_html(sig: &Signature, set: &IconSet, base: &str) -> Option<String> {
     let html = render(sig, &set.hosted, Paper::Light);
-    sanitize(&html, &policy(sig.design)).ok().map(|c| c.html)
+    sanitize(&html, &policy(sig.design, base))
+        .ok()
+        .map(|c| c.html)
 }
 
-pub fn render_all(sig: &Signature, cache: &mut IconCache, images: &[LocalLogo]) -> Rendered {
-    let set = icons(sig, cache);
+pub fn render_all(
+    sig: &Signature,
+    cache: &mut IconCache,
+    images: &[LocalLogo],
+    base: &str,
+    legacy: Option<&BTreeSet<String>>,
+) -> Rendered {
+    let set = icons(sig, cache, base, legacy);
     // The preview: the same HTML with the images as data, so nothing is fetched.
     let mut shown = sig.clone();
     if shown.design == Design::Custom
-        && let Ok(clean) = sanitize(&shown.html, &policy(shown.design))
+        && let Ok(clean) = sanitize(&shown.html, &policy(shown.design, base))
     {
         shown.html = clean.html;
     }
@@ -214,7 +287,7 @@ mod tests {
                     label: None,
                 }],
                 logo: Some(Logo {
-                    url: hosted_url(b"logo", "png"),
+                    url: hosted_url(b"logo", "png", ""),
                     width: 256,
                     height: 256,
                     size: LogoSize::M,
@@ -232,7 +305,7 @@ mod tests {
             data: data_url(b"logo", "image/png"),
         };
         let mut cache = IconCache::default();
-        let r = render_all(&s, &mut cache, &[logo]);
+        let r = render_all(&s, &mut cache, &[logo], "", None);
         for html in [&r.light, &r.dark] {
             assert!(!html.contains(IMAGE_HOST), "{html}");
             assert!(html.contains("data:image/png;base64,"));
@@ -242,14 +315,25 @@ mod tests {
             r.source.contains(IMAGE_HOST),
             "the code shows the hosted images"
         );
-        let mail = mail_html(&s, &icons(&s, &mut cache)).unwrap();
+        let mail = mail_html(&s, &icons(&s, &mut cache, "", None), "").unwrap();
         assert!(mail.contains(IMAGE_HOST) && !mail.contains("data:"));
     }
 
     #[test]
     fn hosted_urls_are_the_hosts_names() {
-        let url = hosted_url(b"abc", "png");
+        let url = hosted_url(b"abc", "png", "");
         assert!(hyperbox_signature::is_hosted_image(&url), "{url}");
+        let custom = hosted_url(b"abc", "png", "https://img.example.com/");
+        assert!(
+            hyperbox_signature::is_hosted_image_at(&custom, "https://img.example.com"),
+            "{custom}"
+        );
+        assert!(custom.starts_with("https://img.example.com/i/"));
+        let policy = policy(Design::Builtin(Builtin::Plain), "https://img.example.com");
+        assert!(
+            policy.hosted(&custom) && policy.hosted(&url),
+            "both hosts stay valid"
+        );
     }
 
     #[test]
@@ -263,7 +347,7 @@ mod tests {
             "<a href=\"{url}\"><img src=\"{url}\" alt=\"Acme\"></a><img src=\"{longer}\"><div>Lina</div>"
         );
         let mut cache = IconCache::default();
-        let r = render_all(&s, &mut cache, &[]);
+        let r = render_all(&s, &mut cache, &[], "", None);
         for html in [&r.light, &r.dark] {
             assert!(html.contains(&format!("src=\"{written}\"")), "{html}");
         }
@@ -271,18 +355,58 @@ mod tests {
             url: url.to_owned(),
             data: image_data_url(b"logo"),
         };
-        let r_loaded = render_all(&s, &mut cache, &[local]);
+        let r_loaded = render_all(&s, &mut cache, &[local], "", None);
         for html in [&r_loaded.light, &r_loaded.dark] {
             assert!(html.contains("<img src=\"data:image/*;base64,"), "{html}");
             assert!(!html.contains(&format!("src=\"{written}\"")), "{html}");
             assert!(html.contains(&format!("href=\"{written}\"")), "{html}");
             assert!(html.contains(&format!("src=\"{longer}\"")), "{html}");
         }
-        let mail = mail_html(&s, &icons(&s, &mut cache)).unwrap();
+        let mail = mail_html(&s, &icons(&s, &mut cache, "", None), "").unwrap();
         assert!(mail.contains(&format!("src=\"{written}\"")), "{mail}");
         s.design = Design::Ai;
-        let mail = mail_html(&s, &icons(&s, &mut cache)).unwrap();
+        let mail = mail_html(&s, &icons(&s, &mut cache, "", None), "").unwrap();
         assert!(!mail.contains("<img"), "an AI design: {mail}");
+    }
+
+    #[test]
+    fn new_icons_need_an_image_server_and_legacy_ones_are_never_uploaded_again() {
+        let mut s = sig();
+        s.fields.logo = None;
+        s.fields.links.push(Link {
+            url: "github.com/lina".into(),
+            label: None,
+        });
+        let mut cache = IconCache::default();
+        let empty = BTreeSet::new();
+        let none = icons(&s, &mut cache, "", Some(&empty));
+        assert!(
+            none.hosted.is_empty() && none.pngs.is_empty(),
+            "no server, no icon URLs"
+        );
+        let mail = mail_html(&s, &none, "").unwrap();
+        assert!(!mail.contains(IMAGE_HOST), "{mail}");
+        assert!(mail.contains("linkedin.com/in/lina"), "{mail}");
+
+        let old = icons(&s, &mut cache, "", None);
+        let old_linkedin = old.hosted[&LinkKind::LinkedIn].clone();
+        let old_github = old.hosted[&LinkKind::GitHub].clone();
+        let mut legacy = BTreeSet::new();
+        legacy.insert(old_linkedin.clone());
+        let kept = icons(&s, &mut cache, "https://img.example.com", Some(&legacy));
+        assert_eq!(kept.hosted[&LinkKind::LinkedIn], old_linkedin);
+        assert!(kept.hosted[&LinkKind::GitHub].starts_with("https://img.example.com/i/"));
+        assert_eq!(kept.pngs.len(), 1, "only the new GitHub icon is uploaded");
+        let mut no_server = BTreeSet::new();
+        no_server.insert(old_linkedin.clone());
+        let kept_only = icons(&s, &mut cache, "", Some(&no_server));
+        assert_eq!(kept_only.hosted.len(), 1);
+        assert_eq!(kept_only.hosted[&LinkKind::LinkedIn], old_linkedin);
+        assert!(
+            kept_only.pngs.is_empty(),
+            "legacy images are never uploaded again"
+        );
+        let _ = old_github;
     }
 
     #[test]

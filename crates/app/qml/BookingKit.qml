@@ -17,6 +17,9 @@ QtObject {
     }
     readonly property bool turnedOn: snapshot.on ?? false
     readonly property bool loaded: snapshot.loaded ?? false
+    // The person's own booking server is set (an address in Settings › Booking). Without one
+    // the app makes no booking request at all.
+    readonly property bool configured: snapshot.configured ?? false
     readonly property var host: snapshot.host ?? null
     readonly property var setup: snapshot.setup ?? null
     readonly property var turning: snapshot.turning ?? null
@@ -45,8 +48,11 @@ QtObject {
             if (Booking.accountsJson && Booking.accountsJson !== "[]") kit.loadAccounts()
         }
     }
-    // "book.<domain>/" (the demo), else the booking service's host
-    readonly property string base: Booking.linkBase + "/"
+    // "book.<domain>/" (the demo), else the configured booking server's host without the scheme.
+    readonly property string base: {
+        const server = String(snapshot.server ?? "").replace(/^https?:\/\//, "").replace(/\/+$/, "")
+        return server === "" ? "" : server + "/"
+    }
     readonly property string slug: host?.slug ?? setup?.slug ?? ""
     readonly property string link: base + slug
     readonly property string url: "https://" + link

@@ -455,7 +455,7 @@ mod tests {
             // answers instead of exiting immediately on EOF.
             tokio::time::sleep(Duration::from_millis(40)).await;
             s_write
-                .write_all(b"{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"serverInfo\":{\"name\":\"hyperbox\"}}}\n")
+                .write_all(b"{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"serverInfo\":{\"name\":\"hyprpost\"}}}\n")
                 .await
                 .unwrap();
             s_write.flush().await.unwrap();
@@ -483,7 +483,7 @@ mod tests {
 
         let answer: serde_json::Value = serde_json::from_slice(&out).unwrap();
         assert_eq!(answer["id"], 1);
-        assert_eq!(answer["result"]["serverInfo"]["name"], "hyperbox");
+        assert_eq!(answer["result"]["serverInfo"]["name"], "hyprpost");
     }
 
     #[tokio::test]

@@ -3,8 +3,8 @@
 //! update to an unsigned or ad-hoc-signed app asks the person for Keychain access at most once
 //! instead of once per account.
 //!
-//! The default profile home (`~/.hyperbox` or `~/.hyperbox-<profile>`) keeps plain
-//! `<account id>/<kind>` entries in the JSON map and migrates pre-consolidation per-secret
+//! The default profile home (`~/.hyprpost` or `~/.hyprpost-<profile>`; before the rename
+//! `~/.hyperbox`) keeps plain `<account id>/<kind>` entries in the JSON map and migrates pre-consolidation per-secret
 //! Keychain items (`account` = `<account id>/<kind>`). Any other `HYPERBOX_HOME` prefixes its
 //! entries with `<sha256(home)>/` (canonicalized) so separate copies never collide with the
 //! default home or with each other, and never read or delete the default home's secrets. Every
@@ -111,7 +111,7 @@ fn scope_id_for_canonical(canonical_home: &Path) -> String {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) enum ProfileScope {
-    /// The default profile home (`~/.hyperbox` or `~/.hyperbox-<profile>`): keeps plain
+    /// The default profile home (`~/.hyprpost` or `~/.hyprpost-<profile>`) keeps plain
     /// `<account id>/<kind>` keys in the consolidated vault and migrates pre-consolidation
     /// per-secret Keychain items.
     Default,
@@ -259,6 +259,44 @@ fn decode_vault(bytes: &[u8]) -> Result<Vault> {
     Ok(Vault {
         entries: parsed.secrets,
     })
+}
+
+/// Copies the consolidated vault of `old` into `new`: an entry that `new` already has stays, the
+/// others are added. Reads `new` back to verify the copy. `old` is only read, and both items stay.
+/// Returns whether `old` had a vault item.
+pub(crate) fn copy_vault<O: KeychainStore, N: KeychainStore>(old: &O, new: &N) -> Result<bool> {
+    let Some(bytes) = old.get(VAULT_ACCOUNT)? else {
+        return Ok(false);
+    };
+    let old_vault = decode_vault(&bytes)?;
+    let _lock = new.lock()?;
+    let mut merged = match new.get(VAULT_ACCOUNT)? {
+        Some(bytes) => decode_vault(&bytes)?,
+        None => Vault::default(),
+    };
+    let mut changed = false;
+    for (key, value) in &old_vault.entries {
+        if !merged.entries.contains_key(key) {
+            merged.entries.insert(key.clone(), value.clone());
+            changed = true;
+        }
+    }
+    if changed {
+        let encoded = encode_vault(&merged.entries)?;
+        new.set(VAULT_ACCOUNT, &encoded)?;
+    }
+    let read_back = match new.get(VAULT_ACCOUNT)? {
+        Some(bytes) => decode_vault(&bytes)?,
+        None => Vault::default(),
+    };
+    for (key, value) in &merged.entries {
+        if read_back.entries.get(key) != Some(value) {
+            return Err(Error::Storage(
+                "the Keychain did not keep the copied secrets".into(),
+            ));
+        }
+    }
+    Ok(true)
 }
 
 pub(crate) struct VaultState<S: KeychainStore> {

@@ -89,16 +89,16 @@ mod tests {
     fn package(folder: &Path, name: &str, version: &str) -> VelopackAsset {
         let asset = VelopackAsset {
             Version: version.into(),
-            FileName: format!("Hyperbox-{name}-full.nupkg"),
+            FileName: format!("Hyprpost-{name}-full.nupkg"),
             ..VelopackAsset::default()
         };
         let mut zip = zip::ZipWriter::new(std::fs::File::create(file(folder, &asset)).unwrap());
-        zip.start_file("Hyperbox.nuspec", zip::write::SimpleFileOptions::default())
+        zip.start_file("Hyprpost.nuspec", zip::write::SimpleFileOptions::default())
             .unwrap();
         write!(
             zip,
-            "<package><metadata><id>Hyperbox</id><version>{version}</version>\
-             <title>Hyperbox</title><authors>Hyperbox</authors><mainExe>hyperbox</mainExe>\
+            "<package><metadata><id>Hyprpost</id><version>{version}</version>\
+             <title>Hyprpost</title><authors>Hyprpost</authors><mainExe>hyprpost</mainExe>\
              </metadata></package>"
         )
         .unwrap();

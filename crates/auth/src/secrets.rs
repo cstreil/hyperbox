@@ -29,6 +29,8 @@ pub enum SecretKind {
     /// The booking service's API key. It belongs to the install,
     /// not to an Account: the app keeps it under [`BOOKING_ACCOUNT`].
     BookingKey,
+    /// The person's booking server sign-up key (`X-Signup-Key`), kept with the booking API key.
+    BookingSignupKey,
     /// This install's key for the signature image host. It belongs to the install: the app
     /// keeps it under [`INSTALL_SECRETS`].
     ImageHostKey,
@@ -73,6 +75,7 @@ impl SecretKind {
             SecretKind::Password => "password",
             SecretKind::CalendarPassword => "calendar-password",
             SecretKind::BookingKey => "booking-api-key",
+            SecretKind::BookingSignupKey => "booking-signup-key",
             SecretKind::ImageHostKey => "image-host-key",
         }
     }

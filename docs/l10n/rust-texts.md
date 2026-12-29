@@ -37,7 +37,7 @@ also call keep their `Error` texts English; the UI passes them through `external
 date (`Di., 10. Nov. 2026 um 09:41`); `plain.rs`, `agents/host.rs`, `mime/src/snippet.rs` and
 `signature/src/sent.rs` recognize it. A German line counts as a quote header only when it has
 an `@` in the line or a `>` line follows, so `Am Montag schrieb mir der Vermieter Folgendes:`
-stays ordinary text; Hyperbox's own line always contains the sender's address. `Re:` and `Fwd:`
+stays ordinary text; Hyprpost's own line always contains the sender's address. `Re:` and `Fwd:`
 stay in the code; the forward header markers (`From:`, `Date:`, ...) stay English-source markers as
 described below.
 

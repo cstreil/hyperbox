@@ -20,9 +20,9 @@
   - The mail scope opens JMAP too ([its resource metadata](https://api.fastmail.com/.well-known/oauth-protected-resource/jmap/session)). The registration endpoint refuses the `urn:ietf:params:jmap:*` scopes as `invalid_client_metadata` (checked 2026-12-27).
   - The authorize page needs one `resource` parameter (RFC 8707) for each service, with the value from the issuer's `protected_resources`. Without it, Fastmail returns `invalid_target` after the login (seen 2026-12-27). One sign-in can name JMAP and CalDAV together: the consent page shows.
   - An account without a paid plan cannot allow an app: the consent page says "Choose a plan to use this feature" (seen 2026-12-27).
-  - Hyperbox can use one generic OAuth code path for Fastmail now, and for other servers when they adopt the draft.
+  - Hyprpost can use one generic OAuth code path for Fastmail now, and for other servers when they adopt the draft.
 - **JMAP mail** (RFC 8620/8621):
-  - Session: `https://api.fastmail.com/jmap/session`. It covers mail, submission and contacts. Its URLs name the account's regional servers, below `api.fastmail.com` (`phl.api.fastmail.com`) and `fastmailusercontent.com`, so Hyperbox allows the hosts below those two names (seen 2026-12-27).
+  - Session: `https://api.fastmail.com/jmap/session`. It covers mail, submission and contacts. Its URLs name the account's regional servers, below `api.fastmail.com` (`phl.api.fastmail.com`) and `fastmailusercontent.com`, so Hyprpost allows the hosts below those two names (seen 2026-12-27).
   - Push uses the session's `eventSourceUrl`, a URI template with `types`, `closeafter` and `ping` ([RFC 8620 §7.3](https://www.rfc-editor.org/rfc/rfc8620.html#section-7.3)). The client gets `StateChange` events and then calls `*/changes`.
   - `PushSubscription` exists, but it needs a server-side push endpoint, so a desktop client does not need it.
 - **JMAP Calendars:**
@@ -119,7 +119,7 @@ The `<authentication>OAuth2</authentication>` value works. The richer `<oAuth2>`
 - **GNOME Online Accounts:**
   - The WebDAV provider (GNOME 46+) has a simplified Fastmail setup: one app password with DAV scope, all endpoints found automatically ([GOA MR 223](https://gitlab.gnome.org/GNOME/gnome-online-accounts/-/merge_requests/223)).
   - The Microsoft 365 provider gives Mail, Calendar and Contacts from **GNOME 49**; before that it gave only OneDrive files. Evolution needs evolution-ews for it.
-  - GOA can be an optional source of accounts for Hyperbox: tokens over D-Bus, never on the GUI thread.
+  - GOA can be an optional source of accounts for Hyprpost: tokens over D-Bus, never on the GUI thread.
 
 **What makes their setup good:**
 1. The first screen asks only for the email address.

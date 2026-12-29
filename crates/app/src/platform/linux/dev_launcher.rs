@@ -53,7 +53,14 @@ pub fn integrate(data_home: &Path) -> Option<Integration> {
         return None;
     }
     let exe = std::env::current_exe().ok()?;
-    Some(install(&exe, icons(), data_home))
+    let outcome = install(&exe, icons(), data_home);
+    let old_id = crate::name_migration::old_app_id();
+    if old_id != profile::APP_ID
+        && let Some(path) = exe.to_str()
+    {
+        crate::name_migration::remove_old_launcher_files(&old_id, data_home, path);
+    }
+    Some(outcome)
 }
 
 /// The icon files, as paths relative to `icons/hicolor`.
@@ -83,7 +90,7 @@ mod tests {
         let entry =
             fs::read_to_string(dir.path().join(format!("applications/{APP_ID}.desktop"))).unwrap();
         assert!(
-            entry.contains(&format!("\nName=Hyperbox ({})\n", profile::NAME)),
+            entry.contains(&format!("\nName=Hyprpost ({})\n", profile::NAME)),
             "{entry}"
         );
         assert!(entry.contains(&format!("\nIcon={APP_ID}\n")), "{entry}");

@@ -1,6 +1,6 @@
 # Bench baselines
 
-The latest measured numbers for speed and memory, on Linux and macOS. Compare a new run against these
+The numbers recorded before the rename were measured on the original Hyperbox (now Hyprpost); the app is Hyprpost now. The latest measured numbers for speed and memory, on Linux and macOS. Compare a new run against these
 before you merge a change to lists, the reader, the render path, caches or threads. A new run that is
 the new baseline replaces the table here, in the same PR, with its date and build.
 
@@ -613,7 +613,7 @@ heap of 268 MB at 2 min.
 ## How to measure again
 
 - Make a store copy outside the repo, consistent while the app runs:
-  `sqlite3 ~/.hyperbox/mail.sqlite ".backup <copy>/mail.sqlite"`. Never commit it.
+  `sqlite3 ~/.hyprpost/mail.sqlite ".backup <copy>/mail.sqlite"` (`~/.hyperbox/mail.sqlite` before the rename). Never commit it.
 - Check a change against the baseline (about 7 minutes; solo, with nothing else on the GPU or CPU):
   `python3 tools/bench.py --headless --data <copy> --label <name> --compare docs/bench/2026-12-09-linux-baseline.json`.
   It writes `target/bench/<name>.md` and `.json`, prints the table and then the `FAIL` and `note:` lines.

@@ -13,7 +13,7 @@ use security_framework::passwords::{
 use zeroize::Zeroizing;
 
 use crate::keychain_vault::{
-    KeychainStore, ProfileScope, SERVICE, VaultKeychain, VaultState, acquire_file_lock,
+    KeychainStore, ProfileScope, SERVICE, VaultKeychain, VaultState, acquire_file_lock, copy_vault,
     lock_path_in,
 };
 use crate::secrets::{SecretKind, Secrets};
@@ -73,12 +73,14 @@ fn default_lock_path() -> PathBuf {
 }
 
 struct OsKeychain {
+    service: String,
     lock_path: PathBuf,
 }
 
 impl OsKeychain {
     fn new() -> Self {
         Self {
+            service: SERVICE.to_owned(),
             lock_path: default_lock_path(),
         }
     }
@@ -92,7 +94,7 @@ impl KeychainStore for OsKeychain {
     }
 
     fn get(&self, account: &str) -> Result<Option<Zeroizing<Vec<u8>>>> {
-        match get_generic_password(SERVICE, account) {
+        match get_generic_password(&self.service, account) {
             Ok(bytes) => Ok(Some(Zeroizing::new(bytes))),
             Err(e) if e.code() == ERR_SEC_ITEM_NOT_FOUND => Ok(None),
             Err(e) => Err(keychain_error("read the secret", e)),
@@ -100,17 +102,57 @@ impl KeychainStore for OsKeychain {
     }
 
     fn set(&self, account: &str, bytes: &[u8]) -> Result<()> {
-        set_generic_password(SERVICE, account, bytes)
+        set_generic_password(&self.service, account, bytes)
             .map_err(|e| keychain_error("save the secret", e))
     }
 
     fn delete(&self, account: &str) -> Result<()> {
-        match delete_generic_password(SERVICE, account) {
+        match delete_generic_password(&self.service, account) {
             Ok(()) => Ok(()),
             Err(e) if e.code() == ERR_SEC_ITEM_NOT_FOUND => Ok(()),
             Err(e) => Err(keychain_error("remove the secret", e)),
         }
     }
+}
+
+/// A read-only view of another app ID's Keychain items (the old name, docs/adr/fork-0004).
+struct OldKeychain {
+    service: String,
+}
+
+impl KeychainStore for OldKeychain {
+    type LockGuard = ();
+
+    fn lock(&self) -> Result<()> {
+        Ok(())
+    }
+
+    fn get(&self, account: &str) -> Result<Option<Zeroizing<Vec<u8>>>> {
+        match get_generic_password(&self.service, account) {
+            Ok(bytes) => Ok(Some(Zeroizing::new(bytes))),
+            Err(e) if e.code() == ERR_SEC_ITEM_NOT_FOUND => Ok(None),
+            Err(e) => Err(keychain_error("read the old secret", e)),
+        }
+    }
+
+    fn set(&self, _account: &str, _bytes: &[u8]) -> Result<()> {
+        Err(Error::Storage("the old Keychain item is read-only".into()))
+    }
+
+    fn delete(&self, _account: &str) -> Result<()> {
+        Err(Error::Storage("the old Keychain item is read-only".into()))
+    }
+}
+
+/// Copies the consolidated secrets item of `old_service` into this app ID's item, adds only
+/// entries that this app ID does not have yet, verifies by reading back and keeps both items.
+/// Returns whether the old service had a vault. An error (for example a refused Keychain prompt)
+/// leaves both items as they were.
+pub fn copy_legacy_keychain(old_service: &str) -> std::result::Result<bool, String> {
+    let old = OldKeychain {
+        service: old_service.to_owned(),
+    };
+    copy_vault(&old, &OsKeychain::new()).map_err(|e| e.to_string())
 }
 
 #[cfg(test)]

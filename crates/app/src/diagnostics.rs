@@ -99,7 +99,7 @@ pub fn report_url() -> String {
     };
     let (desktop, session) = info::desktop_session();
     let mut url =
-        url::Url::parse("https://github.com/cstreil/hyperbox/issues/new").expect("a valid URL");
+        url::Url::parse("https://github.com/cstreil/hyprpost/issues/new").expect("a valid URL");
     url.query_pairs_mut()
         .append_pair("template", "bug_report.yml")
         .append_pair("version", hyperbox_core::version())
@@ -111,7 +111,7 @@ pub fn report_url() -> String {
     url.into()
 }
 
-/// The logs folder as a person types it (`~/.hyperbox/logs`).
+/// The logs folder as a person types it (`~/.hyprpost/logs`).
 pub fn logs_folder() -> String {
     typed_path(&profile::logs())
 }

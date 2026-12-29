@@ -452,6 +452,7 @@ pub(super) mod tests {
                 .unwrap();
             let service = Service {
                 runtime,
+                settings_file: parts.settings_file,
                 engine: parts.engine,
                 reads: parts.reads,
                 accounts: tokio::sync::watch::Sender::new(parts.accounts),
@@ -822,7 +823,7 @@ pub(super) mod tests {
         assert_eq!(status, 400);
         assert!(
             page.contains(
-                "You signed in as other@example.com. Go back to Hyperbox and choose \
+                "You signed in as other@example.com. Go back to Hyprpost and choose \
                  someone@example.com on the Google page."
             ),
             "{page}"

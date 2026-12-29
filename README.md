@@ -1,15 +1,15 @@
 <p align="center">
-  <img src="docs/images/banner-dark.png#gh-dark-mode-only" alt="hyperbox. Hyper fast email client for the modern human, written in Rust. Free and open source. For Linux, macOS and Windows. Under it, the Hyperbox window: the sidebar with three accounts, the Unified Inbox and an open thread." width="880">
-<img src="docs/images/banner-light.png#gh-light-mode-only" alt="hyperbox. Hyper fast email client for the modern human, written in Rust. Free and open source. For Linux, macOS and Windows. Under it, the Hyperbox window: the sidebar with three accounts, the Unified Inbox and an open thread." width="880">
+  <img src="docs/images/banner-dark.png#gh-dark-mode-only" alt="Hyprpost. Hyper fast email client for the modern human, written in Rust. Free and open source. For Linux and macOS. Under it, the Hyprpost window: the sidebar with three accounts, the Unified Inbox and an open thread." width="880">
+<img src="docs/images/banner-light.png#gh-light-mode-only" alt="Hyprpost. Hyper fast email client for the modern human, written in Rust. Free and open source. For Linux and macOS. Under it, the Hyprpost window: the sidebar with three accounts, the Unified Inbox and an open thread." width="880">
 </p>
 
-> **This is an opinionated personal fork of Hyperbox by Hossam Saraya**, with changes mostly in UI and design. For the official app, its downloads, community and donations, go to the [original project](https://github.com/daedlock/hyperbox) or [hyperbox.email](https://hyperbox.email).
+> **Hyprpost is an independent fork of Hyperbox by Hossam Saraya**, with changes mostly in UI and design. It is not affiliated with Hossam Saraya, Hyprland or Omarchy, and it is free software under the GNU General Public License v3.0 or later. For the official app, its downloads, community and donations, go to the [original project](https://github.com/daedlock/hyperbox) or [hyperbox.email](https://hyperbox.email).
 
 <p align="center">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0--or--later-5a49f0?style=flat-square" alt="License: GPL-3.0-or-later"></a>
-  <img src="https://img.shields.io/badge/platform-Linux%20%C2%B7%20macOS-5a49f0?style=flat-square" alt="Platform: Linux and macOS">
-  <img src="https://img.shields.io/badge/Rust-2024-5a49f0?style=flat-square&logo=rust&logoColor=white" alt="Rust 2024 edition">
-  <img src="https://img.shields.io/badge/Qt-6%20%C2%B7%20QML-5a49f0?style=flat-square&logo=qt&logoColor=white" alt="Qt 6 and QML">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0--or--later-f2557a?style=flat-square" alt="License: GPL-3.0-or-later"></a>
+  <img src="https://img.shields.io/badge/platform-Linux%20%C2%B7%20macOS-f2557a?style=flat-square" alt="Platform: Linux and macOS">
+  <img src="https://img.shields.io/badge/Rust-2024-f2557a?style=flat-square&logo=rust&logoColor=white" alt="Rust 2024 edition">
+  <img src="https://img.shields.io/badge/Qt-6%20%C2%B7%20QML-f2557a?style=flat-square&logo=qt&logoColor=white" alt="Qt 6 and QML">
 </p>
 
 <p align="center">
@@ -17,7 +17,7 @@
   <a href="#what-this-fork-changes">Fork changes</a> ·
   <a href="#features">Features</a> ·
   <a href="#screenshots">Screenshots</a> ·
-  <a href="#how-hyperbox-compares">Compare</a> ·
+  <a href="#how-hyprpost-compares">Compare</a> ·
   <a href="#documentation">Docs</a> ·
   <a href="#support-the-original-hyperbox">Support the original</a> ·
   <a href="https://github.com/daedlock/hyperbox">Original project</a>
@@ -25,10 +25,8 @@
 
 <br>
 
-<img src="docs/images/dark-film.webp#gh-dark-mode-only" alt="The first start of Hyperbox: Add your first account, the address, the provider found, the app password, the checks, Getting your mail, and the Unified Inbox with three accounts.">
-<img src="docs/images/light-film.webp#gh-light-mode-only" alt="The first start of Hyperbox: Add your first account, the address, the provider found, the app password, the checks, Getting your mail, and the Unified Inbox with three accounts.">
 
-<p align="center"><a href="https://hyperbox.email/">Hyperbox</a> is an email client for <a href="https://hyperbox.email/email-client-for-linux">Linux</a>, <a href="https://hyperbox.email/email-client-for-mac">macOS</a> and <a href="https://hyperbox.email/email-client-for-windows">Windows</a>.<br>Every account in one calm window. A calendar and booking links beside your mail.<br>Your mail stays on your computer.</p>
+<p align="center"><a href="https://hyprpost.app/">Hyprpost</a> is an independent fork of <a href="https://hyperbox.email/">Hyperbox</a>, an email client for Linux and macOS. Every account in one calm window. A calendar and booking links beside your mail. Your mail stays on your computer.</p>
 
 <table align="center">
   <tr>
@@ -43,25 +41,25 @@
 - **A calmer mail and calendar view.** In wide windows with the sidebar open, one navigation column holds a Mail | Calendar switch. Thread rows have two lines, the reader has no cards, and secondary text stays at 4.5:1 contrast or more.
 - **Choice after archive, delete or move.** You choose whether the next thread opens or nothing opens.
 - **Folders show as a tree.** A folder without a role shows its full path (`Work/Clients`), on IMAP and JMAP too, and each level opens and closes in the sidebar. Drag a thread to a folder in the sidebar to move it there.
-- **On Omarchy, Hyperbox follows your Omarchy theme.** It shows the theme's own colors and changes with it. A switch in Settings › Appearance gives you Hyperbox's modes and themes back. Other desktops do not change.
-- **Hyperbox sits in the Omarchy bar, if you want.** A switch in Settings › General puts a widget on the bar. Its icon changes color when new mail came since you last looked, and its popup shows your unread mail and what is left of today. You can move it to any place on the bar.
+- **On Omarchy, Hyprpost follows your Omarchy theme.** It shows the theme's own colors and changes with it. A switch in Settings › Appearance gives you Hyprpost's modes and themes back. Other desktops do not change.
+- **Hyprpost sits in the Omarchy bar, if you want.** A switch in Settings › General puts a widget on the bar. Its icon changes color when new mail came since you last looked, and its popup shows your unread mail and what is left of today. You can move it to any place on the bar.
 - **Mailflare works over JMAP.** Mailflare IDs with `~` work, and each address maps to a mailbox over its folders. Sender and subject come from the parsed message, since Mailflare sends no headers, and mail to Bcc recipients is delivered too. Since Mailflare 0.5.8 its web UI has labels, not folders: mail moved to a folder over JMAP shows nowhere in the web UI, and a label set there does not show over JMAP.
 - **Usage data is off by default.** Nothing is recorded or sent until you turn it on.
-- **Google accounts use an app password; no new Microsoft accounts for now.** Google sign-in in the browser is not part of this fork, so every Google entry (the chooser, a typed Gmail address, a Google account from another mail app) opens the app password page: IMAP and SMTP with a 16-letter app password. An app password needs 2-Step Verification on the Google account; accounts in Advanced Protection or with an admin that blocks app passwords cannot make one. Google Calendar needs your own Google app and is optional; mail works without it. Microsoft accounts are not offered for new accounts, and accounts that already exist in Hyperbox keep working. Other accounts use IMAP, SMTP or JMAP with a password, including a JMAP server typed by hand in account setup.
+- **Google accounts use an app password; no new Microsoft accounts for now.** Google sign-in in the browser is not part of this fork, so every Google entry (the chooser, a typed Gmail address, a Google account from another mail app) opens the app password page: IMAP and SMTP with a 16-letter app password. An app password needs 2-Step Verification on the Google account; accounts in Advanced Protection or with an admin that blocks app passwords cannot make one. Google Calendar needs your own Google app and is optional; mail works without it. Microsoft accounts are not offered for new accounts, and accounts that already exist in Hyprpost keep working. Other accounts use IMAP, SMTP or JMAP with a password, including a JMAP server typed by hand in account setup.
 
 ## Install
 
-This fork provides release builds for Linux x86_64, Linux aarch64 and macOS on Apple silicon (M1 and later). Download them from the [releases page of this fork](https://github.com/cstreil/hyperbox/releases). Those releases update themselves from this fork's GitHub releases.
+Hyprpost provides release builds for Linux x86_64, Linux aarch64 and macOS on Apple silicon (M1 and later). Download them from the [releases page of this fork](https://github.com/cstreil/hyprpost/releases). Those releases update themselves from this fork's GitHub releases.
 
 On Linux and macOS, the recommended way is the fork's install script:
 
 ```sh
-curl -fsSL https://github.com/cstreil/hyperbox/releases/latest/download/install.sh | sh
+curl -fsSL https://github.com/cstreil/hyprpost/releases/latest/download/install.sh | sh
 ```
 
-On Linux it installs the AppImage for your architecture (`x86_64`, or `aarch64` on ARM) as `~/Applications/Hyperbox.AppImage`, also on Arch and Omarchy. The x86_64 AppImage needs glibc 2.35 (Ubuntu 22.04, Debian 12, Fedora 36 and later); the aarch64 AppImage needs glibc 2.39 (Ubuntu 24.04, Debian 13, Fedora 40 and later). On macOS it installs the arm64 DMG's app. The [install guide](docs/install.md) has the details and the macOS first-open note.
+On Linux it installs the AppImage for your architecture (`x86_64`, or `aarch64` on ARM) as `~/Applications/Hyprpost.AppImage`, also on Arch and Omarchy. The x86_64 AppImage needs glibc 2.35 (Ubuntu 22.04, Debian 12, Fedora 36 and later); the aarch64 AppImage needs glibc 2.39 (Ubuntu 24.04, Debian 13, Fedora 40 and later). On macOS it installs the arm64 DMG's app as `Hyprpost.app`. An installed Hyperbox of this fork is replaced and its data is kept. The [install guide](docs/install.md) has the details and the macOS first-open note.
 
-The original project's downloads (the AUR package, the Nix flake, the Windows installer and `hyperbox.email`) install the original Hyperbox, not this fork. The fork's own source is in this repository.
+The original project's downloads (the AUR package, the Nix flake, the Windows installer and `hyperbox.email`) install the original Hyperbox, not Hyprpost. Hyprpost's own source is in this repository.
 
 <details>
 <summary><b>Build from source</b></summary>
@@ -73,7 +71,7 @@ Rust 1.89 or later, Qt 6 (Quick, Multimedia), clang and [sccache](https://github
 sudo pacman -S --needed base-devel git clang rustup sqlite \
     qt6-base qt6-declarative qt6-shadertools qt6-svg qt6-multimedia
 rustup default stable && cargo install sccache --locked
-git clone https://github.com/cstreil/hyperbox.git && cd hyperbox
+git clone https://github.com/cstreil/hyprpost.git && cd hyprpost
 cargo run --release -- --demo     # demo accounts first
 ```
 
@@ -104,7 +102,7 @@ More: [install guide](docs/install.md) · [dev setup](CONTRIBUTING.md)
 
 ## Screenshots
 
-The banner, the film and the screenshots below show the original Hyperbox design. This fork changes the look of the mail and calendar view.
+The banner, the film and the screenshots below show the original Hyperbox design. Hyprpost changes the look of the mail and calendar view.
 
 <table>
   <tr>
@@ -133,9 +131,9 @@ The banner, the film and the screenshots below show the original Hyperbox design
   </tr>
 </table>
 
-## How Hyperbox compares
+## How Hyprpost compares
 
-Hyperbox lays HTML mail out with [litehtml](https://github.com/litehtml/litehtml) and draws it on the GPU itself, without a browser. For the comparison table with other mail apps, see the [original project's README](https://github.com/daedlock/hyperbox#how-hyperbox-compares).
+Hyprpost lays HTML mail out with [litehtml](https://github.com/litehtml/litehtml) and draws it on the GPU itself, without a browser. For the comparison table with other mail apps, see the [original project's README](https://github.com/daedlock/hyperbox#how-hyperbox-compares).
 
 ## More
 
@@ -154,9 +152,9 @@ Hyperbox lays HTML mail out with [litehtml](https://github.com/litehtml/litehtml
 | A JMAP server, such as Stalwart | Password | JMAP, found from your address or typed, with push | CalDAV, with push when it is on the same server |
 | Any other server | Password | IMAP, SMTP, found from your address | CalDAV, when the server publishes it |
 
-This fork offers no new Microsoft accounts for now: a Microsoft address typed in account setup is refused. Google accounts connect with an app password over IMAP and SMTP; Google sign-in in the browser is not part of this fork. An app password needs 2-Step Verification on the Google account; accounts in Advanced Protection or with an admin that blocks app passwords cannot make one. Accounts that already exist in Hyperbox keep working. Other accounts use IMAP, SMTP or JMAP with a password.
+This fork offers no new Microsoft accounts for now: a Microsoft address typed in account setup is refused. Google accounts connect with an app password over IMAP and SMTP; Google sign-in in the browser is not part of this fork. An app password needs 2-Step Verification on the Google account; accounts in Advanced Protection or with an admin that blocks app passwords cannot make one. Accounts that already exist in Hyprpost keep working. Other accounts use IMAP, SMTP or JMAP with a password.
 
-Type your address, and Hyperbox finds the servers. For a custom domain, it reads the domain's mail records. When a server offers JMAP (`/.well-known/jmap` or a `_jmap._tcp` record), Hyperbox uses it in place of IMAP and SMTP: one connection reads, sends and pushes new mail and calendar changes, so nothing polls.
+Type your address, and Hyprpost finds the servers. For a custom domain, it reads the domain's mail records. When a server offers JMAP (`/.well-known/jmap` or a `_jmap._tcp` record), Hyprpost uses it in place of IMAP and SMTP: one connection reads, sends and pushes new mail and calendar changes, so nothing polls.
 
 </details>
 
@@ -179,10 +177,10 @@ Press <kbd>?</kbd> in the app to see every shortcut. Settings › Keyboard chang
 
 <a name="usage-data"></a>
 <details>
-<summary><b>Usage data: what Hyperbox sends</b></summary>
+<summary><b>Usage data: what Hyprpost sends</b></summary>
 <br>
 
-Hyperbox sends no usage data unless you turn it on. Anonymous usage data shows which features people use and what breaks. Never your mail.
+Hyprpost sends no usage data unless you turn it on. Anonymous usage data shows which features people use and what breaks. Never your mail.
 
 **Turn it on or off:** Settings › General › Send anonymous usage data. With `DO_NOT_TRACK=1` or `HYPERBOX_NO_ANALYTICS=1`, the switch stays off. Debug builds and `--demo` send nothing.
 
@@ -193,7 +191,7 @@ Hyperbox sends no usage data unless you turn it on. Anonymous usage data shows w
 - the type of each account (Gmail, Microsoft, IMAP), never its address;
 - feature use, as counts per day;
 - memory use (one rounded number a day);
-- which AI agent tools are called and whether Hyperbox allowed them, never what they read or wrote;
+- which AI agent tools are called and whether Hyprpost allowed them, never what they read or wrote;
 - start and sync times, crashes, hangs and error types, with code addresses, never memory contents or error text.
 
 **It never sends:** addresses, names, subjects, mail text, search words, folder names, events, file names or URLs.
@@ -214,20 +212,20 @@ Every event is a typed value in the code, and the server drops any field it does
 | [Security](SECURITY.md) | How to report a vulnerability in private, and what is in scope. |
 | [Contributing](CONTRIBUTING.md) | The crates, the dev tools, and the rules for a good change. |
 | [Decisions](docs/adr/) | Architecture decision records. |
-| [Glossary](CONTEXT.md) | The words Hyperbox uses in code and UI. |
+| [Glossary](CONTEXT.md) | The words Hyprpost uses in code and UI. |
 | [Agent rules](CLAUDE.md) | The rules for Claude Code agents, and [lessons by area](docs/agents/). |
 
 ## Google security audit (CASA)
 
 To let people sign in to Gmail with Google, an app that reads mail must pass Google's verification, and that includes an independent security audit: [CASA](https://appdefensealliance.dev/casa) (Cloud Application Security Assessment). Until it passes, Google limits the app to 100 people.
 
-The original author, Hossam Saraya, paid for the audit with his own money. An authorized lab tests the source code of the original Hyperbox against the CASA requirements, and Google then reviews its report. The audit is in progress now. This fork does not use the Hyperbox Google client: Google accounts connect with an app password over IMAP and SMTP. An app password needs 2-Step Verification on the Google account; accounts in Advanced Protection or with an admin that blocks app passwords cannot make one. Microsoft accounts are not offered for new accounts. Accounts that already exist in Hyperbox keep working.
+The original author, Hossam Saraya, paid for the audit with his own money. An authorized lab tests the source code of the original Hyperbox against the CASA requirements, and Google then reviews its report. The audit is in progress now. Hyprpost does not use the Hyperbox Google client: Google accounts connect with an app password over IMAP and SMTP. An app password needs 2-Step Verification on the Google account; accounts in Advanced Protection or with an admin that blocks app passwords cannot make one. Microsoft accounts are not offered for new accounts. Accounts that already exist in Hyprpost keep working.
 
 ## Support the original Hyperbox
 
-Hyperbox is free and open source, and it always will be. Hossam Saraya builds the original Hyperbox alone, with no investors and no ads. This fork takes no donations. If the original Hyperbox makes your mail a little better, a donation gives its author more time to work on it: new features, faster fixes, and the costs of keeping it running. Every donation helps, big or small. Thank you!
+Hyperbox is free and open source, and it always will be. Hossam Saraya builds the original Hyperbox alone, with no investors and no ads. Hyprpost takes no donations. If the original Hyperbox makes your mail a little better, a donation gives its author more time to work on it: new features, faster fixes, and the costs of keeping it running. Every donation helps, big or small. Thank you!
 
-<a href="https://paypal.me/hossamsaraya"><img src="https://img.shields.io/badge/Donate%20with%20PayPal-5a49f0?style=for-the-badge&logo=paypal&logoColor=white" alt="Donate to the original author with PayPal" height="40"></a>
+<a href="https://paypal.me/hossamsaraya"><img src="https://img.shields.io/badge/Donate%20with%20PayPal-f2557a?style=for-the-badge&logo=paypal&logoColor=white" alt="Donate to the original author with PayPal" height="40"></a>
 
 ## Contributors
 
@@ -240,18 +238,18 @@ A lot of what works in Hyperbox works because someone here fixed it. They got st
 ## Community and support
 
 - **Talk:** [Discord](https://discord.gg/SWndJDP7tn) · [Discussions](https://github.com/daedlock/hyperbox/discussions) (the original project's community, for the original Hyperbox)
-- **Report a bug:** [what to send](docs/bug-report.md); report problems of this fork in [this fork's issues](https://github.com/cstreil/hyperbox/issues)
+- **Report a bug:** [what to send](docs/bug-report.md); report problems of this fork in [this fork's issues](https://github.com/cstreil/hyprpost/issues)
 - **Contribute:** [CONTRIBUTING.md](CONTRIBUTING.md)
 - **How it is made:** by one developer with Claude Code agents, from written rules ([CLAUDE.md](CLAUDE.md)) and [decision records](docs/adr/)
 
 ## License
 
-Hyperbox is free software under the [GNU General Public License v3.0 or later](LICENSE).
+Hyprpost is free software under the [GNU General Public License v3.0 or later](LICENSE). It is an independent fork of [Hyperbox](https://github.com/daedlock/hyperbox) by Hossam Saraya, not affiliated with Hossam Saraya, Hyprland or Omarchy.
 
-The interface uses [Geist and Geist Mono](https://github.com/vercel/geist-font), and the logo uses [Space Grotesk](https://github.com/floriankarsten/space-grotesk), all under the SIL Open Font License 1.1. Company logos are [provided by Logo.dev](https://www.logo.dev).
+The interface uses [Geist and Geist Mono](https://github.com/vercel/geist-font), under the SIL Open Font License 1.1. Company logos are [provided by Logo.dev](https://www.logo.dev).
 
 <br>
 
 <p align="center">
-  <img src="crates/desktop/data/icons/hicolor/64x64/apps/email.hyperbox.Hyperbox.png" width="32" height="32" alt="">
+  <img src="crates/desktop/data/icons/hicolor/64x64/apps/app.hyprpost.Hyprpost.png" width="32" height="32" alt="">
 </p>

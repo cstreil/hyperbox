@@ -191,7 +191,7 @@ fn a_calendar_consent_with_another_google_account_is_wrong_account() {
         }
         assert!(
             page.contains(&format!(
-                "You signed in as other@example.com. Go back to Hyperbox and choose {ADDRESS} on \
+                "You signed in as other@example.com. Go back to Hyprpost and choose {ADDRESS} on \
                  the Google page."
             )),
             "{page}"

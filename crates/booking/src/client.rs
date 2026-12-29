@@ -17,6 +17,7 @@ use crate::wire::{Reply, Request, Wire, segment};
 pub struct Client {
     wire: Arc<dyn Wire>,
     key: Option<Arc<str>>,
+    signup_key: Option<Arc<str>>,
 }
 
 impl std::fmt::Debug for Client {
@@ -29,7 +30,11 @@ impl std::fmt::Debug for Client {
 
 impl Client {
     pub fn new(wire: Arc<dyn Wire>) -> Self {
-        Self { wire, key: None }
+        Self {
+            wire,
+            key: None,
+            signup_key: None,
+        }
     }
 
     /// The same service with this API key.
@@ -37,6 +42,16 @@ impl Client {
         Self {
             wire: self.wire.clone(),
             key: Some(key.into()),
+            signup_key: self.signup_key.clone(),
+        }
+    }
+
+    /// The same service with this server's sign-up key (`X-Signup-Key` on sign-up and recovery).
+    pub fn with_signup_key(&self, key: &str) -> Self {
+        Self {
+            wire: self.wire.clone(),
+            key: self.key.clone(),
+            signup_key: Some(key.into()),
         }
     }
 
@@ -51,6 +66,29 @@ impl Client {
         query: Vec<(String, String)>,
         body: Option<Value>,
         auth: bool,
+    ) -> Result<Reply> {
+        self.raw_call(method, path, query, body, auth, false).await
+    }
+
+    /// A sign-up or recovery call: it carries `X-Signup-Key`, never the API key.
+    async fn call_signup(
+        &self,
+        method: Method,
+        path: String,
+        query: Vec<(String, String)>,
+        body: Option<Value>,
+    ) -> Result<Reply> {
+        self.raw_call(method, path, query, body, false, true).await
+    }
+
+    async fn raw_call(
+        &self,
+        method: Method,
+        path: String,
+        query: Vec<(String, String)>,
+        body: Option<Value>,
+        auth: bool,
+        signup: bool,
     ) -> Result<Reply> {
         let key = if auth {
             Some(
@@ -69,6 +107,7 @@ impl Client {
                 query,
                 body: body.map(|b| b.to_string().into_bytes()),
                 key,
+                signup_key: signup.then(|| self.signup_key.clone()).flatten(),
             })
             .await?;
         if reply.status.is_success() {
@@ -105,12 +144,11 @@ impl Client {
 
     pub async fn sign_up(&self, request: &SignUp) -> Result<SignedUp> {
         let reply = self
-            .call(
+            .call_signup(
                 Method::POST,
                 "/api/v1/hosts".into(),
                 vec![],
                 Some(to_json(request)?),
-                false,
             )
             .await?;
         parse(&reply.body)
@@ -130,12 +168,11 @@ impl Client {
     }
 
     pub async fn recover(&self, email: &str) -> Result<()> {
-        self.call(
+        self.call_signup(
             Method::POST,
             "/api/v1/recover".into(),
             vec![],
             Some(json!({ "email": email })),
-            false,
         )
         .await
         .map(drop)

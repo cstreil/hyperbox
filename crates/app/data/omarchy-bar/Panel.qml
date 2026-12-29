@@ -10,15 +10,15 @@ import qs.Ui
 // open. The popup shows the unread mail and what is left of today; a choice opens it in Hyperbox.
 Panel {
   id: root
-  moduleName: "hyperbox.bar"
-  ipcTarget: "hyperbox.bar"
+  moduleName: "hyprpost.bar"
+  ipcTarget: "hyprpost.bar"
 
   readonly property color foreground: bar ? bar.foreground : Commons.Color.foreground
   readonly property color urgent: bar ? bar.urgent : Commons.Color.urgent
   readonly property color dim: Qt.darker(foreground, 1.55)
   readonly property string fontFamily: bar ? bar.fontFamily : Style.font.family
   readonly property var locale: Qt.locale(Commons.I18n.formatLocale)
-  readonly property string appId: "email.hyperbox.Hyperbox"
+  readonly property string appId: "app.hyprpost.Hyprpost"
 
   // Hyperbox's time while the popup is open.
   property real now: Date.now()
@@ -211,7 +211,7 @@ Panel {
           PanelHero {
             id: hero
             width: parent.width
-            title: "Hyperbox"
+            title: "Hyprpost"
             meta: !feed.ready ? strings.t("notRunning")
               : feed.setup ? strings.t("setup")
               : feed.unread > 0 ? strings.tn("unread", feed.unread).arg(Commons.I18n.formatNumber(feed.unread))

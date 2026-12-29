@@ -1,6 +1,7 @@
-//! The client for the analytics gate (`services/telemetry`, `t.hyperbox.email`): one gzipped
-//! `POST /batch` at a time, through the shared transport (`hyperbox-net`): rustls only, HTTPS only,
-//! no redirect for a POST, a connect and a read timeout. Behind [`Transport`], so tests use a fake.
+//! The client for the analytics gate (`services/telemetry`): one gzipped `POST /batch` at a time,
+//! through the shared transport (`hyperbox-net`): rustls only, HTTPS only, no redirect for a POST,
+//! a connect and a read timeout. Behind [`Transport`], so tests use a fake. This fork compiles no
+//! gate address in and sends nothing (docs/adr/0026).
 
 use std::io::Write;
 use std::sync::Arc;
@@ -13,8 +14,8 @@ use hyperbox_net::{Budget, Http, Limiter};
 use reqwest::header::{CONTENT_ENCODING, CONTENT_TYPE, HeaderMap};
 use reqwest::{Method, StatusCode, Url};
 
-/// The gate.
-pub const ENDPOINT: &str = "https://t.hyperbox.email/batch";
+/// The gate. Empty in this fork: no address of the original's server is compiled into the app.
+pub const ENDPOINT: &str = "";
 
 /// What became of one batch.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -47,6 +48,9 @@ const BUDGET: Budget = Budget {
 
 impl HttpTransport {
     pub fn new() -> Option<HttpTransport> {
+        if !crate::ENABLED || ENDPOINT.is_empty() {
+            return None;
+        }
         HttpTransport::build(ENDPOINT, true)
     }
 
@@ -112,6 +116,7 @@ fn busy(status: StatusCode, headers: &HeaderMap, _: &[u8]) -> Option<u64> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::{Active, Analytics, Config, Event, State, SwitchPlace};
     use flate2::read::GzDecoder;
     use std::io::Read;
     use wiremock::matchers::{header, method, path};
@@ -161,8 +166,34 @@ mod tests {
     }
 
     #[test]
-    fn the_real_gate_is_https() {
-        assert!(HttpTransport::new().is_some());
-        assert!(ENDPOINT.starts_with("https://"));
+    fn the_fork_has_no_gate() {
+        const { assert!(!crate::ENABLED) };
+        assert!(ENDPOINT.is_empty(), "no address of the original's server");
+        assert!(HttpTransport::new().is_none());
+    }
+
+    #[test]
+    fn an_old_switch_starts_nothing_and_records_nothing() {
+        let dir = std::env::temp_dir().join(format!("hb-analytics-off-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(
+            State::file(&dir),
+            r#"{"enabled":true,"told":true,"queue":[{"event":"app.started","at":1,"props":{}}]}"#,
+        )
+        .unwrap();
+        let before = std::fs::read(State::file(&dir)).unwrap();
+        let analytics = Analytics::start(Config {
+            dir: dir.clone(),
+            setup: Box::new(|| panic!("no analytics setup runs")),
+            active: Box::new(|| Box::pin(async { Active::default() })),
+            tick: Box::new(|| panic!("no analytics tick runs")),
+        });
+        assert!(!analytics.enabled() && !analytics.told());
+        analytics.record(Event::WindowShown(true));
+        analytics.set_enabled(true, SwitchPlace::Settings);
+        assert!(!analytics.enabled());
+        assert_eq!(std::fs::read(State::file(&dir)).unwrap(), before);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

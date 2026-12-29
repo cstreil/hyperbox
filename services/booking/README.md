@@ -40,7 +40,7 @@ wrangler dev --local --test-scheduled
 ## Tests
 
 ```sh
-node --test services/booking/test/                           # all: unit tests and the integration test (about 45 s)
+node --test 'services/booking/test/*.test.ts'                           # all: unit tests and the integration test (about 45 s)
 node --test services/booking/test/availability.test.ts       # one file
 ```
 

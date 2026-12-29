@@ -1,16 +1,16 @@
 name: Bug report
-description: Hyperbox did something wrong, stopped, or did not start.
+description: Hyprpost did something wrong, stopped, or did not start.
 labels: ["bug", "triage"]
 body:
   - type: markdown
     attributes:
       value: |
-        Thank you for your report. This is the bug report form of a fork of Hyperbox: problems of this fork belong here, and problems of the original Hyperbox go to the original project. Issues are public: remove personal data (addresses, names, subjects, message text, server names) from everything you paste or attach. [docs/bug-report.md](https://github.com/cstreil/hyperbox/blob/main/docs/bug-report.md) tells you where the log and crash files are and what to remove.
+        Thank you for your report. Hyprpost is an independent fork of Hyperbox by Hossam Saraya, not affiliated with him, Hyprland or Omarchy: problems of this fork belong here, and problems of the original Hyperbox go to the original project. Issues are public: remove personal data (addresses, names, subjects, message text, server names) from everything you paste or attach. [docs/bug-report.md](https://github.com/cstreil/hyprpost/blob/main/docs/bug-report.md) tells you where the log and crash files are and what to remove.
   - type: input
     id: version
     attributes:
-      label: Hyperbox version
-      description: Settings → About, or the first line of `hyperbox.log`.
+      label: Hyprpost version
+      description: Settings → About, or the first line of `hyprpost.log` (`hyperbox.log` before the rename).
     validations:
       required: true
   - type: dropdown
@@ -61,14 +61,14 @@ body:
     id: expected
     attributes:
       label: Expected
-      description: What you expected Hyperbox to do.
+      description: What you expected Hyprpost to do.
     validations:
       required: true
   - type: textarea
     id: actual
     attributes:
       label: Actual
-      description: What Hyperbox did. A screenshot helps; hide personal data first.
+      description: What Hyprpost did. A screenshot helps; hide personal data first.
     validations:
       required: true
   - type: textarea
@@ -76,7 +76,7 @@ body:
     attributes:
       label: Log and crash report
       description: |
-        Attach or paste `hyperbox.log`, and the newest `crash-*.txt` or `hang-*.txt` if there is one. They are in `~/.hyperbox/logs/` (`~/.hyperbox-devel/logs/` for a debug build). Read them and remove personal data first.
+        Attach or paste `hyprpost.log` (before the rename: `hyperbox.log`), and the newest `crash-*.txt` or `hang-*.txt` if there is one. They are in `~/.hyprpost/logs/` (`~/.hyprpost-devel/logs/` for a debug build; before the rename: `~/.hyperbox/logs/`). Read them and remove personal data first.
       render: text
   - type: checkboxes
     id: privacy

@@ -155,6 +155,7 @@ AREAS = {
         "crates/app/qml/ImportExportPage.qml",
         "crates/app/qml/ImportList.qml",
         "crates/app/qml/SnippetSettings.qml",
+        "crates/app/qml/ServerFields.qml",
         "crates/app/qml/TextEditorSettings.qml",
         "crates/app/qml/UpdateFlow.qml",
         "crates/app/qml/UsageDataDialog.qml",

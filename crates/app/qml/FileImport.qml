@@ -121,7 +121,7 @@ Rectangle {
         switch (shownView) {
         case "locked": return unlock()
         case "newer":
-            if (firstRun) return Qt.openUrlExternally("https://hyperbox.email")
+            if (firstRun) return Qt.openUrlExternally("https://hyprpost.app")
             close()
             return updatesRequested()
         case "damaged":
@@ -373,7 +373,7 @@ Rectangle {
                         loadingLabel: qsTr("Unlocking…")
                         text: ({
                             locked: qsTr("Unlock"),
-                            newer: root.firstRun ? qsTr("Open hyperbox.email") : qsTr("Check for updates"),
+                            newer: root.firstRun ? qsTr("Open hyprpost.app") : qsTr("Check for updates"),
                             damaged: qsTr("Choose another file"),
                             unreadable: qsTr("Choose another file"),
                             room: qsTr("Try again"),

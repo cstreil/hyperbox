@@ -3,7 +3,8 @@
 //! while it runs. The screens read [`Snapshot`]s; every call to the service runs on the mail
 //! runtime, never on the GUI thread (docs/adr/0008).
 //!
-//! - Real mode: the service at `HYPERBOX_BOOKING_URL` (else `wire::DEFAULT_URL`); the copy is
+//! - Real mode: the person's own server (`[booking] server` in the settings file; empty means
+//!   no booking request at all). `HYPERBOX_BOOKING_URL` overrides it for tests. The copy is
 //!   `booking.json` in the data folder.
 //! - Offline mode (`HYPERBOX_OFFLINE=1`): the copy shows, and every call waits for the network.
 //! - Demo mode: the in-memory [`DemoService`]; `HYPERBOX_DEMO_BOOKING=off` starts with booking off.
@@ -22,7 +23,9 @@ use hyperbox_core::contract::{BoxFuture, Error};
 use serde::Serialize;
 use tokio::sync::{Mutex, Notify, broadcast, watch};
 
-use super::{MODE, Mode, Service, service};
+use super::{MODE, Mode, Service, servers, service};
+use crate::app_settings;
+use crate::i18n::tr;
 use access::{Access, Keyring};
 use defaults::calendar_kind;
 pub(crate) use defaults::new_id;
@@ -77,6 +80,12 @@ pub(crate) struct Snapshot {
     pub offline: bool,
     /// The last calendar that took new bookings (booking is paused when none does now).
     pub last_target: Option<CalendarChoice>,
+    /// The booking server address from the settings file; empty when none is set.
+    pub server: String,
+    /// The sign-up key of this server is in the keyring.
+    pub signup_key_set: bool,
+    /// A server address is set, so booking pages and requests work.
+    pub configured: bool,
     /// The demo can switch states (tests and captures).
     pub demo: bool,
 }
@@ -148,7 +157,11 @@ pub(crate) struct Bookings {
     pub notify: std::sync::atomic::AtomicBool,
     /// Bookings the host moved here: their "rescheduled" change is not news.
     moved_here: StdMutex<std::collections::HashSet<String>>,
+    /// Builds the wire for an address (the real HTTP client, the demo service, or a test's).
+    wire_for: WireFor,
 }
+
+type WireFor = Arc<dyn Fn(&str) -> Arc<dyn Wire> + Send + Sync>;
 
 struct State {
     local: Local,
@@ -161,6 +174,13 @@ struct State {
     turning: Option<Turning>,
     /// The demo's "offline" switch.
     offline: bool,
+    /// The person's booking server address (empty: no server set up yet).
+    server: String,
+    /// The sign-up key of the server, loaded from the keyring or given by the person.
+    signup_key: Option<String>,
+    signup_key_set: bool,
+    /// The stored keyring keys belong to another address (or none): delete them at start.
+    drop_key: bool,
 }
 
 static BOOKINGS: OnceLock<Bookings> = OnceLock::new();
@@ -169,31 +189,65 @@ static BOOKINGS: OnceLock<Bookings> = OnceLock::new();
 pub(crate) fn bookings() -> &'static Bookings {
     BOOKINGS.get_or_init(|| {
         let s = service();
-        let (wire, demo, local): (Arc<dyn Wire>, _, _) = match MODE.get() {
+        let (wire, make, demo, local, server, drop_key) = match MODE.get() {
             Some(Mode::Real { data, offline }) if !s.is_demo() || *offline => {
-                let local = Local::open(&data.join("booking.json"));
-                let wire: Arc<dyn Wire> = if *offline {
-                    Arc::new(Offline)
+                let settings_server = servers::stored(s.settings_file(), servers::BOOKING);
+                let env_server = base_url();
+                let server = if env_server.is_empty() {
+                    settings_server
                 } else {
-                    match HttpWire::new(&base_url()) {
+                    env_server
+                };
+                let mut local = Local::open(&data.join("booking.json"));
+                // A copy of another server (or no server at all) starts empty: no old API key or
+                // calendar access can reach the new one.
+                let drop_key = local.data.server != server || server.is_empty();
+                if drop_key {
+                    local.clear();
+                }
+                local.data.server = server.clone();
+                let offline = *offline;
+                let make: WireFor = Arc::new(move |base: &str| -> Arc<dyn Wire> {
+                    if base.is_empty() || offline {
+                        return Arc::new(Offline);
+                    }
+                    match HttpWire::new(base) {
                         Ok(wire) => Arc::new(wire),
                         Err(_) => Arc::new(Offline),
                     }
-                };
-                (wire, None, local)
+                });
+                let wire = make(&server);
+                (
+                    wire,
+                    make,
+                    None::<Arc<DemoService>>,
+                    local,
+                    server,
+                    drop_key,
+                )
             }
             _ => {
                 let now = demo_now(s);
                 let on = std::env::var("HYPERBOX_DEMO_BOOKING").ok().as_deref() != Some("off");
                 let demo = Arc::new(demo_service(now.unwrap_or(0), on));
+                let make_demo = demo.clone();
+                let make: WireFor = Arc::new(move |_base: &str| -> Arc<dyn Wire> {
+                    make_demo.clone() as Arc<dyn Wire>
+                });
+                let wire = make(hyperbox_booking::demo::DEMO_BASE);
+                let mut local = Local::memory().at(now);
+                local.data.server = hyperbox_booking::demo::DEMO_BASE.into();
                 (
-                    demo.clone() as Arc<dyn Wire>,
+                    wire,
+                    make,
                     Some(demo),
-                    Local::memory().at(now),
+                    local,
+                    hyperbox_booking::demo::DEMO_BASE.into(),
+                    false,
                 )
             }
         };
-        let made = Bookings::new(wire, demo, local);
+        let made = Bookings::new_with_wire_for(wire, make, demo, local, server, drop_key);
         s.spawn(async { bookings().run().await });
         made
     })
@@ -223,8 +277,36 @@ impl Wire for Offline {
 }
 
 impl Bookings {
+    #[cfg(test)]
     fn new(wire: Arc<dyn Wire>, demo: Option<Arc<DemoService>>, local: Local) -> Self {
-        let mut client = Client::new(wire);
+        let kept = wire.clone();
+        let make: WireFor = Arc::new(move |_base: &str| kept.clone());
+        let demo_on = demo.is_some();
+        let server = if demo_on {
+            hyperbox_booking::demo::DEMO_BASE.to_owned()
+        } else {
+            String::new()
+        };
+        let mut local = local;
+        if local.data.server.is_empty() {
+            local.data.server = server.clone();
+        }
+        Self::new_with_wire_for(wire, make, demo, local, server, false)
+    }
+
+    fn new_with_wire_for(
+        wire: Arc<dyn Wire>,
+        wire_for: WireFor,
+        demo: Option<Arc<DemoService>>,
+        local: Local,
+        server: String,
+        drop_key: bool,
+    ) -> Self {
+        let mut client = if server.is_empty() && demo.is_none() {
+            Client::new(Arc::new(Offline))
+        } else {
+            Client::new(wire)
+        };
         if demo.is_some() && on_in_demo() {
             client = client.with_key(DEMO_KEY);
         }
@@ -237,6 +319,10 @@ impl Bookings {
                 epoch: 0,
                 turning: None,
                 offline: false,
+                server,
+                signup_key: None,
+                signup_key_set: false,
+                drop_key,
             }),
             snapshot: watch::Sender::new(Snapshot::default()),
             notices: broadcast::channel(16).0,
@@ -246,6 +332,7 @@ impl Bookings {
             demo: StdMutex::new(demo),
             notify: std::sync::atomic::AtomicBool::new(true),
             moved_here: StdMutex::new(Default::default()),
+            wire_for,
         }
     }
 
@@ -269,9 +356,10 @@ impl Bookings {
     fn publish(&self, state: &State) {
         let data = &state.local.data;
         let demo = self.demo.lock().map(|d| d.is_some()).unwrap_or(false);
+        let configured = !state.server.is_empty();
         self.snapshot.send_replace(Snapshot {
             loaded: state.loaded,
-            on: state.local.is_on(),
+            on: configured && state.local.is_on(),
             reach: state.reach,
             host: data.host.clone(),
             connections: data.connections.clone(),
@@ -281,11 +369,14 @@ impl Bookings {
             bookings: data.bookings.clone(),
             waiting: data.queue.iter().map(|e| e.target().to_owned()).collect(),
             synced_at: data.synced_at.clone(),
-            setup: data.setup.clone(),
-            turning: state.turning.clone(),
+            setup: configured.then(|| data.setup.clone()).flatten(),
+            turning: configured.then(|| state.turning.clone()).flatten(),
             kept: data.kept.len(),
             offline: state.offline,
             last_target: data.last_target.clone(),
+            server: state.server.clone(),
+            signup_key_set: state.signup_key_set,
+            configured,
             demo,
         });
     }
@@ -358,10 +449,59 @@ impl Bookings {
         if !s.desktop_enabled() {
             return;
         }
+        let file = s.settings_file().to_owned();
+        let (server, drop_key) = {
+            let state = self.state.lock().await;
+            (state.server.clone(), state.drop_key)
+        };
+        // A key of an old (or no) server never goes to another one: delete it instead.
+        if drop_key || server.is_empty() {
+            let _ = secrets
+                .delete(BOOKING_ACCOUNT, SecretKind::BookingKey)
+                .await;
+            let _ = secrets
+                .delete(BOOKING_ACCOUNT, SecretKind::BookingSignupKey)
+                .await;
+            let _ = app_settings::remove(&file, servers::BOOKING, "signupKeyServer");
+            let mut state = self.state.lock().await;
+            state.drop_key = false;
+            state.signup_key = None;
+            state.signup_key_set = false;
+            state.local.data.server = server;
+            return;
+        }
+        // The sign-up key only for the address it was saved for.
+        let signup_server = app_settings::get(&file, servers::BOOKING, "signupKeyServer");
+        if signup_server == server {
+            match secrets
+                .load(BOOKING_ACCOUNT, SecretKind::BookingSignupKey)
+                .await
+            {
+                Ok(Some(key)) if servers::valid_secret(&key) => {
+                    let mut state = self.state.lock().await;
+                    state.client = state.client.with_signup_key(&key);
+                    state.signup_key = Some(key);
+                    state.signup_key_set = true;
+                }
+                Ok(_) => {
+                    let mut state = self.state.lock().await;
+                    state.signup_key = None;
+                    state.signup_key_set = false;
+                }
+                Err(e) => log::warn!("the booking sign-up key was not read: {e}"),
+            }
+        } else {
+            let _ = secrets
+                .delete(BOOKING_ACCOUNT, SecretKind::BookingSignupKey)
+                .await;
+            let _ = app_settings::remove(&file, servers::BOOKING, "signupKeyServer");
+        }
         match secrets.load(BOOKING_ACCOUNT, SecretKind::BookingKey).await {
             Ok(Some(key)) => {
                 let mut state = self.state.lock().await;
-                state.client = state.client.with_key(&key);
+                if state.local.data.server == state.server {
+                    state.client = state.client.with_key(&key);
+                }
             }
             Ok(None) => {
                 let mut state = self.state.lock().await;
@@ -542,12 +682,130 @@ impl Bookings {
         Ok(())
     }
 
+    /// The wire for `base`: the current demo service in the demo, else the configured wire.
+    fn live_wire(&self, base: &str) -> Arc<dyn Wire> {
+        if let Some(demo) = self.demo.lock().ok().and_then(|d| d.clone()) {
+            return demo;
+        }
+        (self.wire_for)(base)
+    }
+
+    /// Whether a booking server address is set. Without one the app makes no booking request.
+    pub(super) async fn is_configured(&self) -> bool {
+        !self.state.lock().await.server.is_empty()
+    }
+
+    /// Saves the booking server address and its sign-up key (keyring). A changed address clears
+    /// the old server's API key, sign-up key and local copy; an empty key keeps the saved one
+    /// for the same address.
+    pub async fn save_server(&self, address: &str, signup_key: &str) -> Answer<()> {
+        let base = servers::normalize(address).map_err(|e| Refusal::text(tr(e)))?;
+        let key = signup_key.trim();
+        if base.is_empty() && !key.is_empty() {
+            return Err(Refusal::text(tr("Enter the booking server address first.")));
+        }
+        if !key.is_empty() && !servers::valid_secret(key) {
+            return Err(Refusal::text(tr("The sign-up key is not valid.")));
+        }
+        let demo = self.demo.lock().map(|d| d.is_some()).unwrap_or(false);
+        let file = service().settings_file().to_owned();
+        let old = {
+            let state = self.state.lock().await;
+            state.server.clone()
+        };
+        let changed = old != base;
+        if changed {
+            let mut state = self.state.lock().await;
+            state.epoch += 1;
+            state.local.clear();
+            state.local.data.server = base.clone();
+            state.turning = None;
+            state.reach = Reach::Ok;
+            state.signup_key = None;
+            state.signup_key_set = false;
+            state.server = base.clone();
+            state.client = Client::new(self.live_wire(&base));
+            if !demo {
+                if let Some(secrets) = service().secrets.clone() {
+                    let _ = secrets
+                        .delete(BOOKING_ACCOUNT, SecretKind::BookingKey)
+                        .await;
+                    let _ = secrets
+                        .delete(BOOKING_ACCOUNT, SecretKind::BookingSignupKey)
+                        .await;
+                }
+                let _ = app_settings::remove(&file, servers::BOOKING, "signupKeyServer");
+            }
+            servers::write(&file, servers::BOOKING, &base);
+            Self::save(&state);
+        }
+        if !key.is_empty() {
+            if !demo {
+                let secrets = service()
+                    .secrets
+                    .clone()
+                    .ok_or_else(|| Refusal::text(tr("Booking needs the system keyring.")))?;
+                secrets
+                    .store(BOOKING_ACCOUNT, SecretKind::BookingSignupKey, key)
+                    .await
+                    .map_err(|_| {
+                        Refusal::text(tr(
+                            "Hyperbox could not save the booking key in your keyring.",
+                        ))
+                    })?;
+                servers::write_key_server(&file, servers::BOOKING, "signupKeyServer", &base);
+            }
+            let mut state = self.state.lock().await;
+            state.client = state.client.with_signup_key(key);
+            state.signup_key = Some(key.to_owned());
+            state.signup_key_set = true;
+        }
+        if base.is_empty() {
+            let mut state = self.state.lock().await;
+            state.signup_key = None;
+            state.signup_key_set = false;
+            state.client = Client::new(self.live_wire(""));
+            state.local.data.server = String::new();
+            if !demo {
+                if let Some(secrets) = service().secrets.clone() {
+                    let _ = secrets
+                        .delete(BOOKING_ACCOUNT, SecretKind::BookingSignupKey)
+                        .await;
+                }
+                let _ = app_settings::remove(&file, servers::BOOKING, "signupKeyServer");
+            }
+            servers::write(&file, servers::BOOKING, "");
+            Self::save(&state);
+        }
+        {
+            let state = self.state.lock().await;
+            self.publish(&state);
+        }
+        Ok(())
+    }
+
     /// "Sign in again" (recovery): the service emails a code to the host's address.
     pub async fn recover(&self, email: &str) -> Answer<()> {
-        Ok(self.client().await.recover(email.trim()).await?)
+        if !self.is_configured().await {
+            return Err(Refusal::text(tr(
+                "Enter the booking server address in Settings › Booking first.",
+            )));
+        }
+        let client = self.client().await;
+        if !service().is_demo() && !self.state.lock().await.signup_key_set {
+            return Err(Refusal::text(tr(
+                "Enter the booking server's sign-up key in Settings › Booking first.",
+            )));
+        }
+        Ok(client.recover(email.trim()).await?)
     }
 
     pub async fn recover_confirm(&self, email: &str, code: &str) -> Answer<()> {
+        if !self.is_configured().await {
+            return Err(Refusal::text(tr(
+                "Enter the booking server address in Settings › Booking first.",
+            )));
+        }
         let client = self.client().await;
         let key = client.recover_confirm(email.trim(), code.trim()).await?;
         self.keep_key(&key).await?;
@@ -805,7 +1063,11 @@ impl Bookings {
                 }
                 let mut state = self.state.lock().await;
                 state.epoch += 1;
+                state.server = hyperbox_booking::demo::DEMO_BASE.into();
                 state.local = Local::memory().at(now);
+                state.local.data.server = state.server.clone();
+                state.signup_key = None;
+                state.signup_key_set = true;
                 state.client = Client::new(demo);
                 if name != "off" {
                     state.client = state.client.with_key(DEMO_KEY);
@@ -830,12 +1092,19 @@ fn on_in_demo() -> bool {
     std::env::var("HYPERBOX_DEMO_BOOKING").ok().as_deref() != Some("off")
 }
 
-/// What booking links start with: the demo's `book.<domain>`, else the service's host.
+/// What booking links start with: the demo's `book.example.com`, else the configured server's
+/// host (empty when no server is set).
 pub(crate) fn link_base() -> String {
     if service().is_demo() && !matches!(MODE.get(), Some(Mode::Real { offline: true, .. })) {
         return hyperbox_booking::wire::link_base(hyperbox_booking::demo::DEMO_BASE);
     }
-    hyperbox_booking::wire::link_base(&base_url())
+    let env = base_url();
+    let server = if env.is_empty() {
+        servers::stored(service().settings_file(), servers::BOOKING)
+    } else {
+        env
+    };
+    hyperbox_booking::wire::link_base(&server)
 }
 
 /// The computer's IANA zone ("Europe/Berlin"), else UTC.
@@ -861,7 +1130,7 @@ pub(crate) enum Kind {
 /// The calendar access of an account; the demo's accounts have no calendar record, so the
 /// first one shows as Google and the others as CalDAV, as the artboards' accounts.
 fn source_kind(s: &Service, account: &Account) -> Option<Kind> {
-    calendar_kind(account).or_else(|| {
+    let kind = calendar_kind(account).or_else(|| {
         s.is_demo().then(|| {
             if account.tone <= 1 {
                 Kind::Google {
@@ -875,7 +1144,15 @@ fn source_kind(s: &Service, account: &Account) -> Option<Kind> {
                 }
             }
         })
-    })
+    })?;
+    // The fork's builds have no Google client: only CalDAV connections can be offered then.
+    if matches!(kind, Kind::Google { .. })
+        && !s.is_demo()
+        && !crate::service::calendar::google_client_available()
+    {
+        return None;
+    }
+    Some(kind)
 }
 
 impl Service {

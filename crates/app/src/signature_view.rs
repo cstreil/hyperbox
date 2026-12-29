@@ -102,13 +102,23 @@ fn worker() -> &'static Mutex<mpsc::Sender<Work>> {
 /// The preview page of `stored` on its paper. The text colour is the paper's ink, for a
 /// signature that sets none (the first form).
 pub(crate) fn preview_page(stored: &str, dark: bool, cache: &mut IconCache) -> String {
-    let Some(sig) = serde_json::from_str(stored)
+    let Some((sig, legacy)) = serde_json::from_str::<serde_json::Value>(stored)
         .ok()
-        .and_then(|v| Signature::from_stored(&v).ok())
+        .and_then(|v| {
+            Signature::from_stored(&v)
+                .ok()
+                .map(|sig| (sig, preview::legacy_from_stored(&v)))
+        })
     else {
         return String::new();
     };
-    let shown = preview::render_all(&sig, cache, &[]);
+    let shown = preview::render_all(
+        &sig,
+        cache,
+        &[],
+        &crate::service::image_server_base(),
+        Some(&legacy),
+    );
     let (page, ink) = if dark {
         (shown.dark, "#ececf1")
     } else {
@@ -168,7 +178,9 @@ impl qobject::SignatureView {
 
     fn fetch_image(self: Pin<&mut Self>, url: &QUrl) {
         let target = url.to_string();
-        let hosted = hyperbox_signature::is_hosted_image(&target);
+        let base = crate::service::image_server_base();
+        let hosted = hyperbox_signature::is_hosted_image(&target)
+            || hyperbox_signature::is_hosted_image_at(&target, &base);
         // The sanitizer left an image from elsewhere only in the person's own HTML.
         if !hosted && !hyperbox_signature::is_remote_image(&target) {
             return;
@@ -245,10 +257,9 @@ mod tests {
         let dark = preview_page(&designed, true, &mut cache);
         for page in [&light, &dark] {
             assert!(page.contains("Lina Haddad"), "{page}");
-            assert!(
-                page.contains("data:image/png;base64,"),
-                "the icons are data"
-            );
+            // With no image server the links have no icons, as the sent mail.
+            assert!(page.contains("github.com/lina"), "{page}");
+            assert!(!page.contains("data:image/png"), "{page}");
             assert!(!page.contains(hyperbox_signature::IMAGE_HOST), "{page}");
         }
         assert!(light.contains("color:#1f1f23") && dark.contains("color:#ececf1"));

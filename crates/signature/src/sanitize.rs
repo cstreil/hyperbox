@@ -15,8 +15,14 @@ use crate::links;
 /// The largest signature HTML Hyperbox stores or sends.
 pub const MAX_BYTES: usize = 64 * 1024;
 
-/// The image host's address for a stored image.
+/// The original project's image host: existing signatures keep their images there
+/// (docs/adr/0025). New uploads go to the person's own image server.
 pub const IMAGE_HOST: &str = "https://r2.hyperbox.email/i/";
+
+/// The prefix of hosted images on a person's image server: `<base>/i/`.
+pub fn image_prefix(base: &str) -> String {
+    format!("{}/i/", base.trim_end_matches('/'))
+}
 
 /// The field marks a signature's HTML may hold (`data-hb`).
 pub const MARKS: &[&str] = &["name", "title", "company", "role", "phone", "links", "logo"];
@@ -31,6 +37,9 @@ pub struct Policy {
     pub only_images: Option<BTreeSet<String>>,
     /// The images outside the image host.
     pub remote_images: RemoteImages,
+    /// The person's own image servers (their base addresses, `https://img.example.com`): images
+    /// there pass like the original host's.
+    pub image_hosts: Vec<String>,
 }
 
 /// Which images outside the image host stay (docs/adr/0025).
@@ -91,11 +100,23 @@ pub fn sanitize(input: &str, policy: &Policy) -> Result<Clean, SanitizeError> {
     Ok(Clean { html, removed })
 }
 
-/// True for an image on the image host: `https://r2.hyperbox.email/i/<sha256>.<png|jpg|gif>`.
+/// True for an image on the original image host:
+/// `https://r2.hyperbox.email/i/<sha256>.<png|jpg|gif>`.
 pub fn is_hosted_image(url: &str) -> bool {
-    let Some(name) = url.strip_prefix(IMAGE_HOST) else {
+    url.strip_prefix(IMAGE_HOST).is_some_and(hosted_name)
+}
+
+/// True for an image on the person's own image server at `base`:
+/// `<base>/i/<sha256>.<png|jpg|gif>`.
+pub fn is_hosted_image_at(url: &str, base: &str) -> bool {
+    if base.trim().is_empty() {
         return false;
-    };
+    }
+    url.strip_prefix(&image_prefix(base))
+        .is_some_and(hosted_name)
+}
+
+fn hosted_name(name: &str) -> bool {
     let Some((hash, ext)) = name.split_once('.') else {
         return false;
     };
@@ -104,6 +125,17 @@ pub fn is_hosted_image(url: &str) -> bool {
             .bytes()
             .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
         && matches!(ext, "png" | "jpg" | "gif")
+}
+
+impl Policy {
+    /// True for an image on the original host or on one of the person's own image servers.
+    pub fn hosted(&self, url: &str) -> bool {
+        is_hosted_image(url)
+            || self
+                .image_hosts
+                .iter()
+                .any(|base| is_hosted_image_at(url, base))
+    }
 }
 
 /// True for an `https:` address with a host, no user name and no spaces or control characters.
@@ -333,9 +365,9 @@ fn clean_src(value: &str, policy: &Policy) -> Option<String> {
         return policy.cids.contains(cid).then(|| v.to_owned());
     }
     if let Some(only) = &policy.only_images {
-        return (is_hosted_image(v) && only.contains(v)).then(|| v.to_owned());
+        return (policy.hosted(v) && only.contains(v)).then(|| v.to_owned());
     }
-    let allowed = is_hosted_image(v) || policy.remote_images.keep(v);
+    let allowed = policy.hosted(v) || policy.remote_images.keep(v);
     allowed.then(|| v.to_owned())
 }
 
@@ -500,6 +532,22 @@ mod tests {
     #[test]
     fn hosted_images() {
         assert!(is_hosted_image(&img('0')));
+        let custom = "https://img.example.com";
+        let on_custom = format!("{custom}/i/{}.png", "a".repeat(64));
+        assert!(is_hosted_image_at(&on_custom, custom));
+        assert!(is_hosted_image_at(
+            &format!("{custom}/i/{}.gif", "f".repeat(64)),
+            &format!("{custom}/")
+        ));
+        assert!(!is_hosted_image_at(&on_custom, "https://other.example.com"));
+        assert!(!is_hosted_image_at(&on_custom, ""));
+        assert!(!is_hosted_image(&on_custom));
+        let policy = Policy {
+            image_hosts: vec![custom.into()],
+            ..Policy::default()
+        };
+        let html = format!("<img src=\"{on_custom}\"><img src=\"{}\">", img('0'));
+        assert_eq!(sanitize(&html, &policy).unwrap().html, html);
         assert!(is_hosted_image(&format!(
             "{IMAGE_HOST}{}.gif",
             "f".repeat(64)

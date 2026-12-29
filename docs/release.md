@@ -1,16 +1,16 @@
 # Make a release
 
-## The fork (cstreil/hyperbox)
+## Hyprpost (cstreil/hyprpost)
 
-This repository is the fork. Its releases publish only:
+This repository is Hyprpost, an independent fork of Hyperbox by Hossam Saraya, not affiliated with him, Hyprland or Omarchy, under GPL-3.0-or-later. Its releases publish only:
 
 | File | For |
 | --- | --- |
-| `Hyperbox-YYYY.M.N-linux-x86_64.AppImage`, `.zsync` | Linux x86_64 (glibc 2.35 or later), including Arch and Omarchy. Installed by `install.sh`, or by hand. |
-| `Hyperbox-YYYY.M.N-linux-aarch64.AppImage`, `.zsync` | Linux aarch64 (glibc 2.39 or later: Ubuntu 24.04, Debian 13, Fedora 40 and later). Installed by `install.sh`, or by hand. |
-| `Hyperbox-YYYY.M.N-linux-<arch>-full.nupkg`, `…-delta.nupkg`, `releases.linux-<arch>.json`, `assets.linux-<arch>.json`, `RELEASES-linux-<arch>` | The AppImage's own updates from this fork's releases (`<arch>` is `x86_64` or `aarch64`; each architecture is its own channel, `linux-x86_64` or `linux-aarch64`). |
-| `Hyperbox-YYYY.M.N-macos-arm64.dmg` | macOS on Apple silicon. |
-| `Hyperbox-YYYY.M.N-macos-arm64-full.nupkg`, `…-delta.nupkg`, `releases.macos-arm64.json`, `assets.macos-arm64.json`, `RELEASES-macos-arm64` | The app bundle's own updates from this fork's releases. |
+| `Hyprpost-YYYY.M.N-linux-x86_64.AppImage`, `.zsync` | Linux x86_64 (glibc 2.35 or later), including Arch and Omarchy. Installed by `install.sh`, or by hand. |
+| `Hyprpost-YYYY.M.N-linux-aarch64.AppImage`, `.zsync` | Linux aarch64 (glibc 2.39 or later: Ubuntu 24.04, Debian 13, Fedora 40 and later). Installed by `install.sh`, or by hand. |
+| `Hyprpost-YYYY.M.N-linux-<arch>-full.nupkg`, `…-delta.nupkg`, `releases.linux-<arch>.json`, `assets.linux-<arch>.json`, `RELEASES-linux-<arch>` | The AppImage's own updates from this fork's releases (`<arch>` is `x86_64` or `aarch64`; each architecture is its own channel, `linux-x86_64` or `linux-aarch64`). |
+| `Hyprpost-YYYY.M.N-macos-arm64.dmg` | macOS on Apple silicon. |
+| `Hyprpost-YYYY.M.N-macos-arm64-full.nupkg`, `…-delta.nupkg`, `releases.macos-arm64.json`, `assets.macos-arm64.json`, `RELEASES-macos-arm64` | The app bundle's own updates from this fork's releases. |
 | `SHA256SUMS` | The checksums of every file above and of `install.sh`. |
 | `install.sh` | The one-line installer (`packaging/install.sh` of the release commit). |
 
@@ -18,7 +18,7 @@ The fork splits the release. `.github/workflows/release.yml` runs on GitHub only
 
 **Versions.** The fork uses calendar versions `YYYY.M.N`: `YYYY` is the year and `M` is the month without a leading zero (`2027.1.0` if the first release is in January 2027). `prepare` reads only tags on `origin` that match `vYYYY.M.N`; the original's `v0.1.x` tags and any other tag are ignored. With `bump=patch` (the default), a release in the same month as the last tag increments `N`, and a release in a later month starts at `.0`. `bump=minor` moves to the next month `.0`, and `bump=major` to January of the next year `.0`. The `version` input must be `YYYY.M.N` and wins over `bump`. Calendar versions are valid SemVer2 and always above `0.1.x`, so a fork build never treats an upstream release as newer.
 
-**Where updates point.** `crates/app/src/updater.rs` (`FEED`), `crates/app/src/updates.rs` (`LATEST`), `crates/app/qml/UpdateStatus.qml` (`releasesUrl`), the AppImage update information (`packaging/appimage/build.sh`, `update-info.py`, `smoke.sh`) and `packaging/install.sh` (`REPO`) all name `cstreil/hyperbox`. `HYPERBOX_UPDATE_FEED` remains only the test override. Every update of a fork build comes from the fork's releases, and the calendar version rejects every upstream `0.1.x` package.
+**Where updates point.** `crates/app/src/updater.rs` (`FEED`), `crates/app/src/updates.rs` (`LATEST`), `crates/app/qml/UpdateStatus.qml` (`releasesUrl`), the AppImage update information (`packaging/appimage/build.sh`, `update-info.py`, `smoke.sh`) and `packaging/install.sh` (`REPO`) all name `cstreil/hyprpost`. `HYPERBOX_UPDATE_FEED` remains only the test override. Every update of a fork build comes from the fork's releases, and the calendar version rejects every upstream `0.1.x` package.
 
 **Owner steps for a release**
 
@@ -38,14 +38,14 @@ The fork splits the release. `.github/workflows/release.yml` runs on GitHub only
 5. Install a published release with:
 
    ```sh
-   curl -fsSL https://github.com/cstreil/hyperbox/releases/latest/download/install.sh | sh
+   curl -fsSL https://github.com/cstreil/hyprpost/releases/latest/download/install.sh | sh
    ```
 
    `install.sh` installs the fork's AppImage on Linux, also on Arch and Omarchy. `https://hyperbox.email/install.sh` belongs to upstream and installs upstream.
 
 **Signing and the Keychain.** The fork needs no signing secret on GitHub and no separate certificate. `packaging/macos/release.sh` uses the same identity as `packaging/macos/install-local.sh`: `APPLE_SIGN_IDENTITY` when set, else the first `Apple Development: ...` identity in the keychain. It passes it to `build.sh`, which signs the app with the hardened runtime and `packaging/macos/hyperbox.entitlements`. Notarization stays off (the script clears `APPLE_NOTARY_PROFILE`), and the DMG stays unsigned: macOS refuses a signed disk image with no notarization ticket ("Not Opened"). The script checks the new app's signature flags and entitlements and fails if the hardened runtime or the entries in `hyperbox.entitlements` are missing.
 
-Before uploading, the script mounts the new DMG and proves with `codesign -d -r-` that the designated requirement of the new `Hyperbox.app` equals the designated requirement of the installed `/Applications/Hyperbox.app`. With the same requirement, macOS treats the update as the same app, so the login Keychain does not ask again for the saved account secrets and the notification and login-item permissions stay. A mismatch fails the release before upload. The installed app is only read; `/Applications/Hyperbox.app` and `~/.hyperbox` stay untouched. The smoke check starts the demo with its own temporary `HYPERBOX_HOME` and `TMPDIR`.
+Before uploading, the script mounts the new DMG and proves with `codesign -d -r-` that the designated requirement of the new `Hyprpost.app` equals the designated requirement of the installed `/Applications/Hyprpost.app` (or, once, of `/Applications/Hyperbox.app`: the bundle ID changes from `email.hyperbox.Hyperbox` to `app.hyprpost.Hyprpost` with the same certificate; any other change fails). With the same requirement, macOS treats the update as the same app, so the login Keychain does not ask again for the saved account secrets and the notification and login-item permissions stay. The installed app is only read; `/Applications/Hyprpost.app`, `/Applications/Hyperbox.app` and `~/.hyprpost` stay untouched. The smoke check starts the demo with its own temporary `HYPERBOX_HOME` and `TMPDIR`.
 
 The first open of an app from a DMG downloaded in a browser still needs Open Anyway (docs/install.md); the one-line installer downloads with `curl` and removes the quarantine, and the app's own updates keep the same requirement.
 
@@ -55,11 +55,11 @@ The release workflow (`.github/workflows/release.yml`, [ADR 0017](adr/0017-distr
 
 | File | For |
 | --- | --- |
-| `Hyperbox-X.Y.Z-linux-<arch>.AppImage` | Ubuntu, Debian, Fedora, other Linux. Made by `vpk pack` (Velopack). |
-| `Hyperbox-X.Y.Z-linux-<arch>.AppImage.zsync` | AppImage managers and AppImageUpdate: the block list of the AppImage, to download only what changed. |
-| `Hyperbox-X.Y.Z-linux-<arch>-full.nupkg`, `…-delta.nupkg`, `releases.linux-<arch>.json`, `assets.linux-<arch>.json` | The AppImage's updates: the packages and the feed that installed AppImages read. |
+| `Hyprpost-X.Y.Z-linux-<arch>.AppImage` | Ubuntu, Debian, Fedora, other Linux. Made by `vpk pack` (Velopack). |
+| `Hyprpost-X.Y.Z-linux-<arch>.AppImage.zsync` | AppImage managers and AppImageUpdate: the block list of the AppImage, to download only what changed. |
+| `Hyprpost-X.Y.Z-linux-<arch>-full.nupkg`, `…-delta.nupkg`, `releases.linux-<arch>.json`, `assets.linux-<arch>.json` | The AppImage's updates: the packages and the feed that installed AppImages read. |
 | `hyperbox-X.Y.Z-<arch>.tar.gz` | The AUR package `hyperbox-bin`: the same AppDir in `opt/hyperbox`. |
-| `install.sh` | The one-line installer (`packaging/install.sh` of the release commit). In the fork it is at `https://github.com/cstreil/hyperbox/releases/latest/download/install.sh`; upstream's `https://hyperbox.email/install.sh` redirects to upstream's latest copy (`_redirects` in `daedlock/hushbox-site`). |
+| `install.sh` | The one-line installer (`packaging/install.sh` of the release commit). In the fork it is at `https://github.com/cstreil/hyprpost/releases/latest/download/install.sh`; upstream's `https://hyperbox.email/install.sh` redirects to upstream's latest copy (`_redirects` in `daedlock/hushbox-site`). |
 
 Every file that people download names its version (owner, 2026-12-05), so a download says what it installs. Only the files that must keep one name do not: `install.sh` (its stable URL), `SHA256SUMS` and the Velopack feed files (`releases.*.json`, `assets.*.json`, `RELEASES-*`), whose names the installed apps look for. vpk names the AppImage without the version, and `build.sh` renames it; nothing refers to its name. The installer finds the versioned file in `SHA256SUMS` and still installs the older releases, whose files have no version. Upstream's download page at hyperbox.email reads the latest version from GitHub's API to link the versioned files; the fork's GitHub release page links them directly.
 
@@ -67,7 +67,7 @@ It adds `SHA256SUMS` and publishes the GitHub release with all the files and not
 
 ## Updates (Velopack)
 
-The feed is the GitHub releases of `cstreil/hyperbox` (upstream: `daedlock/hyperbox`): the app asks GitHub's API for the latest releases and reads `releases.linux-<arch>.json` from them (`crates/app/src/updater.rs`). Each architecture is a Velopack channel (`linux-x86_64`, `linux-aarch64`). The pack ID `Hyperbox` and the channel names are in every installed AppImage: never change them. The fork publishes `linux-x86_64`, `linux-aarch64` and `macos-arm64`.
+The feed is the GitHub releases of `cstreil/hyprpost` (upstream: `daedlock/hyperbox`): the app asks GitHub's API for the latest releases and reads `releases.linux-<arch>.json` from them (`crates/app/src/updater.rs`). Each architecture is a Velopack channel (`linux-x86_64`, `linux-aarch64`). The pack ID `Hyprpost` and the channel names are in every new AppImage; Hyprpost 2026.12.2 and older had the pack ID `Hyperbox` and update to the first Hyprpost release from the same feed, which is full-only: `packaging/previous-package.sh` reads the previous package's `.nuspec` pack ID and skips the delta when it is not `Hyprpost`. The fork publishes `linux-x86_64`, `linux-aarch64` and `macos-arm64`.
 
 - Before it packs, the build downloads the last published release's full package (`vpk download github`), so `vpk pack` also makes a delta package from it. The first release has no delta.
 - `prepare` makes the release as a draft; each build job uploads its architecture's AppImage or DMG, its update packages and its feed to it (upstream also the AUR tarball); `publish` adds `SHA256SUMS` and `install.sh` (upstream also `install.ps1`) and makes it public. Installed AppImages and macOS apps see the new version only then, with every file in place. The last release's full package (downloaded for the delta) stays out.
@@ -76,7 +76,7 @@ The feed is the GitHub releases of `cstreil/hyperbox` (upstream: `daedlock/hyper
 
 ### AppImage managers
 
-The AppImage also tells other tools where its updates are. Its runtime holds the update information `gh-releases-zsync|cstreil|hyperbox|latest|Hyperbox-*-linux-<arch>.AppImage.zsync` (`packaging/appimage/update-info.py` writes it before `vpk pack`), and its desktop file has the `X-AppImage-*` keys (`build.sh`). `smoke.sh` checks both. AppImageUpdate and managers such as AppManager read them.
+The AppImage also tells other tools where its updates are. Its runtime holds the update information `gh-releases-zsync|cstreil|hyprpost|latest|Hyprpost-*-linux-<arch>.AppImage.zsync` (`packaging/appimage/update-info.py` writes it before `vpk pack`), and its desktop file has the `X-AppImage-*` keys (`build.sh`). `smoke.sh` checks both. AppImageUpdate and managers such as AppManager read them.
 
 Velopack does not use any of this, and the two do not meet: each puts a whole AppImage at the same path, the update package holds the same bytes as the AppImage, and Velopack installs only a version newer than the one that runs. Installed tools look for the name pattern, so keep the AppImage's name.
 
@@ -85,22 +85,22 @@ Velopack does not use any of this, and the two do not meet: each puts a whole Ap
 `HYPERBOX_UPDATE_FEED` points the app at another feed: a folder or a URL. Pack two versions into one folder, start the older AppImage with the variable, and quit it:
 
 ```sh
-HYPERBOX_UPDATE_FEED=/path/to/feed ./Hyperbox-2026.12.0-linux-x86_64.AppImage
+HYPERBOX_UPDATE_FEED=/path/to/feed ./Hyprpost-2026.12.0-linux-x86_64.AppImage
 ```
 
-Velopack keeps the packages it downloads in one folder per app, `/var/tmp/velopack/Hyperbox/packages`, not one per AppImage file. A test copy therefore downloads the test version into the folder that the installed Hyperbox reads, and the installed Hyperbox applies it at its next quit. Run the test with a private `/var/tmp`, for example in a mount namespace:
+Velopack keeps the packages it downloads in one folder per app, `/var/tmp/velopack/Hyprpost/packages`, not one per AppImage file. A test copy therefore downloads the test version into the folder that the installed Hyprpost reads, and the installed Hyprpost applies it at its next quit. Run the test with a private `/var/tmp`, for example in a mount namespace:
 
 ```sh
-unshare -Urm sh -c 'mount -t tmpfs tmpfs /var/tmp && HYPERBOX_HOME=/tmp/hb-test HYPERBOX_UPDATE_FEED=/path/to/feed APPIMAGE_EXTRACT_AND_RUN=1 ./Hyperbox-2026.12.0-linux-x86_64.AppImage --demo'
+unshare -Urm sh -c 'mount -t tmpfs tmpfs /var/tmp && HYPERBOX_HOME=/tmp/hb-test HYPERBOX_UPDATE_FEED=/path/to/feed APPIMAGE_EXTRACT_AND_RUN=1 ./Hyprpost-2026.12.0-linux-x86_64.AppImage --demo'
 ```
 
-After the update, Velopack starts the new version again. End that copy before you leave the namespace's shell, and check that `/var/tmp/velopack/Hyperbox/packages` holds no test package.
+After the update, Velopack starts the new version again. End that copy before you leave the namespace's shell, and check that `/var/tmp/velopack/Hyprpost/packages` holds no test package.
 
-The workflow runs in the repo `cstreil/hyperbox` for the fork (upstream: `daedlock/hyperbox`), where all work happens, so each binary is built from the source that people can see (GPL-3.0).
+The workflow runs in the repo `cstreil/hyprpost` for the fork (upstream: `daedlock/hyperbox`), where all work happens, so each binary is built from the source that people can see (GPL-3.0).
 
 ## For distribution packagers
 
-A package manager updates a packaged Hyperbox, so the package must not update itself. Hyperbox finds how it was installed when it starts (`crates/app/src/install.rs`). All the settings below apply at build time. There is no run-time setting that changes the install kind.
+A package manager updates a packaged Hyprpost, so the package must not update itself. Hyprpost finds how it was installed when it starts (`crates/app/src/install.rs`). All the settings below apply at build time. There is no run-time setting that changes the install kind.
 
 ### Turn off the updater
 
@@ -110,14 +110,14 @@ A package manager updates a packaged Hyperbox, so the package must not update it
 ### Tell the person how to update
 
 - **`HYPERBOX_UPDATE_EXPLANATION="text"`** in the build environment (as Zed's `ZED_UPDATE_EXPLANATION`). The updater is then off, also when the `updater` feature is in the build. Settings › About shows the package state with this text in place of an update command. Keep the text short: it wraps, and a text of more than 3 lines is a packaging bug. A text of only spaces counts as no text.
-- **The marker `/opt/hyperbox/package.json`**, for a package that installs the release build in `/opt/hyperbox` (the AUR package `hyperbox-bin` writes it). Hyperbox reads it only when the running program is in `/opt/hyperbox`, so an AppImage on the same computer stays an AppImage. Each field is optional:
+- **The marker `/opt/hyperbox/package.json`**, for a package that installs the release build in `/opt/hyperbox` (the AUR package `hyperbox-bin` writes it). Hyprpost reads it only when the running program is in `/opt/hyperbox`, so an AppImage on the same computer stays an AppImage. Each field is optional:
 
   | Field | What About shows |
   | --- | --- |
   | `manager` | Nothing. It names the package manager for people who read the file. |
   | `label` | The tag next to the version ("AUR"). Without it: "distribution package". |
   | `source` | Where the package came from: "Installed from the AUR." Without it: "Packaged by your distribution." |
-  | `update` | The exact command that updates Hyperbox, with a copy button. Without it: no command. |
+  | `update` | The exact command that updates Hyprpost, with a copy button. Without it: no command. |
   | `version` | The installed package version. When the package manager installs a newer version than the one that runs, About shows "Restart to update". |
 
   Example:
@@ -139,7 +139,7 @@ The first rule that matches wins:
 
 ### What a package install does on the network
 
-A package install never downloads an update and never replaces its files. It asks GitHub for the latest release of `cstreil/hyperbox` (upstream: `daedlock/hyperbox`; one request every 6 hours, and when the person presses "Check for updates") to say that a newer version exists. The person can stop the automatic checks with the "Check for new versions" switch in Settings › About.
+A package install never downloads an update and never replaces its files. It asks GitHub for the latest release of `cstreil/hyprpost` (upstream: `daedlock/hyperbox`; one request every 6 hours, and when the person presses "Check for updates") to say that a newer version exists. The person can stop the automatic checks with the "Check for new versions" switch in Settings › About.
 
 ### Examples
 
@@ -147,14 +147,14 @@ Fedora (RPM spec, `%build`):
 
 ```sh
 export HYPERBOX_DISABLE_AUTOUPDATE=1
-export HYPERBOX_UPDATE_EXPLANATION="Update Hyperbox with your package manager: sudo dnf upgrade hyperbox"
+export HYPERBOX_UPDATE_EXPLANATION="Update Hyprpost with your package manager: sudo dnf upgrade hyprpost"
 cargo build --release --locked -p hyperbox
 ```
 
 Debian (`debian/rules`), with the feature off:
 
 ```make
-export HYPERBOX_UPDATE_EXPLANATION = Update Hyperbox with your package manager: sudo apt upgrade hyperbox
+export HYPERBOX_UPDATE_EXPLANATION = Update Hyprpost with your package manager: sudo apt upgrade hyprpost
 
 override_dh_auto_build:
 	cargo build --release --locked -p hyperbox --no-default-features
@@ -174,9 +174,9 @@ The values are in the public repo, in the environment `release` (Settings → En
 | `HYPERBOX_MICROSOFT_CLIENT_ID` | The application (client) ID of the Microsoft Entra public client. |
 | `HYPERBOX_LOGO_DEV_TOKEN` | Optional: the publishable logo.dev key (`pk_…`) for sender logos. |
 
-None of these is confidential: a client ID is in every sign-in URL, and anyone can read all of them from the binary. They stay out of git so that forks and source builds make their own clients and do not use Hyperbox's quota and consent screen. The fork needs no signing secret on GitHub: `packaging/macos/release.sh` signs the macOS app on the owner's Mac with the keychain identity (**The fork** above). The optional OAuth secrets in the `release` environment still apply to the Linux builds if the owner sets them; a build without them warns and has no built-in client.
+None of these is confidential: a client ID is in every sign-in URL, and anyone can read all of them from the binary. They stay out of git so that forks and source builds make their own clients and do not use the original Hyperbox's quota and consent screen. The fork needs no signing secret on GitHub: `packaging/macos/release.sh` signs the macOS app on the owner's Mac with the keychain identity (**The fork** above). The optional OAuth secrets in the `release` environment still apply to the Linux builds if the owner sets them; a build without them warns and has no built-in client.
 
-`crates/auth/build.rs` and `crates/app/build.rs` read them at build time. A build without them still works: sign-in then reads the environment or `~/.hyperbox/*.env` (`~/.hyperbox-devel/` in a debug build) at run time. The environment and those files also come before the built-in client.
+`crates/auth/build.rs` and `crates/app/build.rs` read them at build time. A build without them still works: sign-in then reads the environment or `~/.hyprpost/*.env` (`~/.hyprpost-devel/` in a debug build, `~/.hyperbox-devel/` before the rename) at run time. The environment and those files also come before the built-in client.
 
 ## The version
 
@@ -346,14 +346,14 @@ DISCORD_RELEASES_WEBHOOK=<url> packaging/discord-release.py v0.1.41     # posts 
 
 ## macOS
 
-Upstream only: the fork runs `packaging/macos/release.sh` on the owner's Mac instead (see **The fork** above). The job `build-macos` runs `packaging/macos/build.sh` on a Mac runner (`macos-15`, Apple silicon; the repo variable `RUNNER_MACOS_ARM64` names another), once for each architecture (`arm64`, then `x86_64` for Intel Macs, on the same Apple silicon Mac). One cargo build for each, then (`<arch>` is `arm64` or `x86_64`):
+Upstream only: the fork runs `packaging/macos/release.sh` on the owner's Mac instead (see **Hyprpost** above). The job `build-macos` runs `packaging/macos/build.sh` on a Mac runner (`macos-15`, Apple silicon; the repo variable `RUNNER_MACOS_ARM64` names another), once for each architecture (`arm64`, then `x86_64` for Intel Macs, on the same Apple silicon Mac). One cargo build for each, then (`<arch>` is `arm64` or `x86_64`):
 
 | File | For |
 | --- | --- |
-| `Hyperbox-X.Y.Z-macos-<arch>.dmg` | The disk image people download: `Hyperbox.app` and a link to Applications, each in a frosted well on the app icon's lilac background (`packaging/macos/dmg/`, drawn by `background.py`; the icon positions are in `settings.py`; `dmgbuild` lays the window out without Finder scripting, so it also works on a headless Mac). The mounted volume shows `hyperbox-volume.icns`. The icons come from `crates/desktop/data/icons/macos/build.py` (on a Mac with Xcode 26 or later; its outputs are committed). The volume icon's drive is a 3D render, `macos/volume/drive.png`, made by `macos/volume/render.py` in Blender (`blender -b --factory-startup -P …/render.py`); it is committed too. |
-| `Hyperbox-X.Y.Z-macos-<arch>-full.nupkg`, `…-delta.nupkg`, `releases.macos-<arch>.json`, `assets.macos-<arch>.json` | The app's own updates (Velopack, channel `macos-<arch>`): `UpdateMac` in the bundle replaces `Hyperbox.app` when the app quits. |
+| `Hyprpost-X.Y.Z-macos-<arch>.dmg` | The disk image people download: `Hyprpost.app` and a link to Applications, each in a frosted well on the app icon's lilac background (`packaging/macos/dmg/`, drawn by `background.py`; the icon positions are in `settings.py`; `dmgbuild` lays the window out without Finder scripting, so it also works on a headless Mac). The mounted volume shows `hyprpost-volume.icns`. The icons come from `crates/desktop/data/icons/macos/build.py` (on a Mac with Xcode 26 or later; its outputs are committed). The volume icon's drive is a 3D render, `macos/volume/drive.png`, made by `macos/volume/render.py` in Blender (`blender -b --factory-startup -P …/render.py`); it is committed too. |
+| `Hyprpost-X.Y.Z-macos-<arch>-full.nupkg`, `…-delta.nupkg`, `releases.macos-<arch>.json`, `assets.macos-<arch>.json` | The app's own updates (Velopack, channel `macos-<arch>`): `UpdateMac` in the bundle replaces `Hyprpost.app` when the app quits. |
 
-Steps of `build.sh`: `bundle.py` makes `Hyperbox.app` (Info.plist, the icon, the binary); `macdeployqt` copies Qt, the plugins and the QML modules into it; `vpk pack` adds the updater and makes the packages; the finished app comes out of vpk's portable zip into the DMG. `smoke.sh` checks that the DMG is unsigned or notarized, mounts it, checks the signature, that no library points outside the bundle, that the updater is in place, and that the demo starts and runs for 8 s on the offscreen platform.
+Steps of `build.sh`: `bundle.py` makes `Hyprpost.app` (Info.plist, the icon, the binary); `macdeployqt` copies Qt, the plugins and the QML modules into it; `vpk pack` adds the updater and makes the packages; the finished app comes out of vpk's portable zip into the DMG. `smoke.sh` checks that the DMG is unsigned or notarized, mounts it, checks the signature, that no library points outside the bundle, that the updater is in place, and that the demo starts and runs for 8 s on the offscreen platform.
 
 **Signing (upstream).** The `release` environment holds the certificate as `APPLE_CERTIFICATE_P12` (a base64 `.p12`) and `APPLE_CERTIFICATE_PASSWORD`. The job signs the bundle with it, with the hardened runtime and `packaging/macos/hyperbox.entitlements` (the QML engine's JIT, Qt's frameworks from the bundle). The DMG gets a signature only when it is notarized: macOS checks a signed disk image when the Finder opens it, and refuses one it does not trust ("Not Opened": 0.1.30 shipped a self-signed DMG that no browser download could open). An unsigned DMG is not checked. `smoke.sh` fails a signed DMG that carries no notarization ticket (`stapler validate`; GitHub's runners turn Gatekeeper off, so `spctl` there accepts everything). The fork uses the owner's Mac keychain identity and no GitHub secret; see **The fork** above.
 

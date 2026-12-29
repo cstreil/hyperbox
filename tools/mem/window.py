@@ -31,7 +31,7 @@ sys.path.insert(0, str(ROOT / 'tools/mem'))
 import bench  # noqa: E402
 import memtree  # noqa: E402
 
-APP = ROOT / 'target' / 'release' / 'hyperbox'
+APP = ROOT / 'target' / 'release' / 'hyprpost'
 # The window at start, a minute in, with the calendar page it makes after the mail (2026-12-22:
 # 311 MB), with the bench's margin (5% or 25 MB).
 LIMIT_MB = 336
@@ -79,7 +79,7 @@ def main():
     if bench.MACOS:
         sys.exit('window: Linux only (macOS: `footprint` on the running app)')
     times = sorted(int(t) for t in args.wait.split(','))
-    subprocess.run(['cargo', 'build', '-q', '--release', '-p', 'hyperbox', '--bin', 'hyperbox'], cwd=ROOT, check=True)
+    subprocess.run(['cargo', 'build', '-q', '--release', '-p', 'hyperbox', '--bin', 'hyprpost'], cwd=ROOT, check=True)
     home = pathlib.Path(tempfile.mkdtemp(prefix='hyperbox-window-'))
     last = None
     try:

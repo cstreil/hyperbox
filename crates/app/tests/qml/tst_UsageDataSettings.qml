@@ -5,10 +5,9 @@ import Hyperbox.Ui
 import "../../../ui/tests/support"
 import "../../../ui/tests/support/reveal.js" as Scroll
 
-// Run by crates/app/tests/qml.rs. Settings › General › Usage data on the real window in the demo,
-// with real clicks: the switch shows off, a click turns analytics on (Analytics.setEnabled) with
-// the on text, "What Hyperbox sends" opens the list, and a second click turns them off again with
-// the toast.
+// Run by crates/app/tests/qml.rs. Settings › General on the real window in the demo: the fork
+// sends no usage data, so there is no usage data row, switch or list, and Analytics.setEnabled
+// changes nothing.
 Item {
     id: test
     readonly property bool busy: driver.busy
@@ -39,11 +38,6 @@ Item {
     readonly property var shell: main.contentItem.children[0].children.find(c => c.item && c.item.compose)?.item ?? null
     readonly property var settings: main.contentItem.children[0].children.find(c => c.item && c.item.removeDialog)?.item ?? null
     readonly property var pages: settings?.pages ?? null
-    // Found once in a step, never in a binding (a binding that walks the tree re-runs the walk).
-    property var row: null
-    property var toggle: null
-    property var list: null
-    property var usageSwitch: null
 
     StepDriver {
         id: driver
@@ -52,48 +46,16 @@ Item {
         steps: [
             { what: "the inbox loads", until: () => test.shell !== null && main.visible,
               then: () => test.click(test.find(main.contentItem, "Settings")) },
-            { what: "General opens", until: () => test.settings !== null && test.settings.visible && test.settings.parent.opacity === 1,
+            { what: "General opens", until: () => test.settings !== null && test.settings.visible && test.settings.section === "General" && test.settings.parent.opacity === 1,
               then: () => {
-                  check(test.settings.section === "General", "General opens first, got " + test.settings.section)
-                  test.row = test.findBy(test.pages, c => c.objectName === "usageDataRow")
-                  test.usageSwitch = test.findBy(test.pages, c => c.objectName === "usageDataSwitch")
-                  test.toggle = test.findBy(test.pages, c => c.objectName === "usageDataToggle")
-                  test.list = test.findBy(test.pages, c => c.objectName === "usageDataList")
-                  check(test.row && test.usageSwitch && test.toggle && test.list, "the usage data row, its switch, toggle and list")
-                  check(!Analytics.enabled && !Analytics.blocked, "analytics are off by default")
-                  check(!Analytics.sends, "a debug build sends nothing")
-                  check(!test.usageSwitch.checked && test.usageSwitch.enabled, "the switch shows off")
-                  check(test.row.description === "Hyperbox sends no usage data.", "the off text, got " + test.row.description)
-                  check(!test.list.expanded, "the list starts closed")
-                  test.click(test.usageSwitch)
-              } },
-            { what: "the switch turns analytics on", until: () => Analytics.enabled,
-              then: () => {
-                  check(test.usageSwitch.checked, "the switch shows on")
-                  check(test.row.description === "Hyperbox sends which features and settings you use, crashes and system details to find what to fix.",
-                        "the on text, got " + test.row.description)
+                  check(!test.findBy(test.pages, c => c.objectName === "usageDataRow"), "no usage data row")
+                  check(!test.findBy(test.pages, c => c.objectName === "usageDataSwitch"), "no usage data switch")
+                  check(!test.findBy(test.pages, c => c.objectName === "usageDataList"), "no usage data list")
+                  check(!Analytics.enabled && !Analytics.sends && !Analytics.blocked, "usage data is off")
+                  Analytics.setEnabled(true, "settings")
+                  check(!Analytics.enabled, "turning it on changes nothing")
                   check(!test.pages.toast.visible, "no toast")
-                  test.click(test.toggle)
-              } },
-            { what: "What Hyperbox sends opens the list", until: () => test.list.expanded && test.list.item !== null && test.list.height > 0,
-              then: () => {
-                  const lines = []
-                  const walk = item => { for (const c of item.children) { if (c.text !== undefined && c.text !== "") lines.push(c.text); walk(c) } }
-                  walk(test.list.item)
-                  check(lines.length === 8, "eight lines in the list, got " + lines.length)
-                  check(lines[0].startsWith("The app version and your system"), "the first line, got " + lines[0])
-                  check(lines[7] === "When you turn this off: one count with no install ID, then nothing.", "the last line, got " + lines[7])
-                  test.click(test.usageSwitch)
-              } },
-            { what: "a second click turns analytics off again", until: () => !Analytics.enabled,
-              then: () => {
-                  check(!test.usageSwitch.checked, "the switch shows off again")
-                  check(test.row.description === "Hyperbox sends no usage data.", "the off text again")
-                  check(test.pages.toast.visible && test.pages.toast.message === "Hyperbox stopped sending usage data",
-                        "the toast, got " + test.pages.toast.message)
-                  test.pages.toast.dismiss()
-              } },
-            { what: "the toast closes", until: () => !test.pages.toast.visible }
+              } }
         ]
     }
 }

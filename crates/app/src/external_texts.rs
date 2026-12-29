@@ -313,6 +313,21 @@ mod catalog {
             tr("Use a PNG, JPEG or GIF image for the logo."),
             tr("Hyperbox could not read this image."),
             tr("The logo is too large. Use an image of at most 2048 px on each side."),
+            // The person's own servers: settings validation and image uploads.
+            tr("The server address is not valid."),
+            tr("The server address must not hold a user name or password."),
+            tr(
+                "The server address must start with https://. Plain http is allowed only for localhost.",
+            ),
+            tr("The server address must not hold a path, query or fragment."),
+            tr("The upload key is not valid."),
+            tr("The sign-up key is not valid."),
+            tr("Enter the booking server address first."),
+            tr("Enter the booking server address in Settings › Booking first."),
+            tr("Enter the booking server's sign-up key in Settings › Booking first."),
+            tr("Enter the image server address first."),
+            tr("Hyperbox could not save the upload key in your keyring."),
+            tr("The image host key or address is not valid."),
         ];
     }
 }

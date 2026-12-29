@@ -64,7 +64,7 @@ def prepare(repo, review):
 def build(review):
     hb.ROOT = review
     hb.match_qt(review, review / "target")
-    hb.cargo("build", "-p", "hyperbox", "--bin", "hyperbox")
+    hb.cargo("build", "-p", "hyperbox", "--bin", "hyprpost")
     (review / "target" / BUILT).write_text(git("rev-parse", "HEAD", cwd=review).stdout)
 
 

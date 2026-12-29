@@ -1,12 +1,14 @@
 #!/bin/sh
-# Hyperbox installer for this fork:
-# curl -fsSL https://github.com/cstreil/hyperbox/releases/latest/download/install.sh | sh
+# Hyprpost installer for this fork:
+# curl -fsSL https://github.com/cstreil/hyprpost/releases/latest/download/install.sh | sh
 #
-# It installs the AppImage for your user, as ~/Applications/Hyperbox.AppImage (the usual place
+# It installs the AppImage for your user, as ~/Applications/Hyprpost.AppImage (the usual place
 # for AppImages, a folder you can write to, so the app updates itself in place), links
-# ~/.local/bin/hyperbox to it, and adds Hyperbox to your launcher. It looks only at that file: an
-# older one is updated, the same one repaired, a newer one left as it is. AppImages in other
-# places are the person's; it does not look for them. Run it again to update or repair;
+# ~/.local/bin/hyprpost to it, and adds Hyprpost to your launcher. It looks only at that file: an
+# older one is updated, the same one repaired, a newer one left as it is. An installed Hyperbox
+# of this fork is found and replaced: its AppImage path, launcher files, ~/.local/bin/hyperbox
+# link and macOS app bundle move to Hyprpost; mail, settings and secrets stay. AppImages in
+# other places are the person's; it does not look for them. Run it again to update or repair;
 # `sh -s -- --uninstall` removes it. With the AUR package installed, it stops; `--force` installs
 # the AppImage anyway.
 # docs/install.md has the same steps by hand. Everything runs from main() at the end, so a cut
@@ -14,19 +16,19 @@
 #
 # Environment (all optional):
 #   HYPERBOX_VERSION=YYYY.M.N   install this release, not the latest (the same as --version)
-#   HYPERBOX_RELEASE_BASE_URL   a mirror of https://github.com/cstreil/hyperbox/releases, with
+#   HYPERBOX_RELEASE_BASE_URL   a mirror of https://github.com/cstreil/hyprpost/releases, with
 #                               the same layout: latest/download/<file>, download/vYYYY.M.N/<file>
 #   HYPERBOX_INSTALL_DIR        the AppImage's folder (default ~/Applications); on macOS
-#                               the folder of Hyperbox.app (default /Applications)
-#   HYPERBOX_BIN_DIR            where the `hyperbox` link goes (default ~/.local/bin)
+#                               the folder of Hyprpost.app (default /Applications)
+#   HYPERBOX_BIN_DIR            where the `hyprpost` link goes (default ~/.local/bin)
 #   NO_COLOR=1                  no colors and no animation
 # Use the same HYPERBOX_INSTALL_DIR and HYPERBOX_BIN_DIR for --uninstall.
 # On a terminal with UTF-8 and 256 colors, it animates (the icon, spinners, a progress bar); in a
 # pipe or a log it writes plain lines.
 set -eu
 
-REPO="cstreil/hyperbox"
-APP_ID="email.hyperbox.Hyperbox"
+REPO="cstreil/hyprpost"
+APP_ID="app.hyprpost.Hyprpost"
 # The first version whose AppImage has `--register`. An older one starts the whole app with it.
 REGISTER_SINCE="0.1.2"
 # The AppImage is built on Ubuntu 22.04 (x86_64) and Ubuntu 24.04 (aarch64: Qt's build needs it).
@@ -37,14 +39,14 @@ MARKER="X-Hyperbox-AppImage=true"
 
 usage() {
     cat <<EOF
-Install Hyperbox: hyper fast email client for the modern human, written in Rust.
+Install Hyprpost: hyper fast email client for the modern human, written in Rust.
 
   curl -fsSL https://github.com/$REPO/releases/latest/download/install.sh | sh
   curl -fsSL https://github.com/$REPO/releases/latest/download/install.sh | sh -s -- [options]
 
 Options:
   --version YYYY.M.N   install this release, not the latest (the app then updates itself)
-  --uninstall       remove Hyperbox; your mail, settings and secrets stay
+  --uninstall       remove Hyprpost; your mail, settings and secrets stay
   --force           install, also when upstream's AUR package (hyperbox-bin) is installed
   -h, --help        show this help
 
@@ -53,8 +55,8 @@ Environment:
   HYPERBOX_RELEASE_BASE_URL   a mirror of https://github.com/$REPO/releases
                               (latest/download/<file>, download/vYYYY.M.N/<file>)
   HYPERBOX_INSTALL_DIR        the AppImage's folder (default ~/Applications);
-                              on macOS the folder of Hyperbox.app (default /Applications)
-  HYPERBOX_BIN_DIR            where the hyperbox link goes (default ~/.local/bin)
+                              on macOS the folder of Hyprpost.app (default /Applications)
+  HYPERBOX_BIN_DIR            where the hyprpost link goes (default ~/.local/bin)
   NO_COLOR=1                  no colors and no animation
 Give --uninstall the same HYPERBOX_INSTALL_DIR and HYPERBOX_BIN_DIR.
 
@@ -73,7 +75,7 @@ setup_colors() {
         esc=$(printf '\033')
         bold="$esc[1m" dim="$esc[2m" reset="$esc[0m"
         green="$esc[32m" yellow="$esc[33m" red="$esc[31m"
-        accent="$esc[38;5;105m"
+        accent="$esc[38;5;209m"
     else
         bold="" dim="" reset="" green="" yellow="" red="" accent=""
         return 0
@@ -115,7 +117,7 @@ level() { if [ "$1" -lt 48 ]; then echo 0; elif [ "$1" -lt 115 ]; then echo 1; e
 
 # gradient I N: `rgb` for step I of N on the icon's front, from its light rim to its face.
 gradient() {
-    rgb $((169 - 63 * $1 / $2)) $((162 - 71 * $1 / $2)) $((255 - 10 * $1 / $2))
+    rgb $((255 - 13 * $1 / $2)) $((179 - 94 * $1 / $2)) $((92 + 30 * $1 / $2))
 }
 
 header() {
@@ -130,15 +132,14 @@ header() {
     fi
     printf '\n'
     printf '   %s┌───────┐%s\n' "$accent" "$reset"
-    printf '   %s│ ┌───┐ │%s  %sHyperbox%s installer\n' "$accent" "$reset" "$bold" "$reset"
+    printf '   %s│ ┌───┐ │%s  %sHyprpost%s installer\n' "$accent" "$reset" "$bold" "$reset"
     printf '   %s└─┴───┴─┘%s  %sgithub.com/%s%s\n' "$accent" "$reset" "$dim" "$REPO" "$reset"
     printf '\n'
 }
 
-# The brand's icon (crates/desktop/data/icons/brand/hyperbox.svg) at 12x12 pixels builds up from
-# its base, then the floor of the box lights up; beside it the wordmark (10 pixels high) writes
-# itself in behind a bright edge. A cell holds two pixels (▀ and ▄), about square, so the icon
-# keeps its even hexagon. A terminal under 80 columns gets the name in text.
+# The brand's envelope of four panes (crates/desktop/data/icons/brand/draw.py) at 18x12 pixels
+# builds up from its base, then its colors light up; beside it the wordmark (10 pixels high) writes
+# itself in behind a bright edge. A cell holds two pixels (▀ and ▄), about square. A terminal under 80 columns gets the name in text.
 intro() {
     printf '%s' "$hide"
     wide=0
@@ -148,7 +149,7 @@ intro() {
         -v tag3="written in Rust." '
         function sq(x) { return x * x }
         # The nearest of the 256 colors: of the cube colors around it, the one with the least
-        # distance in each channel and in the hue (r - g, g - b), so indigo does not turn purple.
+        # distance in each channel and in the hue (r - g, g - b), so the coral does not turn brown.
         function c256(r, g, b,    key, i, j, k, cr, cg, cb, d, best, pick) {
             key = r "," g "," b
             if (key in memo) return memo[key]
@@ -180,7 +181,7 @@ intro() {
             R = pr[c]; G = pg[c]; B = pb[c]
             if (lit[x, y]) {
                 k = clamp((f - 9) / 8)
-                R = mix(52, R, k); G = mix(38, G, k); B = mix(170, B, k)
+                R = mix(42, R, k); G = mix(48, G, k); B = mix(66, B, k)
             }
             a = f - due[x, y]
             if (a < 2) {
@@ -205,18 +206,18 @@ intro() {
                 b = substr(word[2 * r + 1], x + 1, 1) == "#"
                 ch = t && b ? "█" : (t ? "▀" : (b ? "▄" : " "))
                 d = front - x
-                want = d < 10 ? col(38, mix(235, 138, d / 10), mix(232, 128, d / 10), 255) : "\033[39m"
+                want = d < 10 ? col(38, mix(255, 255, d / 10), mix(236, 138, d / 10), mix(214, 96, d / 10)) : "\033[39m"
                 if (ch != " " && want != cur) { s = s want; cur = want }
                 s = s ch
             }
             return s
         }
         function textrow(r, f) {
-            if (r == 1) return "\033[1m" typed("Hyperbox", f, 7)
+            if (r == 1) return "\033[1m" typed("Hyprpost", f, 7)
             if (r == 2) return "\033[2m" typed(tag1, f, 10)
             if (r == 3) return "\033[2m" typed(tag2, f, 12)
             if (r == 4) return "\033[2m" typed(tag3, f, 14)
-            if (r == 6) return col(38, 138, 128, 255) typed("github.com/cstreil/hyperbox", f, 16)
+            if (r == 6) return col(38, 255, 154, 98) typed("github.com/cstreil/hyprpost", f, 16)
             return ""
         }
         $1 == "P" { pr[$2] = $3; pg[$2] = $4; pb[$2] = $5 }
@@ -252,40 +253,32 @@ intro() {
                 if (f < last) system("sleep 0.03")
             }
         }' <<'EOF'
-P a 238 237 254
-P b 167 160 243
-P c 149 142 220
-P d 131 120 251
-P e 111 97 245
-P f 107 92 246
-P g 102 87 238
-P h 97 82 235
-P i 77 64 190
-P j 64 48 195
-P k 60 44 193
-P l 50 35 172
-I .....cc.....
-I ...cillic...
-I .bhllccllib.
-I dbicaaaacidh
-I eedbaaaabejj
-I eeefdbbhkkjj
-I feeeffjkjjjj
-I ffffffjkkkkj
-I geggfgjkkkjk
-I .ggfghjkjkk.
-I ...hgfjkk...
-I .....il.....
-W ##................................##..................
-W ##................................##..................
-W ######.##..##.######.######.#####.######.######.##..##
-W ######.##..##.######.##..##.#####.######.######.##..##
-W ##..##.##..##.##..##.######.##....##..##.##..##..####.
-W ##..##.##..##.##..##.##.....##....##..##.##..##..####.
-W ##..##.######.######.######.##....######.######.##..##
-W ##..##.######.######.######.##....######.######.##..##
-W ...........##.##......................................
-W .......######.##......................................
+P f 255 179 92
+P l 255 122 89
+P r 242 85 122
+P b 255 154 98
+I .ffffffffffffffff.
+I l..ffffffffffff..r
+I lll.ffffffffff.rrr
+I llll.ffffffff.rrrr
+I lllll.ffffff.rrrrr
+I llllll..ff..rrrrrr
+I llllllll..rrrrrrrr
+I lllllll....rrrrrrr
+I llllll.bbbb.rrrrrr
+I llll..bbbbbb..rrrr
+I lll.bbbbbbbbbb.rrr
+I ll.bbbbbbbbbbbb.rr
+W ##................................................##..
+W ##................................................##..
+W ######.##..##.######.#####.######.######.######.#####
+W ######.##..##.######.#####.######.######.######.#####
+W ##..##.##..##.##..##.##....##..##.##..##.##......##..
+W ##..##.##..##.##..##.##....##..##.##..##.######..##..
+W ##..##.######.######.##....######.######.....##..####
+W ##..##.######.######.##....######.######.######..####
+W ...........##.##...........##........................
+W .......######.##...........##........................
 EOF
     printf '%s' "$show"
 }
@@ -629,7 +622,7 @@ dir_path() {
         *) p="$PWD/$p" ;;
     esac
     case "$p" in
-        *[\"\`\$\\%*?[{}^]* | *]*) err "$1 has a character Hyperbox cannot use in a path: $p" "Choose a folder without \" \` \$ \\ % * ? [ ] { } ^." ;;
+        *[\"\`\$\\%*?[{}^]* | *]*) err "$1 has a character Hyprpost cannot use in a path: $p" "Choose a folder without \" \` \$ \\ % * ? [ ] { } ^." ;;
     esac
     printf '%s\n' "$p"
 }
@@ -639,23 +632,77 @@ version_ge() {
     printf '%s\n%s\n' "$2" "$1" | sort -t. -k1,1n -k2,2n -k3,3n -C
 }
 
+# is_calendar_version VERSION: a fork calendar version YYYY.M.N (year 2026 or later, optional
+# nightly suffix). The original Hyperbox uses 0.1.x.
+is_calendar_version() {
+    v=${1%%-*}
+    case "$v" in
+        "" | .* | *. | *..* | *[!0-9.]*) return 1 ;;
+        *.*.*) ;;
+        *) return 1 ;;
+    esac
+    year=${v%%.*}
+    rest=${v#*.}
+    month=${rest%%.*}
+    rest=${rest#*.}
+    patch=${rest%%.*}
+    [ "$rest" = "$patch" ] || return 1
+    case "$year$month$patch" in "" | *[!0-9]*) return 1 ;; esac
+    [ "$year" -ge 2026 ] && [ "$month" -ge 1 ] && [ "$month" -le 12 ]
+}
+
+# is_fork_appimage FILE: whether FILE is an AppImage of this fork, without running it. The
+# AppImage's runtime update information and desktop keys name cstreil for this fork; an original
+# Hyperbox AppImage names daedlock or hyperbox.email.
+is_fork_appimage() {
+    [ -f "$1" ] && [ ! -L "$1" ] || return 1
+    LC_ALL=C grep -aqF 'gh-releases-zsync|cstreil|' "$1" 2>/dev/null && return 0
+    LC_ALL=C grep -aqF 'X-AppImage-UpdateURL=https://github.com/cstreil/' "$1" 2>/dev/null && return 0
+    return 1
+}
+
+# macos_bundle_is_fork DIR: whether DIR is this fork's old Hyperbox.app (a calendar version in
+# its Info.plist; the original Hyperbox's bundle is 0.1.x).
+macos_bundle_is_fork() {
+    [ -d "$1" ] || return 1
+    v=$(plutil -extract CFBundleShortVersionString raw -o - "$1/Contents/Info.plist" 2>/dev/null) || return 1
+    is_calendar_version "$v"
+}
+
+# say_original_stays PATH: once, tell the person that an original Hyperbox install was left alone.
+say_original_stays() {
+    [ "${original_stayed:-no}" = yes ] && return 0
+    original_stayed=yes
+    say "The original Hyperbox at $1 stays; Hyprpost leaves it untouched."
+}
+
 # find_asset PLATFORM EXT: the release's file for this system, from the names in its SHA256SUMS
 # ($tmp/SHA256SUMS), in $asset with its SHA-256 in $expected. Each file names its version,
-# Hyperbox-X.Y.Z-PLATFORM.EXT, so the latest release's file also names the version this installs
-# (in $label and $release_version); the releases before that name it Hyperbox-PLATFORM.EXT.
+# Hyprpost-X.Y.Z-PLATFORM.EXT, so the latest release's file also names the version this installs
+# (in $label and $release_version); releases before the rename name it Hyperbox-X.Y.Z-... or
+# Hyperbox-PLATFORM.EXT and still install with --version.
 find_asset() {
     asset=$(awk -v p="$1" -v e="$2" '{ f = $2; sub(/^\*/, "", f) }
-        f ~ ("^Hyperbox-[0-9]+\\.[0-9]+\\.[0-9]+-" p "\\." e "$") { print f; exit }' "$tmp/SHA256SUMS")
+        f ~ ("^Hyprpost-[0-9]+\\.[0-9]+\\.[0-9]+-" p "\\." e "$") { print f; exit }' "$tmp/SHA256SUMS")
     if [ -n "$asset" ]; then
-        found=${asset#Hyperbox-}
+        found=${asset#Hyprpost-}
         release_version=${found%%-*}
-        label="Hyperbox $release_version"
+        label="Hyprpost $release_version"
     else
-        asset="Hyperbox-$1.$2"
-        release_version=$version
+        asset=$(awk -v p="$1" -v e="$2" '{ f = $2; sub(/^\*/, "", f) }
+            f ~ ("^Hyperbox-[0-9]+\\.[0-9]+\\.[0-9]+-" p "\\." e "$") { print f; exit }' "$tmp/SHA256SUMS")
+        if [ -n "$asset" ]; then
+            found=${asset#Hyperbox-}
+            release_version=${found%%-*}
+            label="Hyperbox $release_version"
+        else
+            asset="Hyperbox-$1.$2"
+            release_version=$version
+            label="Hyprpost $version"
+        fi
     fi
     expected=$(awk -v f="$asset" '$2 == f || $2 == "*" f { print $1; exit }' "$tmp/SHA256SUMS")
-    [ -n "$expected" ] || err "The release has no Hyperbox-$1.$2." "Pick another version, or see https://github.com/$REPO/releases"
+    [ -n "$expected" ] || err "The release has no Hyprpost-$1.$2." "Pick another version, or see https://github.com/$REPO/releases"
 }
 
 # --- main -------------------------------------------------------------------------------------
@@ -685,19 +732,19 @@ main() {
     case "$(uname -s)" in
         Linux) os=linux ;;
         Darwin) os=macos ;;
-        *) err "This installer does not run on $(uname -s)." "It installs Hyperbox for this fork on Linux and macOS." ;;
+        *) err "This installer does not run on $(uname -s)." "It installs Hyprpost for this fork on Linux and macOS." ;;
     esac
     case "$(uname -m)" in
         x86_64 | amd64) arch=x86_64 ;;
         aarch64 | arm64) arch=aarch64 ;;
-        *) err "Hyperbox has no build for $(uname -m)." "It runs on x86_64 and aarch64 Linux and on Macs. Tell us what you use: https://github.com/$REPO/issues" ;;
+        *) err "Hyprpost has no build for $(uname -m)." "It runs on x86_64 and aarch64 Linux and on Macs. Tell us what you use: https://github.com/$REPO/issues" ;;
     esac
     # A shell under Rosetta says x86_64 on Apple silicon: the hardware gets the native build.
     if [ "$os" = macos ] && [ "$(sysctl -n hw.optional.arm64 2>/dev/null)" = 1 ]; then
         arch=aarch64
     fi
     if [ "$(id -u)" = 0 ]; then
-        err "Do not run this as root: Hyperbox installs for your user." \
+        err "Do not run this as root: Hyprpost installs for your user." \
             "Run it again as yourself, without sudo. It asks before it uses sudo."
     fi
     if [ -n "$version" ]; then
@@ -715,10 +762,12 @@ main() {
 }
 
 # macOS: the DMG of the release for the Mac's architecture, checked against SHA256SUMS, mounted,
-# and its Hyperbox.app copied to /Applications (or ~/Applications when /Applications is not yours), with
-# ~/.local/bin/hyperbox linked to the binary. The app then updates itself. As on Linux, it looks
-# only at that Hyperbox.app: an older one is updated, the same one repaired (its signature checked,
-# nothing downloaded), a newer one left as it is.
+# and its Hyprpost.app copied to /Applications (or ~/Applications when /Applications is not yours), with
+# ~/.local/bin/hyprpost linked to the binary. An installed Hyperbox.app of this fork (a calendar
+# version in its Info.plist) is found and replaced by Hyprpost.app; an original Hyperbox.app stays
+# untouched. The app then updates itself. As on Linux, it looks only at that app: an older one is
+# updated, the same one repaired (its signature checked, nothing downloaded), a newer one left as
+# it is.
 macos_main() {
     case "$arch" in
         aarch64) dmg_arch=arm64 ;;
@@ -726,9 +775,14 @@ macos_main() {
     esac
     if [ -w /Applications ]; then apps_dir=/Applications; else apps_dir="$HOME/Applications"; fi
     apps_dir=$(dir_path HYPERBOX_INSTALL_DIR "${HYPERBOX_INSTALL_DIR:-$apps_dir}") || exit 1
-    app="$apps_dir/Hyperbox.app"
+    app="$apps_dir/Hyprpost.app"
+    old_app="$apps_dir/Hyperbox.app"
     bin_dir=$(dir_path HYPERBOX_BIN_DIR "${HYPERBOX_BIN_DIR:-$HOME/.local/bin}") || exit 1
-    link="$bin_dir/hyperbox"
+    link="$bin_dir/hyprpost"
+    old_link="$bin_dir/hyperbox"
+    old_app_fork=no
+    if macos_bundle_is_fork "$old_app"; then old_app_fork=yes; fi
+    original_stayed=no
     case "$action" in
         install) macos_install ;;
         uninstall) macos_uninstall ;;
@@ -741,10 +795,10 @@ macos_install() {
     while [ "${releases%/}" != "$releases" ]; do releases=${releases%/}; done
     if [ -n "$version" ]; then
         base="$releases/download/v$version"
-        label="Hyperbox $version"
+        label="Hyprpost $version"
     else
         base="$releases/latest/download"
-        label="the latest Hyperbox"
+        label="the latest Hyprpost"
     fi
     mkdir -p "$apps_dir" || err "Cannot make $apps_dir." "Check that you can write to its parent folder."
     tmp=$(mktemp -d "${TMPDIR:-/tmp}/hyperbox-install.XXXXXX")
@@ -755,11 +809,12 @@ macos_install() {
     spin_start "Finding $label"
     if ! fetch "$base/SHA256SUMS" "$tmp/SHA256SUMS" 2>"$tmp/error"; then
         if [ -n "$version" ]; then
-            err "Cannot download Hyperbox $version." "Check the version on https://github.com/$REPO/releases and your network, then run this again."
+            err "Cannot download Hyprpost $version." "Check the version on https://github.com/$REPO/releases and your network, then run this again."
         fi
         err "Cannot download the list of files from $releases." "Check your network, then run this again."
     fi
     find_asset "macos-$dmg_arch" dmg
+    macos_move_old_app
     macos_check_installed
 
     [ -z "$installed" ] || [ "$installed" != "$release_version" ] || spin_start "Checking the installed copy"
@@ -768,7 +823,7 @@ macos_install() {
         ok "$label is installed already; checking the rest."
     else
         if macos_running; then
-            err "Hyperbox is running." "Quit it first (Hyperbox > Quit, or Cmd+Q), then run this again."
+            err "Hyprpost is running." "Quit it first (Hyprpost > Quit, or Cmd+Q), then run this again."
         fi
         download "$base/$asset" "$tmp/$asset" ||
             err "The download did not finish." "Check your network, then run this again: it starts from the beginning."
@@ -788,14 +843,15 @@ macos_install() {
         mkdir -p "$mount_dir"
         hdiutil attach -nobrowse -readonly -quiet -mountpoint "$mount_dir" "$tmp/$asset" ||
             err "Cannot open the disk image." "Run this again. If it happens again, tell us: https://github.com/$REPO/issues"
-        [ -d "$mount_dir/Hyperbox.app" ] || err "The disk image has no Hyperbox.app." "Tell us: https://github.com/$REPO/issues"
-        rm -rf "$tmp/Hyperbox.app"
-        ditto "$mount_dir/Hyperbox.app" "$tmp/Hyperbox.app"
+        [ -d "$mount_dir/Hyprpost.app" ] || err "The disk image has no Hyprpost.app." "Tell us: https://github.com/$REPO/issues"
+        rm -rf "$tmp/Hyprpost.app"
+        ditto "$mount_dir/Hyprpost.app" "$tmp/Hyprpost.app"
         macos_unmount
         rm -rf "$app"
-        mv "$tmp/Hyperbox.app" "$app"
+        mv "$tmp/Hyprpost.app" "$app"
         ok "Installed $app"
     fi
+    macos_remove_old_app
     macos_unquarantine
     install_link
     path_help
@@ -805,22 +861,67 @@ macos_install() {
         *) where="Open $app" ;;
     esac
     if [ "$fancy" = yes ]; then
-        ready_card "Hyperbox is installed." "$where, or run: hyperbox" \
+        ready_card "Hyprpost is installed." "$where, or run: hyprpost" \
             "It updates itself. Run this installer again to repair it."
     else
-        say "${bold}Hyperbox is installed.${reset} $where, or run: hyperbox"
+        say "${bold}Hyprpost is installed.${reset} $where, or run: hyprpost"
         note "It updates itself. Run this installer again to repair it."
     fi
     if [ "$gatekeeper" = yes ]; then
         printf '\n'
         warn "This build is not notarized by Apple, so the first open asks you to allow it:"
-        note "open Hyperbox once, click Done, then System Settings > Privacy & Security > Open Anyway."
+        note "open Hyprpost once, click Done, then System Settings > Privacy & Security > Open Anyway."
     fi
     printf '\n'
 }
 
+macos_bundle_running() {
+    for exe in hyperbox hyprpost; do
+        have pgrep && pgrep -f -- "^$1/Contents/MacOS/$exe( |\$)" >/dev/null 2>&1 && return 0
+    done
+    return 1
+}
+
 macos_running() {
-    have pgrep && pgrep -f -- "^$app/Contents/MacOS/hyperbox( |\$)" >/dev/null 2>&1
+    macos_bundle_running "$app" && return 0
+    if [ "$old_app_fork" = yes ] && macos_bundle_running "$old_app"; then return 0; fi
+    return 1
+}
+
+# Moves the old bundle to the new path when the new path is empty and the old bundle is this
+# fork's (a calendar version). An original Hyperbox.app stays where it is. A bundle that the app
+# updated in place at the old path is already Hyprpost and stays as it is (same files, new path).
+macos_move_old_app() {
+    [ -d "$old_app" ] || return 0
+    if [ "$old_app_fork" != yes ]; then
+        say_original_stays "$old_app"
+        return 0
+    fi
+    if macos_bundle_running "$old_app"; then
+        err "Hyprpost is running." "Quit it first (Hyprpost > Quit, or Cmd+Q), then run this again."
+    fi
+    if [ ! -e "$app" ]; then
+        mv "$old_app" "$app" || err "Cannot move $old_app to $app." "Check that you can write to $apps_dir."
+        ok "Moved $old_app to $app"
+    fi
+}
+
+# Removes an old Hyperbox.app of this fork that stayed beside the new app. A running old app
+# blocks it; an original Hyperbox.app is left alone.
+macos_remove_old_app() {
+    [ -d "$old_app" ] || return 0
+    if [ "$old_app_fork" != yes ]; then
+        say_original_stays "$old_app"
+        return 0
+    fi
+    if macos_bundle_running "$old_app"; then
+        err "Hyprpost is running." "Quit it first (Hyprpost > Quit, or Cmd+Q), then run this again."
+    fi
+    if rm -rf "$old_app"; then
+        ok "Removed $old_app"
+    else
+        warn "Cannot remove $old_app; remove it by hand."
+    fi
 }
 
 # The app at $app updates itself, so it can be newer than the release this installs (an older
@@ -829,21 +930,23 @@ macos_check_installed() {
     installed=""
     [ -d "$app" ] && [ -n "$release_version" ] || return 0
     installed=$(plutil -extract CFBundleShortVersionString raw -o - "$app/Contents/Info.plist" 2>/dev/null) || installed=""
+    bundle_id=$(plutil -extract CFBundleIdentifier raw -o - "$app/Contents/Info.plist" 2>/dev/null) || bundle_id=""
+    [ "$bundle_id" = "$APP_ID" ] || installed=""
     [ -n "$installed" ] && ! version_ge "$release_version" "$installed" || return 0
-    say "Hyperbox $installed is installed at $app, newer than $release_version. ${bold}Nothing to do.${reset}"
+    say "Hyprpost $installed is installed at $app, newer than $release_version. ${bold}Nothing to do.${reset}"
     printf '\n'
     exit 0
 }
 
-# Hyperbox is signed with its own certificate, not notarized by Apple, so Gatekeeper blocks a copy
+# Hyprpost is signed with its own certificate, not notarized by Apple, so Gatekeeper blocks a copy
 # that carries the download quarantine (a DMG from the browser). curl sets none; a copy that has
 # one (dragged from such a DMG, then repaired here) is the release this run checked, so the
 # installer takes the quarantine off. Sets `gatekeeper` when it stays.
 macos_unquarantine() {
     gatekeeper=no
-    xattr -p com.apple.quarantine "$app/Contents/MacOS/hyperbox" >/dev/null 2>&1 || return 0
+    xattr -p com.apple.quarantine "$app/Contents/MacOS/hyprpost" >/dev/null 2>&1 || return 0
     if xattr -dr com.apple.quarantine "$app" 2>/dev/null; then
-        ok "Removed the download quarantine, so Hyperbox opens with no Gatekeeper prompt."
+        ok "Removed the download quarantine, so Hyprpost opens with no Gatekeeper prompt."
     elif ! spctl --assess --type execute "$app" >/dev/null 2>&1; then
         gatekeeper=yes
     fi
@@ -855,8 +958,8 @@ macos_unmount() {
 }
 
 macos_uninstall() {
-    if have pgrep && pgrep -f -- "^$app/Contents/MacOS/hyperbox( |\$)" >/dev/null 2>&1; then
-        err "Hyperbox is running." "Quit it first (Hyperbox > Quit, or Cmd+Q), then run this again."
+    if macos_running; then
+        err "Hyprpost is running." "Quit it first (Hyprpost > Quit, or Cmd+Q), then run this again."
     fi
     removed=0
     if [ -d "$app" ]; then
@@ -864,20 +967,50 @@ macos_uninstall() {
         ok "Removed $app"
         removed=1
     fi
-    if [ -L "$link" ] && [ "$(readlink "$link")" = "$app/Contents/MacOS/hyperbox" ]; then
+    if [ -d "$old_app" ]; then
+        if [ "$old_app_fork" = yes ]; then
+            rm -rf "$old_app"
+            ok "Removed $old_app"
+            removed=1
+        else
+            say_original_stays "$old_app"
+        fi
+    fi
+    if [ -L "$link" ] && [ "$(readlink "$link")" = "$app/Contents/MacOS/hyprpost" ]; then
         rm -f "$link"
         ok "Removed $link"
     fi
+    if [ -L "$old_link" ]; then
+        target=$(readlink "$old_link")
+        case "$target" in
+            "$app/Contents/MacOS/"*)
+                rm -f "$old_link"
+                ok "Removed $old_link"
+                ;;
+            "$old_app/Contents/MacOS/"*)
+                if [ "$old_app_fork" = yes ]; then
+                    rm -f "$old_link"
+                    ok "Removed $old_link"
+                else
+                    say_original_stays "$old_app"
+                fi
+                ;;
+            *Hyperbox.app/Contents/MacOS/*)
+                say_original_stays "$old_app"
+                ;;
+        esac
+    fi
     if [ "$removed" = 0 ]; then
-        say "Hyperbox was not installed in $apps_dir; nothing to remove."
+        say "Hyprpost was not installed in $apps_dir; nothing to remove."
         printf '\n'
         return
     fi
     printf '\n'
-    ok "${bold}Hyperbox is removed.${reset}"
+    ok "${bold}Hyprpost is removed.${reset}"
     note "Your mail, settings and secrets stay. To remove them too (this cannot be undone):"
-    cmd "rm -rf ~/.hyperbox"
-    note "The secrets are in Keychain Access, under $APP_ID."
+    cmd "rm -rf ~/.hyprpost"
+    note "The secrets are in Keychain Access, under $APP_ID (secrets from before the rename: email.hyperbox.Hyperbox)."
+    note "If the original Hyperbox is installed, its app, its link and the original's files stay."
     printf '\n'
 }
 
@@ -886,15 +1019,24 @@ linux_main() {
     data_home="${XDG_DATA_HOME:-$HOME/.local/share}"
     config_home="${XDG_CONFIG_HOME:-$HOME/.config}"
     install_dir=$(dir_path HYPERBOX_INSTALL_DIR "${HYPERBOX_INSTALL_DIR:-$HOME/Applications}") || exit 1
-    app="$install_dir/Hyperbox.AppImage"
-    # Where the installers before ~/Applications put it. That copy is this installer's own: an
-    # install moves it, an uninstall removes it.
+    app="$install_dir/Hyprpost.AppImage"
+    # Where the old name's installers put their copy: the same folder, or ~/.local/share/hyperbox
+    # before ~/Applications. This installer's own: an install moves it, an uninstall removes it.
     old_app=""
     [ -n "${HYPERBOX_INSTALL_DIR:-}" ] || old_app="$HOME/.local/share/hyperbox/Hyperbox.AppImage"
+    old_copy="$install_dir/Hyperbox.AppImage"
     bin_dir=$(dir_path HYPERBOX_BIN_DIR "${HYPERBOX_BIN_DIR:-$HOME/.local/bin}") || exit 1
-    link="$bin_dir/hyperbox"
+    link="$bin_dir/hyprpost"
+    old_link="$bin_dir/hyperbox"
     entry="$data_home/applications/$APP_ID.desktop"
     service="$data_home/dbus-1/services/$APP_ID.service"
+    old_entry="$data_home/applications/email.hyperbox.Hyperbox.desktop"
+    old_service="$data_home/dbus-1/services/email.hyperbox.Hyperbox.service"
+    old_app_fork=no
+    if [ -n "$old_app" ] && is_fork_appimage "$old_app"; then old_app_fork=yes; fi
+    old_copy_fork=no
+    if is_fork_appimage "$old_copy"; then old_copy_fork=yes; fi
+    original_stayed=no
 
     case "$action" in
         install) linux_install ;;
@@ -912,10 +1054,10 @@ linux_install() {
     while [ "${releases%/}" != "$releases" ]; do releases=${releases%/}; done
     if [ -n "$version" ]; then
         base="$releases/download/v$version"
-        label="Hyperbox $version"
+        label="Hyprpost $version"
     else
         base="$releases/latest/download"
-        label="the latest Hyperbox"
+        label="the latest Hyprpost"
     fi
     mkdir -p "$install_dir" || err "Cannot make $install_dir." "Check that you can write to its parent folder."
     # A folder next to the AppImage: the download goes in place with one rename, and a large
@@ -928,7 +1070,7 @@ linux_install() {
     spin_start "Finding $label"
     if ! fetch "$base/SHA256SUMS" "$tmp/SHA256SUMS" 2>"$tmp/error"; then
         if [ -n "$version" ]; then
-            err "Cannot download Hyperbox $version." "Check the version on https://github.com/$REPO/releases and your network, then run this again."
+            err "Cannot download Hyprpost $version." "Check the version on https://github.com/$REPO/releases and your network, then run this again."
         fi
         err "Cannot download the list of files from $releases." "Check your network, then run this again."
     fi
@@ -972,49 +1114,68 @@ linux_install() {
     session_help
     printf '\n'
     if [ "$fancy" = yes ]; then
-        name="Hyperbox${app_version:+ $app_version}"
+        name="Hyprpost${app_version:+ $app_version}"
         if [ "$registered" = yes ]; then
-            ready_card "$name is ready." "Start it from your launcher, or run: hyperbox" \
+            ready_card "$name is ready." "Start it from your launcher, or run: hyprpost" \
                 "It updates itself. Run this installer again to repair it."
         else
-            ready_card "$name is installed." "Run: hyperbox" "The first start adds Hyperbox to your launcher." \
+            ready_card "$name is installed." "Run: hyprpost" "The first start adds Hyprpost to your launcher." \
                 "It updates itself. Run this installer again to repair it."
         fi
     else
         if [ "$registered" = yes ]; then
-            say "${bold}Hyperbox is ready.${reset} Start it from your launcher, or run: hyperbox"
+            say "${bold}Hyprpost is ready.${reset} Start it from your launcher, or run: hyprpost"
         else
-            say "${bold}Hyperbox is installed.${reset} Run: hyperbox"
-            note "The first start adds Hyperbox to your launcher."
+            say "${bold}Hyprpost is installed.${reset} Run: hyprpost"
+            note "The first start adds Hyprpost to your launcher."
         fi
         note "It updates itself. Run this installer again to repair it."
     fi
     if [ "$aur" = yes ]; then
         printf '\n'
-        warn "Two copies of Hyperbox are installed now: upstream's hyperbox-bin package and this AppImage. Keep only one."
+        warn "Two copies of Hyprpost are installed now: upstream's hyperbox-bin package and this AppImage. Keep only one."
         note "To remove the upstream package: sudo pacman -R hyperbox-bin"
         note "To remove this one: curl -fsSL https://github.com/$REPO/releases/latest/download/install.sh | sh -s -- --uninstall"
     fi
     printf '\n'
 }
 
-# The AppImage of an older installer moves to $app with one rename, so the person keeps one copy.
-# The launcher entry names the old path until `--register` writes it again (the entry has the
-# AppImage's marker, so the app takes it over).
+# The AppImage of the old name moves to $app with one rename, so the person keeps one copy, only
+# when it is this fork's AppImage. An original Hyperbox AppImage stays where it is and is named.
+# When both exist, the old fork copy goes. The launcher entry names the old path until
+# `--register` writes it again (the app removes it once the path no longer exists).
 move_old_copy() {
-    [ -n "$old_app" ] && [ -f "$old_app" ] && [ ! -L "$old_app" ] && [ ! -e "$app" ] || return 0
-    if running "$old_app"; then
-        err "Hyperbox is running from $old_app." \
-            "Quit it first (tray menu > Quit, or Ctrl+Q), then run this again: it moves Hyperbox to $install_dir."
-    fi
-    mkdir -p "$install_dir" || err "Cannot make $install_dir." "Check that you can write to its parent folder."
-    mv "$old_app" "$app" || err "Cannot move $old_app to $app." "Check that you can write to $install_dir."
-    rmdir "${old_app%/*}" 2>/dev/null || true
-    ok "Moved Hyperbox to $app"
+    for old in "$old_app" "$old_copy"; do
+        [ -n "$old" ] && [ -f "$old" ] && [ ! -L "$old" ] || continue
+        if [ "$old" = "$old_app" ]; then
+            old_fork=$old_app_fork
+        else
+            old_fork=$old_copy_fork
+        fi
+        if [ "$old_fork" != yes ]; then
+            say_original_stays "$old"
+            continue
+        fi
+        if running "$old"; then
+            err "Hyprpost is running from $old." \
+                "Quit it first (tray menu > Quit, or Ctrl+Q), then run this again: it moves Hyprpost to $install_dir."
+        fi
+        if [ ! -e "$app" ]; then
+            mkdir -p "$install_dir" || err "Cannot make $install_dir." "Check that you can write to its parent folder."
+            mv "$old" "$app" || err "Cannot move $old to $app." "Check that you can write to $install_dir."
+            ok "Moved Hyprpost to $app"
+        else
+            rm -f "$old" || err "Cannot remove the old copy $old." "Remove it by hand, then run this again."
+            ok "Removed the old copy $old"
+        fi
+        if [ "$old" = "$old_app" ]; then
+            rmdir "${old%/*}" 2>/dev/null || true
+        fi
+    done
 }
 
-# running PATH: a Hyperbox runs from the AppImage at PATH. The running app's command line starts
-# with the AppImage's path; its name is not "hyperbox".
+# running PATH: a Hyprpost runs from the AppImage at PATH. The running app's command line starts
+# with the AppImage's path; its name is not "hyprpost".
 running() {
     have pgrep && pgrep -f -- "^$1( |\$)" >/dev/null 2>&1
 }
@@ -1050,12 +1211,12 @@ check_installed() {
     [ -f "$app" ] && [ -n "$release_version" ] || return 0
     installed=$(appimage_version "$app")
     [ -n "$installed" ] && ! version_ge "$release_version" "$installed" || return 0
-    say "Hyperbox $installed is installed at $app, newer than $release_version. ${bold}Nothing to do.${reset}"
+    say "Hyprpost $installed is installed at $app, newer than $release_version. ${bold}Nothing to do.${reset}"
     printf '\n'
     exit 0
 }
 
-# appimage_version PATH: the version of the Hyperbox AppImage at PATH (its Velopack sq.version),
+# appimage_version PATH: the version of the Hyprpost AppImage at PATH (its Velopack sq.version),
 # empty when it cannot be read (no FUSE, a file that does not start).
 appimage_version() {
     fuse_ok && [ -x "$1" ] || return 0
@@ -1072,18 +1233,50 @@ check_glibc() {
     hint="Ubuntu 22.04, Debian 12, Fedora 36 and later have it."
     [ "$arch" != aarch64 ] || hint="Ubuntu 24.04, Debian 13, Fedora 40 and later have it."
     version_ge "$glibc" "$GLIBC_MIN" ||
-        err "Hyperbox needs glibc $GLIBC_MIN or later; this system has $glibc." "$hint"
+        err "Hyprpost needs glibc $GLIBC_MIN or later; this system has $glibc." "$hint"
 }
 
 install_link() {
     mkdir -p "$bin_dir"
     if [ -e "$link" ] && [ ! -L "$link" ]; then
-        warn "$link is another install of Hyperbox (not a link); it stays."
+        warn "$link is another install of Hyprpost (not a link); it stays."
         note "Remove it to use this one from a terminal: rm $link"
         return
     fi
+    if [ -L "$old_link" ]; then
+        target=$(readlink "$old_link")
+        if [ "$os" = macos ]; then
+            case "$target" in
+                "$app/Contents/MacOS/"* | "$app")
+                    rm -f "$old_link"
+                    ok "Removed the old link $old_link"
+                    ;;
+                "$old_app/Contents/MacOS/"* | "$old_app")
+                    if [ "$old_app_fork" = yes ]; then
+                        rm -f "$old_link"
+                        ok "Removed the old link $old_link"
+                    else
+                        say_original_stays "$old_app"
+                    fi
+                    ;;
+                *Hyperbox.app/Contents/MacOS/*)
+                    say_original_stays "$old_app"
+                    ;;
+            esac
+        else
+            if [ "$target" = "$app" ] ||
+                { [ -n "$old_app" ] && [ "$target" = "$old_app" ] && [ "$old_app_fork" = yes ]; } ||
+                { [ -n "$old_copy" ] && [ "$target" = "$old_copy" ] && [ "$old_copy_fork" = yes ]; } ||
+                is_fork_appimage "$target"; then
+                rm -f "$old_link"
+                ok "Removed the old link $old_link"
+            elif [ "$target" = "$old_app" ] || [ "$target" = "$old_copy" ]; then
+                say_original_stays "$target"
+            fi
+        fi
+    fi
     if [ "$os" = macos ]; then
-        ln -sfn "$app/Contents/MacOS/hyperbox" "$link"
+        ln -sfn "$app/Contents/MacOS/hyprpost" "$link"
     else
         ln -sfn "$app" "$link"
     fi
@@ -1109,9 +1302,9 @@ fuse_help() {
         else cmd "the package \"fuse3\" (it gives fusermount3)"
         fi
     fi
-    note "Then run this installer again: it checks the libraries and adds Hyperbox to your"
+    note "Then run this installer again: it checks the libraries and adds Hyprpost to your"
     note "launcher. Without FUSE (slower start):"
-    note "APPIMAGE_EXTRACT_AND_RUN=1 hyperbox"
+    note "APPIMAGE_EXTRACT_AND_RUN=1 hyprpost"
 }
 
 # Mounts the AppImage once: its version, and the system libraries it needs (like `ldd`).
@@ -1138,18 +1331,18 @@ inspect() {
         dir=$mount_dir
         app_version=$(sed -n 's:.*<version>\(.*\)</version>.*:\1:p' "$dir/usr/bin/sq.version" 2>/dev/null) || true
         if have ldd; then
-            missing=$(for f in "$dir/usr/bin/hyperbox" "$dir"/usr/plugins/platforms/*.so; do
+            missing=$(for f in "$dir/usr/bin/hyprpost" "$dir"/usr/plugins/platforms/*.so; do
                 [ -f "$f" ] && ldd "$f" 2>/dev/null
             done | sed -n 's/^[[:space:]]*\(.*\) => not found$/\1/p' | sort -u)
             if [ -n "$missing" ]; then
-                warn "This system misses libraries that Hyperbox needs:"
+                warn "This system misses libraries that Hyprpost needs:"
                 printf '%s\n' "$missing" | sed 's/^/      /'
                 if have apt-get; then note "Find their packages with: apt-file search <name>"
                 elif have dnf; then note "Find their packages with: dnf provides <name>"
                 elif have zypper; then note "Find their packages with: zypper search --provides <name>"
                 elif have pacman; then note "Find their packages with: pacman -F <name>"
                 fi
-                note "Install them, or Hyperbox will not start."
+                note "Install them, or Hyprpost will not start."
             else
                 ok "Libraries: all found."
             fi
@@ -1182,18 +1375,18 @@ register() {
     if [ -z "$app_version" ] || ! version_ge "$app_version" "$REGISTER_SINCE"; then
         return
     fi
-    spin_start "Adding Hyperbox to your launcher"
+    spin_start "Adding Hyprpost to your launcher"
     status=0
     "$app" --register >"$tmp/register" 2>&1 || status=$?
     case "$status" in
-        0) registered=yes; ok "Added Hyperbox to your launcher." ;;
+        0) registered=yes; ok "Added Hyprpost to your launcher." ;;
         2)
-            warn "Your launcher has the entry of another Hyperbox install; it stays:"
+            warn "Your launcher has the entry of another Hyprpost install; it stays:"
             note "$entry"
             note "Remove it, then run this installer again, to use this one."
             ;;
         *)
-            warn "Cannot add Hyperbox to your launcher:"
+            warn "Cannot add Hyprpost to your launcher:"
             sed 's/^/      /' "$tmp/register"
             note "The first start tries again."
             ;;
@@ -1201,21 +1394,21 @@ register() {
 }
 
 # AppImageLauncher added its own entry for an AppImage before 0.1.2, which says
-# X-AppImage-Integrate=false (packaging/appimage/build.sh): a second "Hyperbox" in the launcher.
+# X-AppImage-Integrate=false (packaging/appimage/build.sh): a second "Hyprpost" in the launcher.
 # It is the person's file; only show it.
 appimagelauncher_help() {
-    for old in "$data_home"/applications/appimagekit_*-Hyperbox.desktop; do
+    for old in "$data_home"/applications/appimagekit_*-Hyprpost.desktop "$data_home"/applications/appimagekit_*-Hyperbox.desktop; do
         [ -f "$old" ] || continue
-        warn "AppImageLauncher added a second Hyperbox entry to your launcher. To remove it:"
+        warn "AppImageLauncher added a second Hyprpost entry to your launcher. To remove it:"
         cmd "rm \"$old\""
     done
 }
 
-# The launcher entry asks a running Hyperbox over D-Bus with gapplication (GLib); without it, a
-# launch starts the AppImage, which then hands over to the running Hyperbox: seconds, not ms.
+# The launcher entry asks a running Hyprpost over D-Bus with gapplication (GLib); without it, a
+# launch starts the AppImage, which then hands over to the running Hyprpost: seconds, not ms.
 gapplication_help() {
     have gapplication && return 0
-    warn "gapplication (GLib) is missing: Hyperbox starts, but opening it while it runs is slower."
+    warn "gapplication (GLib) is missing: Hyprpost starts, but opening it while it runs is slower."
     if have apt-get; then cmd "sudo apt install libglib2.0-bin"
     elif have dnf; then cmd "sudo dnf install glib2"
     elif have zypper; then cmd "sudo zypper install glib2-tools"
@@ -1229,7 +1422,7 @@ path_help() {
         *":$bin_dir:"*) return ;;
     esac
     [ -L "$link" ] || return 0
-    warn "$bin_dir is not on your PATH, so \"hyperbox\" does not run from a terminal yet. Add it:"
+    warn "$bin_dir is not on your PATH, so \"hyprpost\" does not run from a terminal yet. Add it:"
     # \$HOME in the line that goes in the shell's config, when the folder is in the home folder.
     shown=$bin_dir
     case "$bin_dir" in
@@ -1253,9 +1446,16 @@ session_help() {
 
 # --- uninstall --------------------------------------------------------------------------------
 
-# names_app FILE: a launcher file names this installer's AppImage, at $app or at $old_app.
+# names_app FILE: a launcher file names this installer's AppImage ($app), or an old path that
+# was proved to be this fork's. An original Hyperbox launcher entry does not match.
 names_app() {
-    for p in "$app" ${old_app:+"$old_app"}; do
+    for p in "$app" "$old_app" "$old_copy"; do
+        [ -n "$p" ] || continue
+        case "$p" in
+            "$app") ;;
+            "$old_app") [ "$old_app_fork" = yes ] || continue ;;
+            "$old_copy") [ "$old_copy_fork" = yes ] || continue ;;
+        esac
         if grep -qxF "TryExec=$p" "$1" || grep -qF "\"$p\"" "$1"; then
             return 0
         fi
@@ -1264,8 +1464,10 @@ names_app() {
 }
 
 linux_uninstall() {
-    if running "$app" || { [ -n "$old_app" ] && running "$old_app"; }; then
-        err "Hyperbox is running." "Quit it first (tray menu > Quit, or Ctrl+Q), then run this again."
+    if running "$app" ||
+        { [ "$old_copy_fork" = yes ] && running "$old_copy"; } ||
+        { [ "$old_app_fork" = yes ] && [ -n "$old_app" ] && running "$old_app"; }; then
+        err "Hyprpost is running." "Quit it first (tray menu > Quit, or Ctrl+Q), then run this again."
     fi
     removed=0
     if [ -e "$app" ]; then
@@ -1273,43 +1475,85 @@ linux_uninstall() {
         ok "Removed $app"
         removed=1
     fi
-    # Updates that the app downloaded and did not apply.
-    for updates in "${app%/*}/.hyperbox-updates" ${old_app:+"${old_app%/*}/.hyperbox-updates"} "$HOME/.hyperbox/updates"; do
+    # Updates that this AppImage downloaded and did not apply. The original Hyperbox has its own
+    # pack ID and folder and is never touched.
+    for updates in "${app%/*}/.hyprpost-updates" "$HOME/.hyprpost/updates"; do
         if [ -d "$updates" ] && [ ! -L "$updates" ]; then
             rm -rf "$updates"
             ok "Removed the waiting updates in $updates"
         fi
     done
     rmdir "$install_dir" 2>/dev/null || true
-    if [ -n "$old_app" ] && [ -f "$old_app" ] && [ ! -L "$old_app" ]; then
-        rm -f "$old_app"
-        ok "Removed $old_app"
-        rmdir "${old_app%/*}" 2>/dev/null || true
-        removed=1
-    fi
-    if [ -L "$link" ] && { [ "$(readlink "$link")" = "$app" ] || { [ -n "$old_app" ] && [ "$(readlink "$link")" = "$old_app" ]; }; }; then
+    original_old=no
+    for old in "$old_app" "$old_copy"; do
+        [ -n "$old" ] || continue
+        [ -f "$old" ] && [ ! -L "$old" ] || continue
+        if [ "$old" = "$old_app" ]; then
+            old_fork=$old_app_fork
+        else
+            old_fork=$old_copy_fork
+        fi
+        if [ "$old_fork" = yes ]; then
+            rm -f "$old"
+            ok "Removed $old"
+            [ "$old" = "$old_app" ] && rmdir "${old%/*}" 2>/dev/null || true
+            removed=1
+        else
+            original_old=yes
+            say_original_stays "$old"
+        fi
+    done
+    if [ -L "$link" ] && [ "$(readlink "$link")" = "$app" ]; then
         rm -f "$link"
         ok "Removed $link"
     fi
+    if [ -L "$old_link" ]; then
+        target=$(readlink "$old_link")
+        if [ "$target" = "$app" ] ||
+            { [ -n "$old_app" ] && [ "$target" = "$old_app" ] && [ "$old_app_fork" = yes ]; } ||
+            { [ -n "$old_copy" ] && [ "$target" = "$old_copy" ] && [ "$old_copy_fork" = yes ]; } ||
+            is_fork_appimage "$target"; then
+            rm -f "$old_link"
+            ok "Removed $old_link"
+        elif [ "$target" = "$old_app" ] || [ "$target" = "$old_copy" ]; then
+            say_original_stays "$target"
+        fi
+    fi
 
-    # The launcher files: only the ones that the AppImage at this path (or the old one) wrote
-    # (the same test as the app: a tool that edits desktop entries may drop the marker, not the
-    # path).
-    owned=no
+    # The launcher files of the new name, and the old name's only when they are this fork's
+    # (the same path test as the app; the marker alone is shared with the original).
+    new_owned=no
     if [ -f "$entry" ]; then
         if names_app "$entry" || { grep -qx "$MARKER" "$entry" && ! grep -q '^TryExec=' "$entry"; }; then
-            owned=yes
+            new_owned=yes
         else
             warn "The launcher entry $entry is of another install; it stays."
         fi
-    elif [ -f "$service" ] && names_app "$service"; then
-        owned=yes
     fi
-    if [ "$owned" = yes ]; then
+    [ -f "$service" ] && names_app "$service" && new_owned=yes
+    old_owned=no
+    if [ -f "$old_entry" ] && names_app "$old_entry"; then old_owned=yes; fi
+    if [ -f "$old_service" ] && names_app "$old_service"; then old_owned=yes; fi
+    if [ "$old_owned" = yes ] && [ "$original_old" = yes ]; then
+        old_owned=no
+    fi
+    if [ "$new_owned" = yes ]; then
         rm -f "$entry" "$service"
-        for icon in "$data_home"/icons/hicolor/*/apps/"$APP_ID".* "$data_home"/icons/hicolor/*/apps/"$APP_ID"-*; do
-            [ -f "$icon" ] && rm -f "$icon"
-        done
+    fi
+    if [ "$old_owned" = yes ]; then
+        rm -f "$old_entry" "$old_service"
+    fi
+    if [ "$new_owned" = yes ] || [ "$old_owned" = yes ]; then
+        if [ "$new_owned" = yes ]; then
+            for icon in "$data_home"/icons/hicolor/*/apps/"$APP_ID".* "$data_home"/icons/hicolor/*/apps/"$APP_ID"-*; do
+                [ -f "$icon" ] && rm -f "$icon"
+            done
+        fi
+        if [ "$old_owned" = yes ]; then
+            for icon in "$data_home"/icons/hicolor/*/apps/email.hyperbox.Hyperbox.* "$data_home"/icons/hicolor/*/apps/email.hyperbox.Hyperbox-*; do
+                [ -f "$icon" ] && rm -f "$icon"
+            done
+        fi
         hicolor="$data_home/icons/hicolor"
         if [ -f "$hicolor/icon-theme.cache" ]; then
             gtk-update-icon-cache -f -t -q "$hicolor" >/dev/null 2>&1 ||
@@ -1329,27 +1573,34 @@ linux_uninstall() {
         ok "Removed the launcher entry, the D-Bus service file and the icons."
         removed=1
     fi
-    autostart="$config_home/autostart/$APP_ID.desktop"
-    if [ -f "$autostart" ] && { grep -qF "$app" "$autostart" || { [ -n "$old_app" ] && grep -qF "$old_app" "$autostart"; }; }; then
-        rm -f "$autostart"
-        ok "Removed the start-at-login entry."
+    for autostart in "$config_home/autostart/$APP_ID.desktop" "$config_home/autostart/email.hyperbox.Hyperbox.desktop"; do
+        [ -f "$autostart" ] || continue
+        if grep -qF "$app" "$autostart" ||
+            { [ "$old_copy_fork" = yes ] && grep -qF "$old_copy" "$autostart"; } ||
+            { [ "$old_app_fork" = yes ] && [ -n "$old_app" ] && grep -qF "$old_app" "$autostart"; }; then
+            rm -f "$autostart"
+            ok "Removed the start-at-login entry."
+        fi
+    done
+    if [ -d /var/tmp/velopack/Hyprpost ] && [ -w /var/tmp/velopack/Hyprpost ]; then
+        rm -rf /var/tmp/velopack/Hyprpost
+        ok "Removed the waiting updates in /var/tmp/velopack/Hyprpost"
     fi
-    # The versions up to 0.1.84 kept them here.
-    if [ -d /var/tmp/velopack/Hyperbox ] && [ -w /var/tmp/velopack/Hyperbox ]; then
-        rm -rf /var/tmp/velopack/Hyperbox
-        ok "Removed the waiting updates in /var/tmp/velopack/Hyperbox"
+    if [ "$original_old" = yes ]; then
+        note "The original Hyperbox and its files stay."
     fi
     if [ "$removed" = 0 ]; then
-        say "Hyperbox was not installed by this installer; nothing to remove."
+        say "Hyprpost was not installed by this installer; nothing to remove."
         printf '\n'
         return
     fi
     printf '\n'
-    ok "${bold}Hyperbox is removed.${reset}"
+    ok "${bold}Hyprpost is removed.${reset}"
     note "Your mail, settings and secrets stay. To remove them too (this cannot be undone):"
-    note "  data:       rm -rf \"$HOME/.hyperbox\""
-    note "  Qt cache:   rm -rf \"${XDG_CACHE_HOME:-$HOME/.cache}/Hyperbox\""
-    note "  secrets:    secret-tool clear application hyperbox"
+    note "  data:       rm -rf \"$HOME/.hyprpost\""
+    note "  Qt cache:   rm -rf \"${XDG_CACHE_HOME:-$HOME/.cache}/Hyprpost\""
+    note "  secrets:    secret-tool clear application hyprpost"
+    note "If the original Hyperbox is installed, its files and its ~/.hyperbox stay."
     printf '\n'
 }
 

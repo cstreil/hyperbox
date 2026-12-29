@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import QtQuick.Shapes
 import QtQuick.Dialogs
+import Hyperbox
 import Hyperbox.Ui
 
 // The signature window's inspector (artboard Signatures): Design, Colour and Content, and a pane
@@ -29,6 +30,9 @@ Rectangle {
     readonly property var glyphs: JSON.parse(editor.glyphsJson)
     readonly property bool custom: model.design === "custom"
     readonly property bool appDark: Theme.surface.hslLightness < 0.5
+    // Logos and link icons upload only to the person's own image server. Tests and captures set
+    // `editor.uploadMode` to fake an upload.
+    readonly property bool imageUploads: root.editor.uploadMode !== "" || ImageServer.ready
     readonly property Item pane: pane.item
 
     signal select(string part)
@@ -696,6 +700,7 @@ Rectangle {
                     }
                 }
                 Label {
+                    visible: root.imageUploads
                     Layout.fillWidth: true
                     Layout.preferredWidth: 0
                     Layout.topMargin: 14
@@ -703,6 +708,17 @@ Rectangle {
                     color: Theme.fgMuted
                     wrapMode: Text.WordWrap
                     text: qsTr("Hyperbox finds the icon from the address: LinkedIn, X, GitHub, Instagram, YouTube and more.")
+                }
+                Label {
+                    objectName: "signatureIconsNoServer"
+                    visible: !root.imageUploads
+                    Layout.fillWidth: true
+                    Layout.preferredWidth: 0
+                    Layout.topMargin: 14
+                    style: Theme.text.caption
+                    color: Theme.fgMuted
+                    wrapMode: Text.WordWrap
+                    text: qsTr("Link icons need your own image server. Add one in Settings › Privacy. Links still work without icons.")
                 }
             }
         }
@@ -786,6 +802,7 @@ Rectangle {
                     spacing: 8
                     Button {
                         objectName: "signatureLogoPrimary"
+                        visible: root.imageUploads
                         size: "sm"
                         icon.name: root.editor.logoState === "failed" ? "refresh" : "image"
                         text: root.editor.logoState === "failed" ? qsTr("Try again") : root.model.logo ? qsTr("Replace") : qsTr("Upload a logo")
@@ -814,13 +831,18 @@ Rectangle {
                     }
                 }
                 Label {
+                    objectName: "signatureLogoServerNote"
                     Layout.fillWidth: true
                     Layout.preferredWidth: 0
                     Layout.topMargin: 14
                     style: Theme.text.caption
                     color: Theme.fgMuted
                     wrapMode: Text.WordWrap
-                    text: qsTr("Hyperbox keeps the logo at r2.hyperbox.email, so every mail program can show it. Anyone with the link can see it.")
+                    text: !root.imageUploads
+                        ? (root.model.logo
+                            ? qsTr("This logo is already hosted and stays valid. Adding or replacing a logo needs your own image server in Settings › Privacy.")
+                            : qsTr("Adding a logo needs your own image server. Set one up in Settings › Privacy. Text signatures work without one."))
+                        : qsTr("Hyperbox keeps the logo on your image server, so every mail program can show it. Anyone with the link can see it.")
                 }
             }
         }

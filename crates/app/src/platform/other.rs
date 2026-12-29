@@ -6,6 +6,10 @@ use super::Platform;
 pub struct QtDefaults;
 
 impl Platform for QtDefaults {
+    /// Shows a start error before Qt loads: stderr is all this system gets.
+    fn report_start_error(&self, message: &str) {
+        eprintln!("{message}");
+    }
     fn qt_platform_theme(&self) -> Option<&'static str> {
         None
     }

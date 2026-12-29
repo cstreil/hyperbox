@@ -1,5 +1,5 @@
-//! The image host client: uploads a signature's logo and link icons to `r2.hyperbox.email`
-//! (`services/images/README.md`) and gives their public addresses.
+//! The image host client: uploads a signature's logo and link icons to the person's own image
+//! server (`services/images/README.md`) and gives their public addresses.
 //!
 //! The one network part of this crate, behind [`ImageHost`], so tests use a fake. The client
 //! is the shared transport (`hyperbox-net`): rustls only, HTTPS only, no redirects for a POST,
@@ -11,14 +11,12 @@ use std::sync::Arc;
 use hyperbox_core::contract::{BoxFuture, Error};
 use hyperbox_net::http::retry_after;
 use hyperbox_net::{Budget, Http, Lane, Limiter, Transport};
-use reqwest::header::{AUTHORIZATION, CONTENT_TYPE, HeaderMap};
+use reqwest::header::{CONTENT_TYPE, HeaderMap};
 use reqwest::{Method, StatusCode, Url};
 use serde::Deserialize;
 
-use crate::sanitize::is_hosted_image;
+use crate::sanitize::is_hosted_image_at;
 
-/// The image host.
-pub const HOST: &str = "https://r2.hyperbox.email";
 /// The largest image the host takes.
 pub const MAX_IMAGE_BYTES: usize = 1 << 20;
 
@@ -53,9 +51,25 @@ pub struct HttpImageHost {
 }
 
 impl HttpImageHost {
-    /// The host with this install's key (`hbi_` and 43 base64url characters).
-    pub fn new(key: &str) -> Result<HttpImageHost, Error> {
-        HttpImageHost::build(HOST, key, true)
+    /// The person's image server at `base` (`https://img.example.com`, or `http://localhost`
+    /// for a local server) and its upload key.
+    pub fn new(base: &str, key: &str) -> Result<HttpImageHost, Error> {
+        let url = Url::parse(base)
+            .map_err(|_| Error::Invalid("The image host key or address is not valid.".into()))?;
+        let local = matches!(
+            url.host_str(),
+            Some("localhost" | "127.0.0.1" | "::1" | "[::1]")
+        );
+        let https_only = match url.scheme() {
+            "https" => true,
+            "http" if local => false,
+            _ => {
+                return Err(Error::Invalid(
+                    "The image host key or address is not valid.".into(),
+                ));
+            }
+        };
+        HttpImageHost::build(base, key, https_only)
     }
 
     /// A local test server without TLS: only for tests.
@@ -64,9 +78,9 @@ impl HttpImageHost {
     }
 
     fn build(base: &str, key: &str, https_only: bool) -> Result<HttpImageHost, Error> {
-        if !valid_key(key) {
+        if !valid_key(key) || base.trim().is_empty() {
             return Err(Error::Invalid(
-                "The image host key of this install is not valid.".into(),
+                "The image host key or address is not valid.".into(),
             ));
         }
         let mut builder = Http::builder().https_only(https_only);
@@ -95,7 +109,7 @@ impl HttpImageHost {
         let request = self
             .http
             .request(Method::POST, url)
-            .header(AUTHORIZATION, format!("Bearer {}", self.key))
+            .header("x-upload-key", &self.key)
             .header(CONTENT_TYPE, "application/octet-stream")
             .body(bytes);
         let answer = self
@@ -137,8 +151,8 @@ impl HttpImageHost {
                         retry_after: None,
                     }
                 })?;
-                // Only an address on the host goes into a signature.
-                if !is_hosted_image(&hosted.url) {
+                // Only an address on the person's image server goes into a signature.
+                if !is_hosted_image_at(&hosted.url, &self.base) {
                     return Err(Error::Server {
                         message: "The image host gave an answer Hyperbox cannot read.".into(),
                         retry_after: None,
@@ -169,13 +183,9 @@ impl ImageHost for HttpImageHost {
     }
 }
 
-/// `hbi_` and 32 bytes in base64url (43 characters): it goes in a header, so nothing else.
+/// A key that goes in the `X-Upload-Key` header: visible ASCII only, up to 512 characters.
 fn valid_key(key: &str) -> bool {
-    key.strip_prefix("hbi_").is_some_and(|k| {
-        k.len() == 43
-            && k.bytes()
-                .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
-    })
+    !key.is_empty() && key.len() <= 512 && key.bytes().all(|b| (0x21..=0x7e).contains(&b))
 }
 
 /// A 429 or a 503 holds the next uploads for the time the host names.
@@ -190,22 +200,17 @@ mod tests {
     use wiremock::matchers::{body_bytes, header, method, path};
     use wiremock::{Mock, MockServer, ResponseTemplate};
 
-    fn key() -> String {
-        format!("hbi_{}", "A".repeat(43))
-    }
+    const BASE: &str = "https://img.example.com";
 
-    fn hosted() -> String {
-        format!("https://r2.hyperbox.email/i/{}.png", "b".repeat(64))
+    fn key() -> String {
+        "upload-key-1".into()
     }
 
     async fn host(status: u16, body: serde_json::Value) -> (MockServer, HttpImageHost) {
         let server = MockServer::start().await;
         Mock::given(method("POST"))
             .and(path("/i"))
-            .and(header(
-                "authorization",
-                format!("Bearer {}", key()).as_str(),
-            ))
+            .and(header("x-upload-key", key().as_str()))
             .and(body_bytes(b"png bytes".to_vec()))
             .respond_with(ResponseTemplate::new(status).set_body_json(body))
             .mount(&server)
@@ -216,16 +221,22 @@ mod tests {
 
     #[tokio::test]
     async fn uploads_and_gives_the_address() {
-        let (_server, client) = host(
-            201,
-            serde_json::json!({"url": hosted(), "width": 32, "height": 32, "bytes": 9}),
-        )
-        .await;
+        let server = MockServer::start().await;
+        Mock::given(method("POST"))
+            .and(path("/i"))
+            .and(header("x-upload-key", key().as_str()))
+            .respond_with(ResponseTemplate::new(201).set_body_json(serde_json::json!({
+                "url": format!("{}/i/{}.png", server.uri(), "b".repeat(64)),
+                "width": 32, "height": 32, "bytes": 9
+            })))
+            .mount(&server)
+            .await;
+        let client = HttpImageHost::insecure_for_tests(&server.uri(), &key()).unwrap();
         let got = client.upload(b"png bytes".to_vec()).await.unwrap();
         assert_eq!(
             got,
             Hosted {
-                url: hosted(),
+                url: format!("{}/i/{}.png", server.uri(), "b".repeat(64)),
                 width: 32,
                 height: 32
             }
@@ -246,7 +257,7 @@ mod tests {
             assert!(matches!(err, Error::Rejected(_)), "{status}: {err:?}");
             let text = format!("{err:?}");
             assert!(
-                !text.contains(&server.uri()) && !text.contains("hbi_"),
+                !text.contains(&server.uri()) && !text.contains("upload-key"),
                 "{text}"
             );
             assert!(
@@ -259,7 +270,7 @@ mod tests {
             client.upload(b"png bytes".to_vec()).await,
             Err(Error::Server { .. })
         ));
-        // An address that is not on the host is never used.
+        // An address that is not on the person's image server is never used.
         let (_s, client) = host(
             201,
             serde_json::json!({"url": "https://example.com/x.png", "width": 1, "height": 1}),
@@ -301,10 +312,12 @@ mod tests {
             client.upload(vec![0; MAX_IMAGE_BYTES + 1]).await,
             Err(Error::Rejected(_))
         ));
-        assert!(HttpImageHost::new("hbi_short").is_err());
-        assert!(HttpImageHost::new(&format!("hbi_{}", "A".repeat(42))).is_err());
-        assert!(HttpImageHost::new(&format!("hbi_{}\r\nX: y", "A".repeat(39))).is_err());
+        assert!(HttpImageHost::new(BASE, "").is_err());
+        assert!(HttpImageHost::new(BASE, "key with space").is_err());
+        assert!(HttpImageHost::new(BASE, "key\r\nX: y").is_err());
+        assert!(HttpImageHost::new(BASE, &"k".repeat(513)).is_err());
+        assert!(HttpImageHost::new("", &key()).is_err());
         // The real host is HTTPS only.
-        assert!(HttpImageHost::new(&key()).is_ok());
+        assert!(HttpImageHost::new(BASE, &key()).is_ok());
     }
 }

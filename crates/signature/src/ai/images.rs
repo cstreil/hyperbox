@@ -13,7 +13,7 @@ use serde_json::Value;
 use sha2::{Digest, Sha256};
 
 use crate::html::{self, Node};
-use crate::sanitize::{IMAGE_HOST, remote_images};
+use crate::sanitize::remote_images;
 use crate::site::{Fetcher, draw_svg, fetch, raster_size};
 use crate::upload::MAX_IMAGE_BYTES;
 
@@ -50,10 +50,12 @@ struct Ask {
     url: Option<String>,
 }
 
-/// Makes the answer's images and writes their host addresses into its HTML; an image that
-/// cannot be made goes from the HTML. `remote` lists the images the signature loads from elsewhere: the ones the answer keeps go to
-/// the image host too.
-pub async fn resolve(answer: &mut Value, remote: &[String]) -> Report {
+/// Makes the answer's images and writes their host addresses on `image_base` (`https://img.example.com`)
+/// into its HTML; an image that cannot be made goes from the HTML. `remote` lists the images the
+/// signature loads from elsewhere: the ones the answer keeps go to the image host too. Without an
+/// image server (`image_base` empty) no image is made.
+pub async fn resolve(answer: &mut Value, remote: &[String], image_base: &str) -> Report {
+    let base = image_base.trim().trim_end_matches('/').to_owned();
     let mut asks: Vec<Ask> = answer
         .get("images")
         .and_then(Value::as_array)
@@ -92,7 +94,7 @@ pub async fn resolve(answer: &mut Value, remote: &[String]) -> Report {
         }));
     }
     let mut notes = Vec::new();
-    let made = tokio::time::timeout(LIMIT, make_all(asks, &mut notes))
+    let made = tokio::time::timeout(LIMIT, make_all(asks, &base, &mut notes))
         .await
         .unwrap_or_else(|_| {
             notes.push("The images took longer than 30 s; Hyperbox used none of them.".into());
@@ -108,7 +110,7 @@ pub async fn resolve(answer: &mut Value, remote: &[String]) -> Report {
     }
 }
 
-async fn make_all(asks: Vec<Ask>, notes: &mut Vec<String>) -> BTreeMap<String, Made> {
+async fn make_all(asks: Vec<Ask>, base: &str, notes: &mut Vec<String>) -> BTreeMap<String, Made> {
     let mut made = BTreeMap::new();
     for ask in asks {
         let name = if ask.alt.is_empty() {
@@ -129,8 +131,13 @@ async fn make_all(asks: Vec<Ask>, notes: &mut Vec<String>) -> BTreeMap<String, M
             ("".into(), Err("it named no source".into()))
         };
         match bytes.and_then(|b| {
-            hosted(b)
-                .ok_or_else(|| "it is not a PNG, JPEG or GIF of at most 1 MB and 2048 px".into())
+            hosted(b, base).ok_or_else(|| {
+                if base.is_empty() {
+                    "no image server is set up".into()
+                } else {
+                    "it is not a PNG, JPEG or GIF of at most 1 MB and 2048 px".into()
+                }
+            })
         }) {
             Ok(image) => {
                 notes.push(format!("Image “{name}”: {from}."));
@@ -183,8 +190,12 @@ fn raster_or_drawn(bytes: Vec<u8>) -> Result<Vec<u8>, String> {
         .ok_or_else(|| "it is no image (PNG, JPEG, GIF or SVG)".into())
 }
 
-/// The image with its host address, when the host takes it (PNG, JPEG or GIF, 2048 px a side).
-fn hosted(bytes: Vec<u8>) -> Option<Made> {
+/// The image with its host address on `base`, when the host takes it (PNG, JPEG or GIF, 2048 px
+/// a side). None without an image server.
+fn hosted(bytes: Vec<u8>, base: &str) -> Option<Made> {
+    if base.is_empty() {
+        return None;
+    }
     let (w, h) = raster_size(&bytes)?;
     if w == 0 || h == 0 || w.max(h) > 2048 || bytes.len() > MAX_IMAGE_BYTES {
         return None;
@@ -201,7 +212,7 @@ fn hosted(bytes: Vec<u8>) -> Option<Made> {
         .map(|b| format!("{b:02x}"))
         .collect();
     Some(Made {
-        url: format!("{IMAGE_HOST}{hex}.{ext}"),
+        url: format!("{base}/i/{hex}.{ext}"),
         bytes,
         mime,
     })
@@ -242,6 +253,7 @@ mod tests {
     use super::*;
     use serde_json::json;
 
+    const BASE: &str = "https://img.example.com";
     const DOT: &str = r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><circle cx="5" cy="5" r="5" fill="#0f766e"/></svg>"##;
 
     #[tokio::test]
@@ -254,10 +266,10 @@ mod tests {
                 {"id": "insecure", "svg": null, "url": "http://example.com/a.png", "alt": ""}
             ]
         });
-        let made = resolve(&mut answer, &[]).await.made;
+        let made = resolve(&mut answer, &[], BASE).await.made;
         assert_eq!(made.len(), 1);
         let image = &made[0];
-        assert!(crate::is_hosted_image(&image.url), "{}", image.url);
+        assert!(crate::is_hosted_image_at(&image.url, BASE), "{}", image.url);
         assert_eq!(raster_size(&image.bytes), Some((DRAWN_PX, DRAWN_PX)));
         let html = answer["html"].as_str().unwrap();
         assert!(html.contains(&format!("src=\"{}\"", image.url)), "{html}");
@@ -269,7 +281,7 @@ mod tests {
     async fn an_image_from_elsewhere_goes_to_the_host_or_goes() {
         let url = "https://example.com/a.png?w=1&h=2".to_owned();
         let html = r#"<b>Lina</b><img src="https://example.com/a.png?w=1&amp;h=2" height="24">"#;
-        let image = hosted(draw_svg(DOT, DRAWN_PX).unwrap()).unwrap();
+        let image = hosted(draw_svg(DOT, DRAWN_PX).unwrap(), BASE).unwrap();
         let made = BTreeMap::from([(url.clone(), image.clone())]);
         let remote = [url];
         assert_eq!(
@@ -285,15 +297,27 @@ mod tests {
         );
         // One the person's signature does not have is not fetched; the answer check refuses it.
         let mut answer = json!({"html": html, "images": []});
-        let report = resolve(&mut answer, &[]).await;
+        let report = resolve(&mut answer, &[], BASE).await;
         assert!(report.made.is_empty() && report.notes.is_empty());
         assert_eq!(answer["html"], html);
     }
 
     #[tokio::test]
+    async fn without_an_image_server_no_image_is_made() {
+        let mut answer = json!({
+            "html": "<b>Lina</b><img src=\"hb-image:mark\" height=\"24\">",
+            "images": [{"id": "mark", "svg": DOT, "url": null, "alt": "A mark"}]
+        });
+        let report = resolve(&mut answer, &[], "").await;
+        assert!(report.made.is_empty());
+        assert!(report.notes.iter().any(|n| n.contains("no image server")));
+        assert_eq!(answer["html"], "<b>Lina</b>");
+    }
+
+    #[tokio::test]
     async fn no_images_leaves_the_html_as_it_was() {
         let mut answer = json!({"html": "<div data-hb=\"name\">Lina</div>", "images": []});
-        assert!(resolve(&mut answer, &[]).await.made.is_empty());
+        assert!(resolve(&mut answer, &[], BASE).await.made.is_empty());
         assert_eq!(answer["html"], "<div data-hb=\"name\">Lina</div>");
     }
 
@@ -306,7 +330,7 @@ mod tests {
             .map(|i| format!("<img src=\"hb-image:m{i}\">"))
             .collect();
         let mut answer = json!({"html": html, "images": images});
-        assert_eq!(resolve(&mut answer, &[]).await.made.len(), MAX_IMAGES);
+        assert_eq!(resolve(&mut answer, &[], BASE).await.made.len(), MAX_IMAGES);
         assert_eq!(
             answer["html"].as_str().unwrap().matches("<img").count(),
             MAX_IMAGES
@@ -319,7 +343,7 @@ mod tests {
             "html": "<img src=\"hb-image:y\">",
             "images": [{"id": "y", "alt": "Yahoo", "svg": null, "site": null, "url": "http://example.com/y.png"}]
         });
-        let report = resolve(&mut answer, &[]).await;
+        let report = resolve(&mut answer, &[], BASE).await;
         assert!(report.made.is_empty());
         assert_eq!(
             report.notes,
@@ -350,13 +374,13 @@ mod tests {
         ];
         let count = images.len();
         let mut answer = json!({"html": "", "images": images});
-        let report = resolve(&mut answer, &[]).await;
+        let report = resolve(&mut answer, &[], BASE).await;
         assert!(report.made.is_empty(), "{:?}", report.notes);
         assert_eq!(report.notes.len(), count);
         assert!(report.notes.iter().all(|n| n.contains("not used")));
         // A file inside a drawing is not read: the drawing stays empty.
         let mut answer = json!({"html": "", "images": [image("i", "svg", drawing)]});
-        let made = resolve(&mut answer, &[]).await.made;
+        let made = resolve(&mut answer, &[], BASE).await.made;
         assert_eq!(
             made[0].bytes,
             draw_svg(&drawing.replace("/etc/hostname", ""), DRAWN_PX).unwrap()

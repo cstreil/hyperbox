@@ -60,6 +60,10 @@ impl Edit {
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Data {
+    /// The service this copy came from. A changed address starts again: no old API key or
+    /// calendar access goes to the new server.
+    #[serde(default)]
+    pub server: String,
     pub host: Option<Host>,
     pub connections: Vec<Connection>,
     pub calendars: Vec<CalendarChoice>,

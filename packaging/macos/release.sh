@@ -11,12 +11,12 @@
 #   packaging/macos/release.sh --dry-run       build and check locally; no tag, release or upload
 #   packaging/macos/release.sh --resume 2027.1.0
 #
-# Only the repository cstreil/hyperbox is allowed. Private tools (the .NET SDK, vpk and
+# Only the repository cstreil/hyprpost is allowed. Private tools (the .NET SDK, vpk and
 # dmgbuild) go in ~/.cache/hyperbox-release; nothing global changes.
 set -Eeuo pipefail
 cd "$(dirname "$0")/../.."
 
-REPO="cstreil/hyperbox"
+REPO="cstreil/hyprpost"
 WORKFLOW="release.yml"
 TOOLS_DIR="${HYPERBOX_RELEASE_TOOLS:-$HOME/.cache/hyperbox-release}"
 DOTNET_VERSION="10.0.405"
@@ -30,7 +30,9 @@ LINUX_TRIES="${HYPERBOX_RELEASE_LINUX_TRIES:-1440}"
 DISCOVERY_TRIES="${HYPERBOX_RELEASE_DISCOVERY_TRIES:-60}"
 DISK_MIN_KB="${HYPERBOX_RELEASE_MIN_FREE_KB:-10485760}"
 LOCAL_MAC_OUT="dist/macos"
-INSTALLED_APP="/Applications/Hyperbox.app"
+NEW_INSTALLED_APP="/Applications/Hyprpost.app"
+OLD_INSTALLED_APP="/Applications/Hyperbox.app"
+INSTALLED_APP=""
 
 dry_run=no
 resume=""
@@ -55,7 +57,7 @@ for _arg in "$@"; do original_args_display+=" $(printf '%q' "$_arg")"; done
 
 usage() {
   cat <<EOF
-Release Hyperbox from the fork cstreil/hyperbox.
+Release Hyprpost from the fork cstreil/hyprpost.
 
 The GitHub workflow builds Linux x86_64 and aarch64 into a draft release. This script starts
 it, builds macOS arm64 from the same commit, uploads the macOS files, writes and checks
@@ -168,6 +170,7 @@ check_repo() {
   origin=${origin%.git}
   origin=${origin%/}
   case "$origin" in
+    https://github.com/cstreil/hyprpost | git@github.com:cstreil/hyprpost | ssh://git@github.com/cstreil/hyprpost) ;;
     https://github.com/cstreil/hyperbox | git@github.com:cstreil/hyperbox | ssh://git@github.com/cstreil/hyperbox) ;;
     *) fail "this script releases only $REPO; origin is $origin" ;;
   esac
@@ -243,8 +246,13 @@ resolve_signing() {
   security find-identity -v -p codesigning | grep -Fq "$identity" ||
     fail "signing identity '$identity' is not in the keychain"
   export APPLE_SIGN_IDENTITY="$identity"
-  [ -d "$INSTALLED_APP" ] ||
-    fail "$INSTALLED_APP is missing; install it with packaging/macos/install-local.sh first"
+  if [ -d "$NEW_INSTALLED_APP" ]; then
+    INSTALLED_APP=$NEW_INSTALLED_APP
+  elif [ -d "$OLD_INSTALLED_APP" ]; then
+    INSTALLED_APP=$OLD_INSTALLED_APP
+  else
+    fail "neither $NEW_INSTALLED_APP nor $OLD_INSTALLED_APP is installed; install one with packaging/macos/install-local.sh first"
+  fi
   installed_req=$(codesign -d -r- "$INSTALLED_APP" 2>&1 | sed -n 's/^designated => //p' || true)
   [ -n "$installed_req" ] || fail "cannot read the designated requirement of $INSTALLED_APP"
   case "$installed_req" in
@@ -356,6 +364,17 @@ print("\n".join(str(r["databaseId"]) for r in runs))
 PY
 }
 
+set_has_previous() {
+  # A delta needs an earlier package of the same name: the releases before Hyprpost were called
+  # Hyperbox, and vpk makes no delta from them (packaging/previous-package.sh).
+  local names
+  has_previous=no
+  [ -n "$1" ] || return 0
+  names=$(gh release view -R "$REPO" --json assets --jq '.assets[].name') ||
+    fail "cannot read the files of the latest release"
+  if grep -q '^Hyprpost-.*-full\.nupkg$' <<<"$names"; then has_previous=yes; fi
+}
+
 check_github_normal() {
   phase="check gh authentication"
   gh auth status >/dev/null 2>&1 || fail "gh is not signed in; run gh auth login first"
@@ -373,7 +392,7 @@ check_github_normal() {
     fail "a draft release is in progress (v${drafts//$'\n'/, v}); publish it or continue with --resume <version>"
   fi
   published=$(json_field_name "$rel_json" published)
-  if [ -n "$published" ]; then has_previous=yes; else has_previous=no; fi
+  set_has_previous "$published"
 }
 
 check_github_resume() {
@@ -400,7 +419,7 @@ check_github_resume() {
   done <<< "$drafts"
   [ -z "$other_drafts" ] || fail "another draft release is in progress ($other_drafts); finish it first"
   published=$(json_field_name "$rel_json" published)
-  if [ -n "$published" ]; then has_previous=yes; else has_previous=no; fi
+  set_has_previous "$published"
   runs_json="$work/runs.json"
   list_runs "$runs_json"
   local parsed
@@ -593,14 +612,14 @@ check_local_commit() {
 
 resolve_mac_files() {
   mac_files=(
-    "Hyperbox-$version-macos-arm64.dmg"
-    "Hyperbox-$version-macos-arm64-full.nupkg"
+    "Hyprpost-$version-macos-arm64.dmg"
+    "Hyprpost-$version-macos-arm64-full.nupkg"
     "releases.macos-arm64.json"
     "assets.macos-arm64.json"
     "RELEASES-macos-arm64"
   )
   if [ "$has_previous" = yes ]; then
-    mac_files+=("Hyperbox-$version-macos-arm64-delta.nupkg")
+    mac_files+=("Hyprpost-$version-macos-arm64-delta.nupkg")
   fi
 }
 
@@ -612,7 +631,7 @@ check_mac_files() {
 }
 
 verify_local_signing() {
-  local dir=$1 dmg="$1/Hyperbox-$version-macos-arm64.dmg"
+  local dir=$1 dmg="$1/Hyprpost-$version-macos-arm64.dmg"
   [ -f "$dmg" ] || fail "macOS DMG missing: $dmg"
   if codesign -d "$dmg" >/dev/null 2>&1; then
     fail "the DMG is signed; a signed DMG without a notarization ticket will not open"
@@ -623,7 +642,7 @@ verify_local_signing() {
     rmdir "$mount" 2>/dev/null || true
     fail "cannot mount $dmg"
   fi
-  app="$mount/Hyperbox.app"
+  app="$mount/Hyprpost.app"
   codesign --verify --deep --strict "$app" >/dev/null 2>&1 || verify_ok=0
   req=$(codesign -d -r- "$app" 2>&1 | sed -n 's/^designated => //p' || true)
   flags=$(codesign -d --verbose=4 "$app" 2>&1 || true)
@@ -637,7 +656,19 @@ verify_local_signing() {
     *) fail "the new app is signed ad hoc, not with $identity" ;;
   esac
   if [ "$req" != "$installed_req" ]; then
-    fail "the designated requirement of the new app differs from $INSTALLED_APP; the Keychain would ask once. New: $req Installed: $installed_req"
+    # One-time change (docs/adr/fork-0004): the bundle ID changes from email.hyperbox.Hyperbox to
+    # app.hyprpost.Hyprpost. Accept exactly that change with the same certificate; anything else
+    # fails.
+    local old_prefix='identifier "email.hyperbox.Hyperbox"'
+    local new_prefix='identifier "app.hyprpost.Hyprpost"'
+    local old_rest new_rest
+    old_rest=${installed_req#"$old_prefix"}
+    new_rest=${req#"$new_prefix"}
+    if [ "$old_rest" != "$installed_req" ] && [ "$new_rest" != "$req" ] && [ "$old_rest" = "$new_rest" ]; then
+      log "the bundle ID changes from email.hyperbox.Hyperbox to app.hyprpost.Hyprpost (one time): the Keychain asks once for the old secrets"
+    else
+      fail "the designated requirement of the new app differs from $INSTALLED_APP; the Keychain would ask once. New: $req Installed: $installed_req"
+    fi
   fi
   case "$flags" in
     *"flags="*"runtime"*) ;;
@@ -654,7 +685,7 @@ verify_local_signing() {
 }
 
 write_marker() {
-  local f hash tmp="$mac_out/.hyperbox-release.tmp"
+  local f hash tmp="$mac_out/.hyprpost-release.tmp"
   {
     printf 'version=%s\n' "$version"
     printf 'commit=%s\n' "$commit"
@@ -664,21 +695,21 @@ write_marker() {
       printf '%s  %s\n' "$hash" "$f"
     done
   } >"$tmp"
-  mv -f "$tmp" "$mac_out/.hyperbox-release"
+  mv -f "$tmp" "$mac_out/.hyprpost-release"
 }
 
 reuse_local_build() {
-  [ -f "$mac_out/.hyperbox-release" ] || return 1
+  [ -f "$mac_out/.hyprpost-release" ] || return 1
   local mv mc mr f expected actual
-  mv=$(sed -n 's/^version=//p' "$mac_out/.hyperbox-release" | head -n1)
-  mc=$(sed -n 's/^commit=//p' "$mac_out/.hyperbox-release" | head -n1)
-  mr=$(sed -n 's/^requirement=//p' "$mac_out/.hyperbox-release" | head -n1)
+  mv=$(sed -n 's/^version=//p' "$mac_out/.hyprpost-release" | head -n1)
+  mc=$(sed -n 's/^commit=//p' "$mac_out/.hyprpost-release" | head -n1)
+  mr=$(sed -n 's/^requirement=//p' "$mac_out/.hyprpost-release" | head -n1)
   [ "$mv" = "$version" ] || return 1
   [ "$mc" = "$commit" ] || return 1
   [ "$mr" = "$installed_req" ] || return 1
   for f in "${mac_files[@]}"; do
     [ -f "$mac_out/$f" ] || return 1
-    expected=$(awk -v n="$f" '$2 == n {print $1; exit}' "$mac_out/.hyperbox-release")
+    expected=$(awk -v n="$f" '$2 == n {print $1; exit}' "$mac_out/.hyprpost-release")
     [ -n "$expected" ] || return 1
     actual=$(shasum -a 256 "$mac_out/$f" | awk '{print $1}')
     [ "$actual" = "$expected" ] || return 1
@@ -705,7 +736,7 @@ build_macos() {
   rm -rf "$mac_out"
   packaging/macos/build.sh || fail "macOS build failed"
   phase="smoke check macOS arm64 for $version"
-  packaging/macos/smoke.sh "$mac_out/Hyperbox-$version-macos-arm64.dmg" || fail "macOS smoke check failed"
+  packaging/macos/smoke.sh "$mac_out/Hyprpost-$version-macos-arm64.dmg" || fail "macOS smoke check failed"
 }
 
 prepare_local_macos() {
@@ -745,16 +776,16 @@ download_linux_sums() {
     awk 'length($1) == 64 && $1 ~ /^[0-9a-f]+$/ && NF == 2 {next} {exit 1}' "$file" ||
       fail "the Linux checksum file for $arch is not in SHA256SUMS format"
     for name in \
-      "Hyperbox-$version-linux-$arch.AppImage" \
-      "Hyperbox-$version-linux-$arch.AppImage.zsync" \
-      "Hyperbox-$version-linux-$arch-full.nupkg" \
+      "Hyprpost-$version-linux-$arch.AppImage" \
+      "Hyprpost-$version-linux-$arch.AppImage.zsync" \
+      "Hyprpost-$version-linux-$arch-full.nupkg" \
       "releases.linux-$arch.json" \
       "assets.linux-$arch.json"; do
       awk -v n="$name" '$2 == n {found = 1} END {exit !found}' "$file" ||
         fail "the Linux checksum file for $arch has no $name"
     done
     if [ "$has_previous" = yes ]; then
-      awk -v n="Hyperbox-$version-linux-$arch-delta.nupkg" '$2 == n {found = 1} END {exit !found}' "$file" ||
+      awk -v n="Hyprpost-$version-linux-$arch-delta.nupkg" '$2 == n {found = 1} END {exit !found}' "$file" ||
         fail "the Linux checksum file for $arch has no delta package (a previous release exists)"
     fi
     cat "$file" >>"$work/expected.sha256"

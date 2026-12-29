@@ -7,8 +7,9 @@
 use semver::Version;
 use velopack::{UpdateInfo, VelopackAsset};
 
-/// The pack ID of every release. It names the packages and the updater's folders: never change it.
-pub const PACK_ID: &str = "Hyperbox";
+/// The pack ID of every release: the packages and the updater's folders. Hyprpost 2027.1.0 and
+/// later use this one; the releases before the rename had `Hyperbox` and still update to it.
+pub const PACK_ID: &str = "Hyprpost";
 
 /// The data this build writes. The pack scripts put the same file in the release notes.
 const DATA: &str = include_str!("../../../../packaging/data-format");
@@ -226,7 +227,7 @@ mod tests {
             Version: version.into(),
             Type: kind.into(),
             FileName: format!(
-                "Hyperbox-{version}-linux-x86_64-{}.nupkg",
+                "Hyprpost-{version}-linux-x86_64-{}.nupkg",
                 kind.to_lowercase()
             ),
             SHA256: "0".repeat(64),
@@ -418,7 +419,7 @@ mod tests {
         assert!(bad(|a| a.Version = "newest".into()));
         assert!(bad(|a| a.SHA256 = String::new()));
         assert!(bad(|a| a.Size = 0));
-        assert!(bad(|a| a.FileName = "../Hyperbox.nupkg".into()));
+        assert!(bad(|a| a.FileName = "../Hyprpost.nupkg".into()));
         assert!(bad(|a| a.FileName = "https://example.com/x.nupkg".into()));
         assert!(bad(|a| a.Type = "Delta".into()));
         // The stable feed never gives a nightly.

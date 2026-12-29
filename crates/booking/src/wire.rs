@@ -13,21 +13,17 @@ use url::Url;
 
 use crate::error::{Failure, Result};
 
-/// The service the app talks to when `HYPERBOX_BOOKING_URL` is not set: `book.<domain>`, the
-/// Worker's custom domain. Its workers.dev address stays on for builds made before the domain.
-pub const DEFAULT_URL: &str = concat!("https://book.", env!("HYPERBOX_DOMAIN"));
-
-/// The base URL: `HYPERBOX_BOOKING_URL`, else [`DEFAULT_URL`].
+/// The test override `HYPERBOX_BOOKING_URL`, trimmed, or empty. The app's own server comes from
+/// its settings; there is no fixed server name.
 pub fn base_url() -> String {
     std::env::var("HYPERBOX_BOOKING_URL")
         .ok()
         .map(|v| v.trim().trim_end_matches('/').to_owned())
-        .filter(|v| !v.is_empty())
-        .unwrap_or_else(|| DEFAULT_URL.to_owned())
+        .unwrap_or_default()
 }
 
 /// The host and path that booking links start with, without the scheme
-/// (`book.hyperbox.email`).
+/// (`book.example.com`).
 pub fn link_base(url: &str) -> String {
     url.trim_end_matches('/')
         .trim_start_matches("https://")
@@ -45,6 +41,9 @@ pub struct Request {
     pub body: Option<Vec<u8>>,
     /// The API key (`Authorization: Bearer`); `None` for the calls without auth.
     pub key: Option<Arc<str>>,
+    /// The server's sign-up key (`X-Signup-Key`); only `POST /api/v1/hosts` and
+    /// `POST /api/v1/recover` carry it.
+    pub signup_key: Option<Arc<str>>,
 }
 
 impl std::fmt::Debug for Request {
@@ -95,9 +94,18 @@ const BUDGET: Budget = Budget {
 const MAX_ANSWER: usize = 32 << 20;
 
 impl HttpWire {
-    /// `base`: `https://book.<domain>` or a test server.
+    /// `base`: `https://book.<domain>` or `http://localhost` for a local server.
     pub fn new(base: &str) -> Result<Self> {
-        Self::build(base, true)
+        let url = Url::parse(base).map_err(|_| invalid_address())?;
+        let local = matches!(
+            url.host_str(),
+            Some("localhost" | "127.0.0.1" | "::1" | "[::1]")
+        );
+        match url.scheme() {
+            "https" => Self::build(base, true),
+            "http" if local => Self::build(base, false),
+            _ => Err(invalid_address()),
+        }
     }
 
     /// A local test server without TLS: only for tests.
@@ -106,11 +114,7 @@ impl HttpWire {
     }
 
     fn build(base: &str, https_only: bool) -> Result<Self> {
-        let invalid = || {
-            Failure::new(hyperbox_core::contract::Error::Invalid(
-                "The booking service address is not valid.".into(),
-            ))
-        };
+        let invalid = invalid_address;
         Url::parse(base).map_err(|_| invalid())?;
         let mut builder = Http::builder().https_only(https_only);
         if !https_only {
@@ -136,6 +140,9 @@ impl HttpWire {
         if let Some(key) = &request.key {
             builder = builder.bearer_auth(key);
         }
+        if let Some(key) = &request.signup_key {
+            builder = builder.header("x-signup-key", key.as_ref());
+        }
         if let Some(body) = request.body {
             builder = builder.header(CONTENT_TYPE, "application/json").body(body);
         }
@@ -158,6 +165,12 @@ impl HttpWire {
             body: answer.body,
         })
     }
+}
+
+fn invalid_address() -> Failure {
+    Failure::new(hyperbox_core::contract::Error::Invalid(
+        "The booking service address is not valid.".into(),
+    ))
 }
 
 /// A 429 or a 503 holds the next calls for the time the service names.
@@ -197,21 +210,11 @@ mod tests {
     }
 
     #[test]
-    fn plain_http_is_refused_outside_tests() {
-        let wire = HttpWire::new("http://book.example.com").unwrap();
-        let rt = tokio::runtime::Builder::new_current_thread()
-            .enable_all()
-            .build()
-            .unwrap();
-        let result = rt.block_on(wire.send(Request {
-            method: Method::GET,
-            path: "/api/v1/host".into(),
-            query: vec![],
-            body: None,
-            key: Some("k".into()),
-        }));
-        let failure = result.unwrap_err();
+    fn plain_http_is_refused_outside_tests_and_allowed_for_localhost() {
+        let failure = HttpWire::new("http://book.example.com").err().unwrap();
         assert!(!failure.text().contains("example.com"));
         assert!(!failure.retries());
+        assert!(HttpWire::new("http://localhost:8787").is_ok());
+        assert!(HttpWire::new("http://127.0.0.1:8787").is_ok());
     }
 }

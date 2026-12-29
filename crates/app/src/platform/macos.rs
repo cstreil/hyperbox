@@ -76,6 +76,23 @@ impl Platform for MacOS {
         Some(hyperbox_migrate::Platform::MacOs)
     }
 
+    /// Shows a start error before Qt loads: an alert through `osascript`, which macOS has, when
+    /// the app was started from Finder or the Dock; stderr always.
+    fn report_start_error(&self, message: &str) {
+        eprintln!("{message}");
+        let escaped = message
+            .replace('\\', "\\\\")
+            .replace('"', "\\\"")
+            .replace(['\n', '\r'], " ");
+        let script = format!("display alert \"Hyprpost\" message \"{escaped}\" as critical");
+        let _ = std::process::Command::new("osascript")
+            .arg("-e")
+            .arg(script)
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .status();
+    }
+
     /// Cocoa draws the menu bar at the top of the screen (MacMenuBar).
     fn native_menu_bar(&self) -> bool {
         true

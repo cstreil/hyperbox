@@ -14,7 +14,7 @@
 #   release (its version is the tag's).
 # A tag pushed with the workflow's token starts no other workflow, so all of it stays in this one.
 # A release run is the one exception to "checks only when the owner asks" (ADR 0017).
-# In the fork cstreil/hyperbox, GitHub builds Linux x86_64 and aarch64 into the draft release only;
+# In the fork cstreil/hyprpost, GitHub builds Linux x86_64 and aarch64 into the draft release only;
 # build-macos and publish are skipped, and packaging/macos/release.sh finishes the release from the
 # owner's Mac (docs/release.md).
 name: Release
@@ -69,13 +69,13 @@ jobs:
         # public once every file is there. Until then installed AppImages see nothing new.
         run: |
           draft() {
-            if [ "$GITHUB_REPOSITORY" = "cstreil/hyperbox" ]; then
+            if [ "$GITHUB_REPOSITORY" = "cstreil/hyprpost" ]; then
               notes="Install: curl -fsSL https://github.com/$GITHUB_REPOSITORY/releases/latest/download/install.sh | sh on Linux and macOS (or see https://github.com/$GITHUB_REPOSITORY#install). Linux: the AppImage (x86_64, aarch64); macOS: the DMG (arm64 for Apple silicon). Check the files against SHA256SUMS. An installed app updates itself from this fork's releases."
             else
               notes="Install: curl -fsSL https://hyperbox.email/install.sh | sh on Linux and macOS, irm https://hyperbox.email/install.ps1 | iex in Windows PowerShell (or see https://github.com/$GITHUB_REPOSITORY#install). Linux: the AppImage (x86_64; aarch64 is a beta); macOS: the DMG (arm64 for Apple silicon, x86_64 for Intel); Windows: Setup.exe or the portable zip (x86_64; arm64 is a beta). Check the files against SHA256SUMS. An installed app updates itself."
             fi
             gh release create "v$1" --repo "$GITHUB_REPOSITORY" --draft --verify-tag \
-              --title "Hyperbox $1" --generate-notes --notes "$notes"
+              --title "Hyprpost $1" --generate-notes --notes "$notes"
           }
           if [ "$GITHUB_EVENT_NAME" = push ]; then
             version=${GITHUB_REF_NAME#v}
@@ -133,7 +133,7 @@ jobs:
           else
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git tag -a "v$next" -m "Hyperbox $next"
+            git tag -a "v$next" -m "Hyprpost $next"
             git push origin "v$next"
             draft "$next"
             secrets=true
@@ -230,10 +230,10 @@ jobs:
       # Upstream skips aarch64 as a beta, built only (the owner, 2026-12-17); the fork also smoke-checks
       # it, natively on the ARM runner in an ubuntu:24.04 container.
       - name: Smoke check on Ubuntu 24.04
-        if: ${{ github.repository == 'cstreil/hyperbox' || matrix.arch == 'x86_64' }}
+        if: ${{ github.repository == 'cstreil/hyprpost' || matrix.arch == 'x86_64' }}
         run: |
           docker run --rm -v "$PWD/dist:/dist:ro" -v "$PWD/packaging:/p:ro" ubuntu:24.04 \
-            /p/appimage/smoke.sh "/dist/appimage/Hyperbox-$VERSION-linux-${{ matrix.arch }}.AppImage"
+            /p/appimage/smoke.sh "/dist/appimage/Hyprpost-$VERSION-linux-${{ matrix.arch }}.AppImage"
       # The release's files of this architecture: the AppImage, this version's update packages and
       # the feed (releases.linux-<arch>.json) that installed AppImages read (docs/adr/0017), and
       # upstream's AUR tarball. The earlier release's full package (downloaded for the delta) stays
@@ -243,15 +243,15 @@ jobs:
           mkdir files
           for f in dist/appimage/*; do
             case "$(basename "$f")" in
-              *.nupkg) [[ "$(basename "$f")" == Hyperbox-"$VERSION"-* ]] || continue ;;
+              *.nupkg) [[ "$(basename "$f")" == Hyprpost-"$VERSION"-* ]] || continue ;;
             esac
             cp "$f" files/
           done
-          if [ "$GITHUB_REPOSITORY" != "cstreil/hyperbox" ]; then
+          if [ "$GITHUB_REPOSITORY" != "cstreil/hyprpost" ]; then
             cp dist/hyperbox-"$VERSION"-*.tar.gz files/
           fi
           sudo apt-get update -qq && sudo apt-get install -y -qq zsync
-          appimage="Hyperbox-$VERSION-linux-${{ matrix.arch }}.AppImage"
+          appimage="Hyprpost-$VERSION-linux-${{ matrix.arch }}.AppImage"
           (cd files && zsyncmake -u "$appimage" "$appimage")
           (cd files && sha256sum -- * | tee "../dist/SHA256SUMS-${{ matrix.arch }}")
       - name: Upload to the draft release
@@ -263,18 +263,18 @@ jobs:
       # and hang stacks it sends (docs/adr/0026). posthog-cli matches them by the build ID (ELF) or
       # the UUID (dSYM). Without the key, stacks of this release show addresses only.
       - name: Symbols to PostHog
-        if: ${{ github.repository != 'cstreil/hyperbox' && !inputs.dry_run }}
+        if: ${{ github.repository != 'cstreil/hyprpost' && !inputs.dry_run }}
         env:
           POSTHOG_CLI_API_KEY: ${{ secrets.POSTHOG_CLI_API_KEY }}
           POSTHOG_CLI_HOST: https://eu.posthog.com
           POSTHOG_CLI_PROJECT_ID: "388262"
         run: |
           if [ -z "$POSTHOG_CLI_API_KEY" ]; then
-            echo "::warning::secret POSTHOG_CLI_API_KEY is not set: the crash stacks of this release name no Hyperbox function"
+            echo "::warning::secret POSTHOG_CLI_API_KEY is not set: the crash stacks of this release name no Hyprpost function"
             exit 0
           fi
           npm install -g @posthog/cli@0.20.2
-          posthog-cli symbol-sets upload --directory dist/symbols --release-name hyperbox --release-version "$VERSION"
+          posthog-cli symbol-sets upload --directory dist/symbols --release-name hyprpost --release-version "$VERSION"
       # The sums, for publish and aur (small; the files themselves go to the release).
       - uses: actions/upload-artifact@v4
         with:
@@ -298,7 +298,7 @@ jobs:
   build-macos:
     needs: prepare
     # Upstream only: the fork builds macOS on the owner's Mac with packaging/macos/release.sh.
-    if: ${{ github.repository != 'cstreil/hyperbox' }}
+    if: ${{ github.repository != 'cstreil/hyprpost' }}
     strategy:
       fail-fast: false
       matrix:
@@ -453,13 +453,13 @@ jobs:
           QMAKE: ${{ env.QT_ROOT_DIR }}/bin/qmake
         run: packaging/macos/build.sh && sccache --show-stats
       - name: Smoke check
-        run: packaging/macos/smoke.sh "dist/macos/Hyperbox-$VERSION-macos-${{ matrix.arch }}.dmg"
+        run: packaging/macos/smoke.sh "dist/macos/Hyprpost-$VERSION-macos-${{ matrix.arch }}.dmg"
       - name: The release files
         run: |
           mkdir files
           for f in dist/macos/*; do
             case "$(basename "$f")" in
-              *.nupkg) [[ "$(basename "$f")" == Hyperbox-"$VERSION"-* ]] || continue ;;
+              *.nupkg) [[ "$(basename "$f")" == Hyprpost-"$VERSION"-* ]] || continue ;;
             esac
             cp "$f" files/
           done
@@ -516,7 +516,7 @@ jobs:
   build-windows:
     needs: prepare
     # Upstream only: the fork does not build or publish Windows.
-    if: ${{ github.repository != 'cstreil/hyperbox' }}
+    if: ${{ github.repository != 'cstreil/hyprpost' }}
     strategy:
       fail-fast: false
       matrix:
@@ -700,7 +700,7 @@ jobs:
   # Upstream only: the fork publishes from packaging/macos/release.sh after the owner's Mac build.
   publish:
     needs: [prepare, build, build-macos, build-windows]
-    if: ${{ github.repository != 'cstreil/hyperbox' && !inputs.dry_run && !cancelled() && needs.prepare.result == 'success' && needs.build.result == 'success' && needs.build-macos.result == 'success' && needs.build-windows.result == 'success' }}
+    if: ${{ github.repository != 'cstreil/hyprpost' && !inputs.dry_run && !cancelled() && needs.prepare.result == 'success' && needs.build.result == 'success' && needs.build-macos.result == 'success' && needs.build-windows.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -736,7 +736,7 @@ jobs:
   # It runs after publish, so the post links a public release; a failed post fails only this job.
   discord:
     needs: [prepare, publish]
-    if: ${{ github.repository != 'cstreil/hyperbox' && !inputs.dry_run }}
+    if: ${{ github.repository != 'cstreil/hyprpost' && !inputs.dry_run }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -764,7 +764,7 @@ jobs:
   aur:
     needs: [prepare, build, publish]
     # In a dry run, publish is skipped and this job stops before its push.
-    if: ${{ github.repository != 'cstreil/hyperbox' && !cancelled() && needs.build.result == 'success' && (inputs.dry_run || needs.publish.result == 'success') }}
+    if: ${{ github.repository != 'cstreil/hyprpost' && !cancelled() && needs.build.result == 'success' && (inputs.dry_run || needs.publish.result == 'success') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     container: archlinux:latest
@@ -815,7 +815,7 @@ jobs:
   # deploy key of each repo (a secret of the "release" environment).
   manifests:
     needs: [prepare, publish]
-    if: ${{ github.repository != 'cstreil/hyperbox' && !inputs.dry_run && !cancelled() && needs.publish.result == 'success' }}
+    if: ${{ github.repository != 'cstreil/hyprpost' && !inputs.dry_run && !cancelled() && needs.publish.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -858,7 +858,7 @@ jobs:
   # moderator, the job warns and passes.
   winget:
     needs: [prepare, publish]
-    if: ${{ github.repository != 'cstreil/hyperbox' && !inputs.dry_run && !cancelled() && needs.publish.result == 'success' }}
+    if: ${{ github.repository != 'cstreil/hyprpost' && !inputs.dry_run && !cancelled() && needs.publish.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:

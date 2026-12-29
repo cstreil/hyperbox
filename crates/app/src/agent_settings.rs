@@ -318,13 +318,13 @@ fn command_text(kind: &str, executable: &str, key: &str) -> String {
     };
     match kind {
         "claude" | "codex" | "opencode" | "agy" => {
-            format!("{kind} mcp add hyperbox -- {quoted} mcp --key {key}")
+            format!("{kind} mcp add hyprpost -- {quoted} mcp --key {key}")
         }
         // As the board shows it: the arguments on one line.
         _ => {
             let text = |s: &str| serde_json::to_string(s).unwrap_or_default();
             format!(
-                "{{\n  \"mcpServers\": {{\n    \"hyperbox\": {{\n      \"command\": {},\n      \"args\": [\"mcp\", \"--key\", {}]\n    }}\n  }}\n}}",
+                "{{\n  \"mcpServers\": {{\n    \"hyprpost\": {{\n      \"command\": {},\n      \"args\": [\"mcp\", \"--key\", {}]\n    }}\n  }}\n}}",
                 text(executable),
                 text(key)
             )
@@ -339,32 +339,32 @@ mod tests {
     #[test]
     fn commands_name_the_binary_by_its_path_and_quote_spaces() {
         assert_eq!(
-            command_text("claude", "/usr/bin/hyperbox", "hbk_a"),
-            "claude mcp add hyperbox -- /usr/bin/hyperbox mcp --key hbk_a"
+            command_text("claude", "/usr/bin/hyprpost", "hbk_a"),
+            "claude mcp add hyprpost -- /usr/bin/hyprpost mcp --key hbk_a"
         );
         assert_eq!(
             command_text(
                 "codex",
-                "/Applications/Hyperbox.app/Contents/MacOS/hyperbox",
+                "/Applications/Hyprpost.app/Contents/MacOS/hyprpost",
                 "hbk_a"
             ),
-            "codex mcp add hyperbox -- /Applications/Hyperbox.app/Contents/MacOS/hyperbox mcp --key hbk_a"
+            "codex mcp add hyprpost -- /Applications/Hyprpost.app/Contents/MacOS/hyprpost mcp --key hbk_a"
         );
         assert_eq!(
-            command_text("opencode", "/usr/bin/hyperbox", "hbk_a"),
-            "opencode mcp add hyperbox -- /usr/bin/hyperbox mcp --key hbk_a"
+            command_text("opencode", "/usr/bin/hyprpost", "hbk_a"),
+            "opencode mcp add hyprpost -- /usr/bin/hyprpost mcp --key hbk_a"
         );
         assert_eq!(
-            command_text("agy", "/usr/bin/hyperbox", "hbk_a"),
-            "agy mcp add hyperbox -- /usr/bin/hyperbox mcp --key hbk_a"
+            command_text("agy", "/usr/bin/hyprpost", "hbk_a"),
+            "agy mcp add hyprpost -- /usr/bin/hyprpost mcp --key hbk_a"
         );
         assert_eq!(
-            command_text("claude", "/home/me/Apps/Hyperbox x86_64.AppImage", "hbk_a"),
-            "claude mcp add hyperbox -- '/home/me/Apps/Hyperbox x86_64.AppImage' mcp --key hbk_a"
+            command_text("claude", "/home/me/Apps/Hyprpost x86_64.AppImage", "hbk_a"),
+            "claude mcp add hyprpost -- '/home/me/Apps/Hyprpost x86_64.AppImage' mcp --key hbk_a"
         );
-        let other = command_text("other", "/usr/bin/hyperbox", "hbk_a");
+        let other = command_text("other", "/usr/bin/hyprpost", "hbk_a");
         let json: serde_json::Value = serde_json::from_str(&other).unwrap();
-        assert_eq!(json["mcpServers"]["hyperbox"]["args"][2], "hbk_a");
+        assert_eq!(json["mcpServers"]["hyprpost"]["args"][2], "hbk_a");
         assert!(
             other.contains("\"args\": [\"mcp\", \"--key\", \"hbk_a\"]"),
             "{other}"

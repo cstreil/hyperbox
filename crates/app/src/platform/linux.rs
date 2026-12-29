@@ -65,7 +65,7 @@ impl Platform for Linux {
     fn name_process(&self) {
         // SAFETY: the name is a C string, and the kernel copies it.
         unsafe {
-            libc::prctl(libc::PR_SET_NAME, c"hyperbox".as_ptr());
+            libc::prctl(libc::PR_SET_NAME, c"hyprpost".as_ptr());
         }
     }
 
@@ -82,6 +82,44 @@ impl Platform for Linux {
         } else {
             dev_launcher::integrate(data_home);
         }
+    }
+
+    /// Shows a start error without Qt: `zenity`, `kdialog` or `xmessage`, and stderr always.
+    fn report_start_error(&self, message: &str) {
+        eprintln!("{message}");
+        use std::process::{Command, Stdio};
+        let attempts: [(&str, Vec<&str>); 3] = [
+            (
+                "zenity",
+                vec![
+                    "--error",
+                    "--no-markup",
+                    "--title",
+                    "Hyprpost",
+                    "--text",
+                    message,
+                ],
+            ),
+            ("kdialog", vec!["--title", "Hyprpost", "--error", message]),
+            ("xmessage", vec!["-center", message]),
+        ];
+        for (program, args) in attempts {
+            match Command::new(program)
+                .args(&args)
+                .stdout(Stdio::null())
+                .stderr(Stdio::null())
+                .status()
+            {
+                Ok(status) if status.success() => return,
+                _ => {}
+            }
+        }
+    }
+
+    /// Moves the old Omarchy widget and the old autostart entry to Hyprpost.
+    fn migrate_names(&self) {
+        migrate_autostart(self);
+        omarchy_bar::migrate_legacy();
     }
 
     /// `org.freedesktop.Application` on the session bus, for the `DBusActivatable` desktop entry
@@ -155,14 +193,14 @@ impl Platform for Linux {
         ffi::hyperbox_app_window_chrome_apply();
     }
 
-    /// This AppImage, else this binary. `$APPIMAGE` alone is not enough: a Hyperbox started from
+    /// This AppImage, else this binary. `$APPIMAGE` alone is not enough: a Hyprpost started from
     /// another AppImage's terminal inherits that one's (`AppImage::from_env` checks).
     fn executable(&self) -> String {
         match AppImage::from_env() {
             Some(appimage) => appimage.path.display().to_string(),
             None => std::env::current_exe()
                 .map(|p| p.display().to_string())
-                .unwrap_or_else(|_| "hyperbox".into()),
+                .unwrap_or_else(|_| "hyprpost".into()),
         }
     }
 
@@ -209,6 +247,50 @@ impl Platform for Linux {
     }
 }
 
+/// Moves the start-at-login entry that the Background portal wrote for the old app ID to the
+/// new one, pointing at this program. The old entry is removed only after the new one is written.
+fn migrate_autostart(platform: &Linux) {
+    let config = std::env::var_os("XDG_CONFIG_HOME")
+        .filter(|d| !d.is_empty())
+        .map(std::path::PathBuf::from)
+        .or_else(|| std::env::var_os("HOME").map(|h| std::path::PathBuf::from(h).join(".config")));
+    let Some(config) = config else { return };
+    let old = config
+        .join("autostart")
+        .join(format!("{}.desktop", crate::name_migration::old_app_id()));
+    let new = config
+        .join("autostart")
+        .join(format!("{}.desktop", profile::APP_ID));
+    if !old.is_file() {
+        return;
+    }
+    if !new.exists() {
+        if let Some(parent) = new.parent()
+            && let Err(e) = std::fs::create_dir_all(parent)
+        {
+            eprintln!("hyprpost: could not move the start-at-login entry: {e}");
+            return;
+        }
+        let exe = platform.executable();
+        let quoted = exe
+            .replace('\\', "\\\\")
+            .replace('"', "\\\"")
+            .replace('$', "\\$")
+            .replace('`', "\\`");
+        let entry = format!(
+            "[Desktop Entry]\nType=Application\nName={}\nExec=\"{quoted}\" {}\nIcon={}\nX-GNOME-Autostart-enabled=true\n",
+            profile::BRAND,
+            hyperbox_desktop::notifications::BACKGROUND_FLAG,
+            profile::APP_ID,
+        );
+        if let Err(e) = std::fs::write(&new, entry) {
+            eprintln!("hyprpost: could not move the start-at-login entry: {e}");
+            return;
+        }
+    }
+    let _ = std::fs::remove_file(&old);
+}
+
 /// Whether a desktop floats its windows and gives each a title bar, by its names in
 /// `XDG_CURRENT_DESKTOP` (`ubuntu:GNOME`).
 fn floats_windows(names: &str) -> bool {
@@ -239,7 +321,7 @@ fn floats_windows(names: &str) -> bool {
 /// stays, 1 on a failure.
 fn register() -> i32 {
     let Some(app) = AppImage::from_env() else {
-        eprintln!("hyperbox: --register works only in the AppImage");
+        eprintln!("hyprpost: --register works only in the AppImage");
         return 1;
     };
     let data_home = crate::service::data_home();
@@ -247,7 +329,7 @@ fn register() -> i32 {
         Integration::Done => 0,
         Integration::OtherInstall => {
             eprintln!(
-                "hyperbox: {} has the desktop entry of another install; it stays",
+                "hyprpost: {} has the desktop entry of another install; it stays",
                 data_home.join("applications").display()
             );
             2
@@ -261,10 +343,10 @@ mod tests {
     use super::{Linux, Platform, floats_windows};
 
     #[test]
-    fn system_monitors_show_hyperbox() {
+    fn system_monitors_show_hyprpost() {
         Linux.name_process();
         let name = std::fs::read_to_string("/proc/thread-self/comm").unwrap();
-        assert_eq!(name.trim_end(), "hyperbox");
+        assert_eq!(name.trim_end(), "hyprpost");
     }
 
     #[test]

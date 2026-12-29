@@ -167,7 +167,10 @@ pub fn sending(stored: &Value) -> Option<Sending> {
                     Some(mail) if sig.design != Design::Custom => mail.to_owned(),
                     _ => crate::signature_editor::mail_html(&sig)?,
                 };
-                let policy = crate::signature_editor::preview::policy(sig.design);
+                let policy = crate::signature_editor::preview::policy(
+                    sig.design,
+                    &crate::service::image_server_base(),
+                );
                 (html, hyperbox_signature::text_part(&sig), policy)
             }
             // A newer Hyperbox wrote it: its mail HTML still goes out as it is.
@@ -614,10 +617,12 @@ mod tests {
             sends.text,
             "Lina Haddad\nAcme\nGitHub: https://github.com/lina"
         );
-        // With no mail HTML, it is made again from the model, its icons on the image host.
+        // With no mail HTML, it is made again from the model. With no image server its links have
+        // no icons, and no address of the original's host is made.
         let sends = sending(&designed()).unwrap();
         assert!(sends.html.contains("Lina Haddad"), "{}", sends.html);
-        assert!(sends.html.contains(hyperbox_signature::IMAGE_HOST));
+        assert!(sends.html.contains("https://github.com/lina"));
+        assert!(!sends.html.contains(hyperbox_signature::IMAGE_HOST));
         // A newer form still sends its mail HTML.
         let newer =
             json!({ "v": 9, "design": "hologram", "mail": "<p>Lina</p><script>x</script>" });

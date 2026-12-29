@@ -190,6 +190,7 @@ pub(crate) mod edit;
 mod logo;
 pub(crate) mod preview;
 
+use std::collections::BTreeSet;
 use std::path::PathBuf;
 use std::pin::Pin;
 use std::sync::mpsc;
@@ -223,11 +224,14 @@ enum Job {
         sig: Box<Signature>,
         /// The images the preview shows from memory: the logo and an AI design's own.
         images: Vec<LocalLogo>,
+        /// The original host's images already in the signature; None fakes an upload for tests.
+        legacy: Option<BTreeSet<String>>,
     },
     /// The stored form with its mail HTML, and the icons to upload.
     Save {
         generation: u64,
         sig: Box<Signature>,
+        legacy: Option<BTreeSet<String>>,
     },
     Logo {
         generation: u64,
@@ -313,6 +317,8 @@ pub struct SignatureEditorRust {
     made: std::collections::HashMap<String, Vec<u8>>,
     /// The images asked for since the window opened: an edit of the HTML asks once for each.
     requested_images: std::collections::HashSet<String>,
+    /// The original image host's addresses in the signature when the window opened.
+    legacy: BTreeSet<String>,
     save_waits: bool,
 }
 
@@ -371,6 +377,7 @@ impl Default for SignatureEditorRust {
             known: Default::default(),
             made: Default::default(),
             requested_images: Default::default(),
+            legacy: Default::default(),
             save_waits: false,
         }
     }
@@ -413,13 +420,22 @@ fn answer(job: Job, cache: &mut IconCache, done: &impl Fn(Done) -> bool) -> bool
             generation,
             sig,
             images,
-        } => done(Done::Render(
+            legacy,
+        } => {
+            let base = crate::service::image_server_base();
+            done(Done::Render(
+                generation,
+                preview::render_all(&sig, cache, &images, &base, legacy.as_ref()),
+            ))
+        }
+        Job::Save {
             generation,
-            preview::render_all(&sig, cache, &images),
-        )),
-        Job::Save { generation, sig } => {
-            let set = preview::icons(&sig, cache);
-            let result = preview::mail_html(&sig, &set)
+            sig,
+            legacy,
+        } => {
+            let base = crate::service::image_server_base();
+            let set = preview::icons(&sig, cache, &base, legacy.as_ref());
+            let result = preview::mail_html(&sig, &set, &base)
                 .ok_or_else(|| {
                     crate::i18n::tr("The signature is too large. Hyperbox takes at most 64 KB.")
                 })
@@ -471,34 +487,47 @@ const MAKING_IMAGES: &str = "images";
 /// started from.
 type RunResult = (Answer, Vec<images::Made>, Signature);
 
-/// The hosted images of an HTML (an AI design's own images).
-fn html_images(html: &str) -> Vec<String> {
-    let mut urls = Vec::new();
-    let mut rest = html;
-    while let Some(at) = rest.find(hyperbox_signature::IMAGE_HOST) {
-        let tail = &rest[at..];
-        let end = tail.find(['"', '\'', ' ', '>']).unwrap_or(tail.len());
-        let url = &tail[..end];
-        if hyperbox_signature::is_hosted_image(url) && !urls.iter().any(|u| u == url) {
-            urls.push(url.to_owned());
+/// The hosted images of an HTML (an AI design's own images), on the original host or the
+/// person's own image server at `base`.
+fn html_images(html: &str, base: &str) -> Vec<String> {
+    let mut prefixes: Vec<String> = vec![hyperbox_signature::IMAGE_HOST.to_owned()];
+    if !base.trim().is_empty() {
+        let prefix = hyperbox_signature::image_prefix(base);
+        if !prefixes.contains(&prefix) {
+            prefixes.push(prefix);
         }
-        rest = &tail[end..];
+    }
+    let mut urls = Vec::new();
+    for prefix in prefixes {
+        let mut rest = html;
+        while let Some(at) = rest.find(&prefix) {
+            let tail = &rest[at..];
+            let end = tail.find(['"', '\'', ' ', '>']).unwrap_or(tail.len());
+            let url = &tail[..end];
+            if (hyperbox_signature::is_hosted_image(url)
+                || hyperbox_signature::is_hosted_image_at(url, base))
+                && !urls.iter().any(|u| u == url)
+            {
+                urls.push(url.to_owned());
+            }
+            rest = &tail[end..];
+        }
     }
     urls
 }
 
 /// The images in a signature's HTML: the person's own HTML can show any `https:` image.
-fn signature_html_images(sig: &Signature) -> Vec<String> {
+fn signature_html_images(sig: &Signature, base: &str) -> Vec<String> {
     match sig.design {
         Design::Custom => hyperbox_signature::remote_images(&sig.html),
-        Design::Builtin(_) | Design::Ai => html_images(&sig.html),
+        Design::Builtin(_) | Design::Ai => html_images(&sig.html, base),
     }
 }
 
 /// Every image the signature shows: the logo and the ones in its HTML.
-fn image_urls(sig: &Signature) -> Vec<String> {
+fn image_urls(sig: &Signature, base: &str) -> Vec<String> {
     let mut urls: Vec<String> = sig.fields.logo.iter().map(|l| l.url.clone()).collect();
-    for url in signature_html_images(sig) {
+    for url in signature_html_images(sig, base) {
         if !urls.contains(&url) {
             urls.push(url);
         }
@@ -611,7 +640,8 @@ impl qobject::SignatureEditor {
         self.as_mut().set_model_json(QString::from(model.as_str()));
         self.as_mut().set_dirty(dirty);
         self.as_mut().set_can_undo(can_undo);
-        let images: Vec<LocalLogo> = image_urls(&sig)
+        let base = crate::service::image_server_base();
+        let images: Vec<LocalLogo> = image_urls(&sig, &base)
             .into_iter()
             .filter_map(|url| {
                 self.rust().known.get(&url).map(|k| LocalLogo {
@@ -627,10 +657,16 @@ impl qobject::SignatureEditor {
             rust.pending_marks = marks;
             rust.render_generation
         };
+        let legacy = self
+            .upload_mode()
+            .to_string()
+            .is_empty()
+            .then(|| self.rust().legacy.clone());
         self.send(Job::Render {
             generation,
             sig: Box::new(sig),
             images,
+            legacy,
         });
     }
 
@@ -673,12 +709,17 @@ impl qobject::SignatureEditor {
                 Err(StoredError::Invalid) => None,
             });
         let is_new = saved.is_none();
+        let legacy = stored
+            .as_ref()
+            .map(preview::legacy_from_stored)
+            .unwrap_or_default();
         let sig = saved
             .clone()
             .unwrap_or_else(|| edit::start(&name.to_string(), &address_text));
         {
             let mut rust = self.as_mut().rust_mut();
             rust.edits = Some(Edits::new(sig, saved));
+            rust.legacy = legacy;
             rust.open_generation += 1;
             rust.ai.stop();
             rust.upload_generation += 1;
@@ -732,7 +773,11 @@ impl qobject::SignatureEditor {
 
     /// A saved logo, fetched once for the preview (the mail shows it from the image host).
     fn fetch_logo(self: Pin<&mut Self>, logo: Logo) {
-        if !hyperbox_signature::is_hosted_image(&logo.url) || !self.upload_mode().is_empty() {
+        let base = crate::service::image_server_base();
+        if !(hyperbox_signature::is_hosted_image(&logo.url)
+            || hyperbox_signature::is_hosted_image_at(&logo.url, &base))
+            || !self.upload_mode().is_empty()
+        {
             return;
         }
         let qt = self.qt_thread();
@@ -766,9 +811,10 @@ impl qobject::SignatureEditor {
 
     /// The images in the signature's HTML, for the preview.
     fn fetch_images(mut self: Pin<&mut Self>) {
+        let base = crate::service::image_server_base();
         let urls = self
             .edits()
-            .map(|e| signature_html_images(&e.sig))
+            .map(|e| signature_html_images(&e.sig, &base))
             .unwrap_or_default();
         for url in urls {
             self.as_mut().fetch_image(url);
@@ -1047,7 +1093,8 @@ impl qobject::SignatureEditor {
 
     /// Keeps a logo's bytes for the preview and the upload, and gives its signature logo.
     fn hold_logo(mut self: Pin<&mut Self>, picked: logo::Picked) -> Logo {
-        let url = preview::hosted_url(&picked.bytes, picked.ext);
+        let base = crate::service::image_server_base();
+        let url = preview::hosted_url(&picked.bytes, picked.ext, &base);
         let data = preview::data_url(&picked.bytes, picked.mime);
         let meta = format!(
             "{} × {} · {}",
@@ -1247,6 +1294,7 @@ impl qobject::SignatureEditor {
             Design::Custom => hyperbox_signature::remote_images(&current.html),
             Design::Builtin(_) | Design::Ai => Vec::new(),
         };
+        let image_base = crate::service::image_server_base();
         let model = Some(self.ai_model().to_string()).filter(|m| !m.is_empty());
         // Every signature run has web search and web fetch.
         let spec = Spec {
@@ -1274,7 +1322,7 @@ impl qobject::SignatureEditor {
                     if asks {
                         tell.step(MAKING_IMAGES);
                     }
-                    let report = images::resolve(&mut answer.value, &remote).await;
+                    let report = images::resolve(&mut answer.value, &remote, &image_base).await;
                     for note in report.notes {
                         tell.line(note);
                     }
@@ -1326,13 +1374,15 @@ impl qobject::SignatureEditor {
             self.as_mut().set_ai_phase(QString::from("idle"));
             return;
         };
+        let image_base = crate::service::image_server_base();
         let read = result.and_then(|(answer, made, base)| {
-            let next = read_answer_with(&answer.value, &base, &made).inspect_err(|e| {
-                self.as_mut().log_line(&crate::i18n::tr_args(
-                    "Hyperbox did not use the answer: %1.",
-                    &[&crate::external_texts::text(&e.to_string())],
-                ));
-            })?;
+            let next =
+                read_answer_with(&answer.value, &base, &made, &image_base).inspect_err(|e| {
+                    self.as_mut().log_line(&crate::i18n::tr_args(
+                        "Hyperbox did not use the answer: %1.",
+                        &[&crate::external_texts::text(&e.to_string())],
+                    ));
+                })?;
             Ok((next, made))
         });
         if read.is_ok() {
@@ -1439,9 +1489,15 @@ impl qobject::SignatureEditor {
         };
         let generation = self.rust().render_generation;
         self.as_mut().set_saving(true);
+        let legacy = self
+            .upload_mode()
+            .to_string()
+            .is_empty()
+            .then(|| self.rust().legacy.clone());
         self.send(Job::Save {
             generation,
             sig: Box::new(sig),
+            legacy,
         });
     }
 
@@ -1533,15 +1589,23 @@ impl qobject::SignatureEditor {
 /// over 64 KB). The icons' addresses are the SHA-256 of their PNG, so they need no upload first.
 pub(crate) fn mail_html(sig: &Signature) -> Option<String> {
     let mut cache = IconCache::default();
-    preview::mail_html(sig, &preview::icons(sig, &mut cache))
+    let base = crate::service::image_server_base();
+    let empty = BTreeSet::new();
+    preview::mail_html(
+        sig,
+        &preview::icons(sig, &mut cache, &base, Some(&empty)),
+        &base,
+    )
 }
 
 /// The stored form of `sig` with its mail HTML (the `mail` key), and the link icons' PNG files
 /// that must be on the image host. `Err` says why in words for people.
 pub(crate) fn stored_with_mail(sig: &Signature) -> Result<(Value, Vec<Vec<u8>>), String> {
     let mut cache = IconCache::default();
-    let set = preview::icons(sig, &mut cache);
-    let mail = preview::mail_html(sig, &set).ok_or_else(|| {
+    let base = crate::service::image_server_base();
+    let empty = BTreeSet::new();
+    let set = preview::icons(sig, &mut cache, &base, Some(&empty));
+    let mail = preview::mail_html(sig, &set, &base).ok_or_else(|| {
         crate::i18n::tr("The signature is too large. Hyperbox takes at most 64 KB.")
     })?;
     let mut stored = sig.to_stored();
@@ -1566,12 +1630,13 @@ pub(crate) fn upload_icons(pngs: Vec<Vec<u8>>) {
     });
 }
 
-/// One image to the image host with this install's key.
+/// One image to the person's image server with its upload key; nothing uploads without both.
 async fn upload_bytes(bytes: Vec<u8>) -> Result<String, ()> {
-    let key = service().image_host_key().await.map_err(|e| {
-        log::warn!("signature: no image host key: {e}");
-    })?;
-    let host = hyperbox_signature::HttpImageHost::new(&key).map_err(|_| ())?;
+    let Some((base, key)) = service().image_credentials().await else {
+        log::info!("signature: no image server is set up; nothing was uploaded");
+        return Err(());
+    };
+    let host = hyperbox_signature::HttpImageHost::new(&base, &key).map_err(|_| ())?;
     host.upload(bytes).await.map(|h| h.url).map_err(|e| {
         log::info!("signature: the upload failed: {e}");
     })
@@ -1589,7 +1654,7 @@ mod tests {
             "<img src=\"{a}\"><img src='{b}'><img src=\"{a}\"><img src=\"https://example.com/x.png\"><img src=\"{}zz.png\">",
             hyperbox_signature::IMAGE_HOST
         );
-        assert_eq!(html_images(&html), [a.clone(), b]);
+        assert_eq!(html_images(&html, ""), [a.clone(), b]);
         let mut sig = edit::start("Lina Haddad", "lina@acme.example.com");
         sig.html = format!("<img src=\"{a}\">");
         sig.fields.logo = Some(Logo {
@@ -1598,7 +1663,7 @@ mod tests {
             height: 1,
             size: LogoSize::M,
         });
-        assert_eq!(image_urls(&sig), [a], "the logo once");
+        assert_eq!(image_urls(&sig, ""), [a], "the logo once");
     }
 
     #[test]
@@ -1612,6 +1677,7 @@ mod tests {
                 generation,
                 sig: Box::new(sig.clone()),
                 images: Vec::new(),
+                legacy: None,
             })
             .unwrap();
         }
@@ -1655,6 +1721,7 @@ mod tests {
             Job::Save {
                 generation: 1,
                 sig: Box::new(sig),
+                legacy: None,
             },
             &mut cache,
             &move |d| tx.send(d).is_ok(),

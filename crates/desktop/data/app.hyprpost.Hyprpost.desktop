@@ -1,15 +1,15 @@
 [Desktop Entry]
 Type=Application
-Name=Hyperbox
-Exec=hyperbox %u
-Icon=email.hyperbox.Hyperbox
+Name=Hyprpost
+Exec=hyprpost %u
+Icon=app.hyprpost.Hyprpost
 Terminal=false
 Categories=Network;Email;
-MimeType=x-scheme-handler/mailto;x-scheme-handler/hyperbox;
+MimeType=x-scheme-handler/mailto;x-scheme-handler/hyprpost;
 StartupNotify=true
 DBusActivatable=true
 Actions=compose;
 
 [Desktop Action compose]
 Name=Compose
-Exec=hyperbox --compose
+Exec=hyprpost --compose

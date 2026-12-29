@@ -109,7 +109,7 @@ const LOOK: Duration = Duration::from_secs(10 * 60);
 /// A check the person asked for shows its spinner at least this long, so the answer does not flash.
 const MIN_BUSY: Duration = Duration::from_millis(600);
 /// The latest release of this fork's public repo, for package installs.
-const LATEST: &str = "https://api.github.com/repos/cstreil/hyperbox/releases/latest";
+const LATEST: &str = "https://api.github.com/repos/cstreil/hyprpost/releases/latest";
 /// "What's new" shows at most this many lines.
 const NOTE_LINES: usize = 5;
 

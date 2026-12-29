@@ -294,10 +294,10 @@ mod tests {
             dark: true,
             hidden: false,
         };
-        assert_eq!(icon_name(icon(true)), "email.hyperbox.Hyperbox-symbolic");
+        assert_eq!(icon_name(icon(true)), "app.hyprpost.Hyprpost-symbolic");
         assert_eq!(
             icon_name(icon(false)),
-            "email.hyperbox.Hyperbox-clear-symbolic"
+            "app.hyprpost.Hyprpost-clear-symbolic"
         );
         assert_ne!(pixmaps(icon(true))[0].data, pixmaps(icon(false))[0].data);
     }
@@ -329,10 +329,10 @@ mod tests {
         // Qt's SVG reader draws the shapes inside a clipPath, so a Qt bar showed a black square.
         let glyphs = [
             include_str!(
-                "../../data/icons/hicolor/symbolic/apps/email.hyperbox.Hyperbox-symbolic.svg"
+                "../../data/icons/hicolor/symbolic/apps/app.hyprpost.Hyprpost-symbolic.svg"
             ),
             include_str!(
-                "../../data/icons/hicolor/symbolic/apps/email.hyperbox.Hyperbox-clear-symbolic.svg"
+                "../../data/icons/hicolor/symbolic/apps/app.hyprpost.Hyprpost-clear-symbolic.svg"
             ),
         ];
         for svg in glyphs {
@@ -348,10 +348,10 @@ mod tests {
         assert!(!installed(&dirs));
         let apps = system.path().join("icons/hicolor/symbolic/apps");
         std::fs::create_dir_all(&apps).unwrap();
-        std::fs::write(apps.join("email.hyperbox.Hyperbox-symbolic.svg"), "<svg/>").unwrap();
+        std::fs::write(apps.join("app.hyprpost.Hyprpost-symbolic.svg"), "<svg/>").unwrap();
         assert!(!installed(&dirs), "one glyph is not enough");
         std::fs::write(
-            apps.join("email.hyperbox.Hyperbox-clear-symbolic.svg"),
+            apps.join("app.hyprpost.Hyprpost-clear-symbolic.svg"),
             "<svg/>",
         )
         .unwrap();

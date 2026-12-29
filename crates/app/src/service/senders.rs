@@ -194,32 +194,104 @@ impl Service {
         .await
     }
 
-    /// This install's key for the image host (`hbi_` and 32 random bytes in base64url), made on
-    /// first use and kept in the keyring.
-    pub async fn image_host_key(&self) -> Result<String> {
-        use base64::Engine;
+    /// The person's image server address and upload key, when both are set and the key belongs
+    /// to this address. `None` means no image uploads.
+    pub(crate) async fn image_credentials(&self) -> Option<(String, String)> {
         use hyperbox_auth::{INSTALL_SECRETS, SecretKind};
-        let secrets = self
-            .secrets
-            .clone()
-            .ok_or_else(|| Error::Storage("Hyperbox has no keyring here.".into()))?;
-        if let Some(key) = secrets
-            .load(INSTALL_SECRETS, SecretKind::ImageHostKey)
-            .await?
-        {
-            return Ok(key);
+        if self.is_demo() {
+            return None;
         }
-        let mut bytes = [0u8; 32];
-        getrandom::fill(&mut bytes)
-            .map_err(|_| Error::Storage("Hyperbox could not make a key.".into()))?;
-        let key = format!(
-            "hbi_{}",
-            base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(bytes)
-        );
-        secrets
-            .store(INSTALL_SECRETS, SecretKind::ImageHostKey, &key)
-            .await?;
-        Ok(key)
+        let file = self.settings_file();
+        let base = super::servers::stored(file, super::servers::IMAGES);
+        if base.is_empty() {
+            return None;
+        }
+        if super::servers::key_server(file, super::servers::IMAGES, "uploadKeyServer") != base {
+            return None;
+        }
+        let secrets = self.secrets.clone()?;
+        let key = secrets
+            .load(INSTALL_SECRETS, SecretKind::ImageHostKey)
+            .await
+            .ok()
+            .flatten()?;
+        (super::servers::valid_secret(&key)).then_some((base, key))
+    }
+
+    /// The current image server settings, for the settings page: address, whether an upload key
+    /// is saved for it, and whether uploads can work.
+    #[allow(clippy::type_complexity)]
+    pub(crate) async fn image_server_settings(&self) -> (String, bool) {
+        let file = self.settings_file();
+        let base = super::servers::stored(file, super::servers::IMAGES);
+        let key_set = self.image_credentials().await.is_some();
+        (base, key_set)
+    }
+
+    /// Saves the image server address and its upload key (keyring). A changed address drops the
+    /// old server's key; an empty key with the same address keeps the saved one.
+    pub(crate) async fn save_image_server(
+        &self,
+        address: &str,
+        key: &str,
+    ) -> std::result::Result<(), &'static str> {
+        use hyperbox_auth::{INSTALL_SECRETS, SecretKind};
+        let base = super::servers::normalize(address)?;
+        let key = key.trim();
+        if base.is_empty() && !key.is_empty() {
+            return Err("Enter the image server address first.");
+        }
+        if !key.is_empty() && !super::servers::valid_secret(key) {
+            return Err("The upload key is not valid.");
+        }
+        let file = self.settings_file();
+        let old = super::servers::stored(file, super::servers::IMAGES);
+        let changed = old != base;
+        if self.is_demo() {
+            super::servers::write(file, super::servers::IMAGES, &base);
+            if changed || base.is_empty() {
+                super::servers::write_key_server(
+                    file,
+                    super::servers::IMAGES,
+                    "uploadKeyServer",
+                    "",
+                );
+            } else if !key.is_empty() {
+                super::servers::write_key_server(
+                    file,
+                    super::servers::IMAGES,
+                    "uploadKeyServer",
+                    &base,
+                );
+            }
+            return Ok(());
+        }
+        if changed || base.is_empty() {
+            if let Some(secrets) = self.secrets.clone() {
+                let _ = secrets
+                    .delete(INSTALL_SECRETS, SecretKind::ImageHostKey)
+                    .await;
+            }
+            super::servers::write_key_server(file, super::servers::IMAGES, "uploadKeyServer", "");
+        }
+        if !key.is_empty() {
+            let secrets = self
+                .secrets
+                .clone()
+                .ok_or("Hyperbox needs the system keyring.")?;
+            secrets
+                .store(INSTALL_SECRETS, SecretKind::ImageHostKey, key)
+                .await
+                .map_err(|_| "Hyperbox could not save the upload key in your keyring.")?;
+            super::servers::write_key_server(
+                file,
+                super::servers::IMAGES,
+                "uploadKeyServer",
+                &base,
+            );
+        }
+        super::servers::write(file, super::servers::IMAGES, &base);
+        Ok(())
     }
 
     /// Reads Gmail's send-as addresses of a Google Account and fills in what is not set.

@@ -33,7 +33,7 @@ Item {
             { what: "step 2", until: () => atStep(2), then: () => app.click(next()) },
             { what: "step 3", until: () => atStep(3), then: () => { Booking.useDemo("failAccess"); app.click(next()) } },
             { what: "Turn on stops at the calendar access", until: () => stopped(), then: () => {
-                check(kit.turning.step === 2, "it stopped at step 2: " + kit.turning.step)
+                check(kit.turning.step === 2, "it stopped at step 2: " + kit.turning.step + " " + kit.turning.error)
                 check(!kit.turnedOn, "booking is not on")
                 check(!!app.find(i => i.text === qsTr("Not on yet. Your choices are saved on this computer.")), "the footer says the choices are saved")
                 Booking.useDemo("reachable")
