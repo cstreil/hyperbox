@@ -45,6 +45,15 @@ fn main() {
         hyperbox::platform::set_qt_env("TZ", zone);
         hyperbox::platform::set_qt_env("QT_ENABLE_HIGHDPI_SCALING", "0");
         std::env::remove_var("QT_QPA_PLATFORMTHEME");
+        // Not the theme of an Omarchy desktop either. A test of Omarchy names a folder of this
+        // source tree in place of `~/.local/state/omarchy/current`.
+        std::env::remove_var("OMARCHY_PATH");
+        if let Some(state) = std::env::var_os("HYPERBOX_OMARCHY_STATE").filter(|d| !d.is_empty()) {
+            let tree = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+            std::env::set_var("HYPERBOX_OMARCHY_STATE", tree.join(state));
+            std::env::set_var("OMARCHY_PATH", "/usr/share/omarchy");
+            std::env::set_var("XDG_CURRENT_DESKTOP", "Hyprland");
+        }
         // Settings the captured QML writes go to a throwaway home, never the real profile, and
         // the desktop's own settings (kdeglobals) are not read.
         std::env::set_var(

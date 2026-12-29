@@ -1254,6 +1254,10 @@ impl Host for AppHost {
         })
     }
 
+    fn desktop_owns_theme(&self) -> bool {
+        crate::platform::current().desktop_owns_theme()
+    }
+
     async fn list_themes(&self) -> Result<Vec<Value>> {
         tokio::task::spawn_blocking(crate::themes::summaries)
             .await

@@ -138,6 +138,16 @@ pub const KEYS: &[Key] = &[
         about: "Another theme for the light version; empty: the same theme.",
     },
     Key {
+        name: "own_theme",
+        needs: Action::Appearance,
+        category: "appearance",
+        stored: "ownTheme",
+        kind: Kind::Bool,
+        default: "false",
+        about: "Only on a desktop with one theme for every app (Omarchy): true uses mode, theme \
+                and theme_light; false follows the desktop.",
+    },
+    Key {
         name: "match_html_mail",
         needs: Action::Appearance,
         category: "appearance",

@@ -67,3 +67,5 @@ Hyperbox sends new-mail alerts to the desktop notification service: the freedesk
 ## Theme
 
 **Settings → Appearance → Theme → System** follows your desktop: light or dark, and its accent color. On macOS and Windows, Hyperbox reads the system appearance and accent color. On Linux, it reads the XDG portal, KDE's `kdeglobals` and a [matugen](https://github.com/InioX/matugen) palette file; the template is in `crates/desktop/matugen/`. See [ADR 0005](adr/0005-system-theme-from-the-desktop.md).
+
+**On Omarchy**, Hyperbox shows the colors of your Omarchy theme and changes with it. To choose another mode and theme only for Hyperbox, turn on **Settings → Appearance → Theme → Use a different theme**.

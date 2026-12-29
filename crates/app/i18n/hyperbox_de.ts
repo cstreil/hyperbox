@@ -16133,6 +16133,10 @@ Vorher war es %3.</translation>
             <translation>Wähle, wie Hyperbox Nachrichten lädt, Mails durchsucht und deinen Texteditor öffnet. Änderungen gelten sofort.</translation>
         </message>
         <message>
+            <source>Choose the mode and the theme for Hyperbox here.</source>
+            <translation>Wähle Modus und Theme für Hyperbox hier selbst.</translation>
+        </message>
+        <message>
             <source>Classic</source>
             <translation>Klassisch</translation>
         </message>
@@ -16351,6 +16355,10 @@ Vorher war es %3.</translation>
         <message>
             <source>Hyperbox deletes %1’s mail from this computer and its sign-in details from the keyring. Mail on the server stays.</source>
             <translation>Hyperbox löscht die Mails von %1 auf diesem Computer und die Anmeldedaten aus dem Schlüsselbund. Auf dem Server bleiben die Mails.</translation>
+        </message>
+        <message>
+            <source>Hyperbox follows your Omarchy theme</source>
+            <translation>Hyperbox folgt deinem Omarchy-Theme</translation>
         </message>
         <message>
             <source>Hyperbox gets new mail and shows notifications with no window open.</source>
@@ -16873,6 +16881,14 @@ Vorher war es %3.</translation>
             <translation>Der Buchungsdienst sendet dieselben Neuigkeiten an %1.</translation>
         </message>
         <message>
+            <source>The colors change with Omarchy.</source>
+            <translation>Die Farben wechseln mit Omarchy.</translation>
+        </message>
+        <message>
+            <source>The colors change with Omarchy. The theme in use is %1.</source>
+            <translation>Die Farben wechseln mit Omarchy. Aktuelles Theme: %1.</translation>
+        </message>
+        <message>
             <source>The language of Hyperbox.</source>
             <translation>Die Sprache von Hyperbox.</translation>
         </message>
@@ -16967,6 +16983,10 @@ Vorher war es %3.</translation>
         <message>
             <source>Use Hyperbox</source>
             <translation>Hyperbox verwenden</translation>
+        </message>
+        <message>
+            <source>Use a different theme</source>
+            <translation>Anderes Theme verwenden</translation>
         </message>
         <message>
             <source>Version %1</source>

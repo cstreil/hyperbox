@@ -28,6 +28,10 @@ impl Platform for Linux {
         Some("xdgdesktopportal")
     }
 
+    fn desktop_owns_theme(&self) -> bool {
+        hyperbox_desktop::linux::omarchy::running()
+    }
+
     fn capture_rhi_backend(&self) -> Option<&'static str> {
         Some("opengl")
     }

@@ -262,9 +262,10 @@ pub(crate) fn build(
     for token in ["accent", "accent-solid", "accent-on-soft"] {
         repair(&mut colors, token, dark)?;
     }
+    let separated: Vec<&str> = DOTS.iter().chain(&PICKED).chain(&STATUS).copied().collect();
     // A contrast repair can move a status color back near a dot: repeat until both hold.
     for _ in 0..3 {
-        keep_apart(&mut colors)?;
+        keep_apart(&mut colors, &separated)?;
         for rule in &RULES {
             repair(&mut colors, rule.token, dark)?;
         }
@@ -383,7 +384,7 @@ pub fn palettes_json(tokens: &Tokens, desktop: &DesktopColors) -> Result<String,
 
 /// Each state color keeps its step from the color under it (the audit's state rule). A strongly
 /// tinted light ground can shrink a step: the state moves further from its ground.
-fn keep_states_apart(colors: &mut ThemeColors, dark: bool) -> Result<(), Error> {
+pub(crate) fn keep_states_apart(colors: &mut ThemeColors, dark: bool) -> Result<(), Error> {
     let step = if dark { L_STEP } else { -L_STEP };
     for (ground, state, need) in STATE_STEPS {
         let mut v = Palette(colors).get(state)?;
@@ -446,12 +447,12 @@ pub(crate) fn repair(colors: &mut ThemeColors, token: &str, dark: bool) -> Resul
     Ok(())
 }
 
-/// Moves each dot and status color the least that keeps it apart from the accent, the other dots
-/// and the status colors (the separation rules of [`audit::audit`]). Red-green color blindness
+/// Moves each of `tokens` (dots and status colors) the least that keeps it apart from the accent,
+/// the other dots and the status colors (the separation rules of [`audit::audit`]). Red-green color blindness
 /// sees mostly lightness, so a dot may also move its lightness; a status color only turns its hue
 /// (its lightness is set by its AAA text rule).
-fn keep_apart(colors: &mut ThemeColors) -> Result<(), Error> {
-    for token in DOTS.iter().chain(&PICKED).chain(&STATUS) {
+pub(crate) fn keep_apart(colors: &mut ThemeColors, tokens: &[&str]) -> Result<(), Error> {
+    for token in tokens {
         let v = Palette(colors).get(token)?;
         if apart(colors, token, v)? {
             continue;
@@ -622,7 +623,11 @@ fn tune_highlight(colors: &mut ThemeColors) -> Result<(), Error> {
 
 /// A shadow list with each color that copies a [`SHADOW_SOURCES`] token replaced by that token's
 /// new value, keeping the shadow's alpha. Other colors (black) stay.
-fn follow(shadow: &str, source: &ThemeColors, colors: &ThemeColors) -> Result<String, Error> {
+pub(crate) fn follow(
+    shadow: &str,
+    source: &ThemeColors,
+    colors: &ThemeColors,
+) -> Result<String, Error> {
     let mut out = String::new();
     let mut rest = shadow;
     while let Some(start) = rest.find("oklch(") {

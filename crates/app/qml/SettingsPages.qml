@@ -25,6 +25,8 @@ Item {
     required property QtObject appearance
     // The theme engine's state (Main.qml); the Theme group shows when there is one.
     property ThemeState themeState: null
+    // The theme of the desktop shows (Omarchy): there is no mode and no theme to choose.
+    readonly property bool followsDesktop: themeState?.followsDesktop ?? false
     // Sender lookups and remote content settings (QtCore Settings in Main.qml; the reader reads it).
     required property QtObject privacy
     required property QtObject notifications
@@ -867,6 +869,7 @@ Item {
             title: qsTr("Interface")
             SettingCard {
                 SettingRow {
+                    visible: !root.followsDesktop
                     title: qsTr("Mode")
                     description: qsTr("System follows your desktop.")
                     Segmented {
@@ -1035,10 +1038,35 @@ Item {
         SettingGroup {
             visible: root.themeState !== null
             title: qsTr("Theme")
-            subtitle: qsTr("Every theme has a dark and a light version. Mode picks which one shows.")
+            subtitle: root.followsDesktop ? "" : qsTr("Every theme has a dark and a light version. Mode picks which one shows.")
+            // Omarchy has one theme for every app (docs/adr/fork-0002).
+            SettingCard {
+                visible: Platform.desktopOwnsTheme
+                SettingRow {
+                    objectName: "omarchyThemeRow"
+                    visible: root.followsDesktop
+                    title: qsTr("Hyperbox follows your Omarchy theme")
+                    description: DesktopTheme.themeName !== ""
+                        ? qsTr("The colors change with Omarchy. The theme in use is %1.").arg(DesktopTheme.themeName)
+                        : qsTr("The colors change with Omarchy.")
+                }
+                SettingRow {
+                    title: qsTr("Use a different theme")
+                    description: qsTr("Choose the mode and the theme for Hyperbox here.")
+                    Switch {
+                        objectName: "ownThemeSwitch"
+                        text: qsTr("Use a different theme")
+                        hideLabel: true
+                        checked: root.appearance.ownTheme ?? false
+                        onToggled: root.appearance.ownTheme = checked
+                    }
+                }
+            }
             Loader {
                 Layout.fillWidth: true
-                active: root.themeState !== null
+                Layout.topMargin: Platform.desktopOwnsTheme ? 12 : 0
+                visible: active
+                active: root.themeState !== null && !root.followsDesktop
                 sourceComponent: ThemeSection {
                     themes: root.themeState
                     appearance: root.appearance

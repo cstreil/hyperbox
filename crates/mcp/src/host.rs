@@ -282,6 +282,10 @@ pub trait Host: Send + Sync + 'static {
         values: Vec<(Stored, Value)>,
     ) -> impl Future<Output = Result<Written>> + Send;
 
+    /// Whether the desktop has one theme for every app (Omarchy), which Hyperbox follows while
+    /// the setting `own_theme` is off.
+    fn desktop_owns_theme(&self) -> bool;
+
     /// The themes: `[{ id, kind (builtin, desktop, stock, custom), name, … }]`.
     fn list_themes(&self) -> impl Future<Output = Result<Vec<Value>>> + Send;
     /// Makes a theme (`id` none) or changes the person's theme `id` (`custom:…`). A theme that

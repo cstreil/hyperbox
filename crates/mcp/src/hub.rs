@@ -387,6 +387,7 @@ impl<H: Host> Hub<H> {
             }
             "use_theme" => {
                 self.allow_hyperbox(&agent, Action::Appearance)?;
+                self.theme_can_change(None).await?;
                 let themes = self.host.list_themes().await?;
                 let name_of = |id: &str| {
                     themes
@@ -662,6 +663,12 @@ impl<H: Host> Hub<H> {
             self.allow_hyperbox(agent, key.needs)?;
             keys.push((key, value));
         }
+        if keys
+            .iter()
+            .any(|(k, _)| ["mode", "theme", "theme_light"].contains(&k.name))
+        {
+            self.theme_can_change(changes.get("own_theme")).await?;
+        }
         let mut themes: Option<Vec<Value>> = None;
         let mut values = Vec::with_capacity(keys.len());
         for (key, value) in &keys {
@@ -714,6 +721,26 @@ impl<H: Host> Hub<H> {
             .zip(values)
             .map(|(n, v)| settings::key(n).map_or(Value::Null, |k| k.shown(&v)))
             .collect())
+    }
+
+    /// Refuses a change of the mode or the theme that would show nothing: Hyperbox follows the
+    /// desktop's theme. `own_theme` is the value the same call gives that setting.
+    async fn theme_can_change(&self, own_theme: Option<&Value>) -> Result<(), Refusal> {
+        if !self.host.desktop_owns_theme() {
+            return Ok(());
+        }
+        let own = match own_theme {
+            Some(value) => value.clone(),
+            None => self.read_keys(&["own_theme"]).await?[0].clone(),
+        };
+        if own == json!(true) {
+            return Ok(());
+        }
+        refuse(
+            "Hyperbox follows the Omarchy theme, so this would change nothing. When the person \
+             wants another theme only in Hyperbox, set own_theme to true with change_settings \
+             first.",
+        )
     }
 
     /// `id` when it is one of the person's themes.

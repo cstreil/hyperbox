@@ -58,6 +58,7 @@ pub fn read() -> Appearance {
         motion_scale,
         sources,
         origin: accent.map(|_| "From Windows".into()),
+        theme: None,
     }
 }
 

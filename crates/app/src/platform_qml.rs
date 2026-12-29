@@ -50,6 +50,15 @@ pub mod qobject {
         /// The app draws the window's frame too while it draws the title bar's place (Linux):
         /// the window's flags take the system's away, and Main shows WindowEdge.
         #[qproperty(bool, app_window_frame, READ, CONSTANT, cxx_name = "appWindowFrame")]
+        /// The desktop has one theme for every app (Omarchy), which Hyperbox follows unless the
+        /// person wants another: ThemeState and Settings › Appearance.
+        #[qproperty(
+            bool,
+            desktop_owns_theme,
+            READ,
+            CONSTANT,
+            cxx_name = "desktopOwnsTheme"
+        )]
         /// The menu word for a new message: "Compose", or "New Message" where the system's
         /// menus say so.
         #[qproperty(QString, compose_word, READ, CONSTANT, cxx_name = "composeWord")]
@@ -112,6 +121,7 @@ pub struct PlatformRust {
     content_under_title_bar: bool,
     app_window_buttons: bool,
     app_window_frame: bool,
+    desktop_owns_theme: bool,
     compose_word: QString,
     system_name: QString,
     install_label: QString,
@@ -166,6 +176,7 @@ impl Default for PlatformRust {
             content_under_title_bar: title_bar != TitleBar::System,
             app_window_buttons: matches!(title_bar, TitleBar::AppButtons | TitleBar::AppFrame),
             app_window_frame: title_bar == TitleBar::AppFrame,
+            desktop_owns_theme: platform.desktop_owns_theme(),
             compose_word: QString::from(platform.compose_word()),
             system_name: QString::from(hyperbox_desktop::info::os_name().as_str()),
             install_label: QString::from(platform.install_label()),

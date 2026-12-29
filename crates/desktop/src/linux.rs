@@ -9,6 +9,7 @@ pub mod info;
 pub mod kde;
 pub mod material;
 pub mod network;
+pub mod omarchy;
 pub mod open;
 pub mod portal;
 pub mod power;

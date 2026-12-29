@@ -31,7 +31,16 @@ pub use platform::{info, network, open, power};
 use std::path::PathBuf;
 
 use hyperbox_tokens::color::Oklch;
+use hyperbox_tokens::exact::Published;
 use hyperbox_tokens::system::{DesktopColors, Scheme};
+
+/// A theme that the desktop gives every app, with its whole palette (Omarchy).
+#[derive(Debug, Clone, PartialEq)]
+pub struct DesktopTheme {
+    /// The name as the desktop shows it.
+    pub name: String,
+    pub colors: Published,
+}
 
 /// The desktop's appearance. `None` means no source gave the value.
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -47,6 +56,8 @@ pub struct Appearance {
     pub sources: Vec<String>,
     /// Where the colors came from, for the theme card: "From KDE: Nordic", "From matugen".
     pub origin: Option<String>,
+    /// The desktop's own theme, whose colors show as they are in the version of `scheme`.
+    pub theme: Option<DesktopTheme>,
 }
 
 impl Appearance {

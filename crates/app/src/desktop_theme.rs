@@ -28,6 +28,9 @@ pub mod qobject {
         // Where the colors came from, for the Desktop theme card ("From KDE: Nordic"); empty when
         // the desktop gives no colors.
         #[qproperty(QString, origin, READ, NOTIFY)]
+        // The name of the theme that the desktop has for every app ("Tokyo Night" in Omarchy);
+        // empty elsewhere.
+        #[qproperty(QString, theme_name, READ, NOTIFY, cxx_name = "themeName")]
         // The Desktop theme as a theme file, so "Duplicate and edit" starts from its seed.
         #[qproperty(QString, theme_text, READ, NOTIFY, cxx_name = "themeText")]
         type DesktopTheme = super::DesktopThemeRust;
@@ -38,11 +41,13 @@ pub mod qobject {
 }
 
 use std::pin::Pin;
+use std::time::Duration;
 
 use cxx_qt::{CxxQtType, Threading};
 use cxx_qt_lib::QString;
+use hyperbox_desktop::Appearance;
 use hyperbox_tokens::system::Scheme;
-use hyperbox_tokens::theme;
+use hyperbox_tokens::{exact, theme};
 
 pub struct DesktopThemeRust {
     ready: bool,
@@ -51,6 +56,7 @@ pub struct DesktopThemeRust {
     palettes_json: QString,
     sources: QString,
     origin: QString,
+    theme_name: QString,
     theme_text: QString,
 }
 
@@ -63,6 +69,7 @@ impl Default for DesktopThemeRust {
             palettes_json: QString::default(),
             sources: QString::default(),
             origin: QString::default(),
+            theme_name: QString::default(),
             theme_text: QString::default(),
         }
     }
@@ -75,17 +82,25 @@ struct Reading {
     palettes_json: String,
     sources: String,
     origin: String,
+    theme_name: String,
     theme_text: String,
 }
 
 /// Both Desktop palettes in `Theme.systemPalettes`' shape, made by the theme engine from the
 /// desktop's seed: the accent, and the neutral, whose lightness the version it fits keeps as far as
-/// the audit allows (docs/adr/0019).
-fn desktop_palettes(seed: &theme::Seed) -> Result<String, hyperbox_tokens::Error> {
+/// the audit allows (docs/adr/0019). A desktop with a theme of its own gives the colors of its
+/// version as they are (docs/adr/fork-0002).
+fn desktop_palettes(desktop: &Appearance) -> Result<String, hyperbox_tokens::Error> {
     let tokens = hyperbox_tokens::bundled();
+    let seed = desktop.seed();
     let mut out = serde_json::Map::new();
     for scheme in Scheme::ALL {
-        let made = theme::make(&tokens, scheme, seed)?;
+        let made = match &desktop.theme {
+            Some(own) if desktop.scheme == Some(scheme) => {
+                exact::make(&tokens, scheme, &own.colors)?
+            }
+            _ => theme::make(&tokens, scheme, &seed)?,
+        };
         out.insert(
             scheme.theme_id().into(),
             theme::version_json(&tokens, &made)?["palette"].clone(),
@@ -96,7 +111,7 @@ fn desktop_palettes(seed: &theme::Seed) -> Result<String, hyperbox_tokens::Error
 
 fn read() -> Reading {
     let appearance = hyperbox_desktop::read();
-    let palettes_json = desktop_palettes(&appearance.seed()).unwrap_or_else(|e| {
+    let palettes_json = desktop_palettes(&appearance).unwrap_or_else(|e| {
         // The built-in palettes stay in use.
         log::warn!("System palette: {e}");
         String::new()
@@ -107,6 +122,11 @@ fn read() -> Reading {
         palettes_json,
         sources: appearance.sources.join("\n"),
         origin: appearance.origin.clone().unwrap_or_default(),
+        theme_name: appearance
+            .theme
+            .as_ref()
+            .map(|t| t.name.clone())
+            .unwrap_or_default(),
         theme_text: theme::Theme {
             name: "Desktop".into(),
             author: None,
@@ -143,14 +163,20 @@ impl cxx_qt::Initialize for qobject::DesktopTheme {
             }
             // Theme tools write kdeglobals, qt6ct schemes, gtk.css and material.json: look at their
             // modification times every 2 s (a few stat calls), and read again 200 ms after a change,
-            // when a tool that writes in steps is done.
+            // when a tool that writes in steps is done. Where the desktop has one theme for every
+            // app, Hyperbox changes with the others: every 500 ms.
+            let pause = if crate::platform::current().desktop_owns_theme() {
+                Duration::from_millis(500)
+            } else {
+                Duration::from_secs(2)
+            };
             std::thread::spawn(move || {
                 let mut last = stamps();
                 loop {
-                    std::thread::sleep(std::time::Duration::from_secs(2));
+                    std::thread::sleep(pause);
                     let now = stamps();
                     if now != last {
-                        std::thread::sleep(std::time::Duration::from_millis(200));
+                        std::thread::sleep(Duration::from_millis(200));
                         last = stamps();
                         let reading = read();
                         if files.queue(move |theme| theme.apply(reading)).is_err() {
@@ -171,6 +197,7 @@ impl qobject::DesktopTheme {
             rust.motion_scale = reading.motion_scale;
             rust.sources = QString::from(reading.sources.as_str());
             rust.origin = QString::from(reading.origin.as_str());
+            rust.theme_name = QString::from(reading.theme_name.as_str());
             rust.theme_text = QString::from(reading.theme_text.as_str());
             rust.palettes_json = QString::from(reading.palettes_json.as_str());
             rust.ready = true;
@@ -179,6 +206,7 @@ impl qobject::DesktopTheme {
         self.as_mut().motion_scale_changed();
         self.as_mut().sources_changed();
         self.as_mut().origin_changed();
+        self.as_mut().theme_name_changed();
         self.as_mut().theme_text_changed();
         self.as_mut().ready_changed();
         self.palettes_json_changed();

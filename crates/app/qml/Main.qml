@@ -161,6 +161,9 @@ Window {
         property string theme: "desktop"
         // Another theme for the light version; empty: the same theme.
         property string themeLight: ""
+        // Where the desktop has one theme for every app (Omarchy): mode, theme and themeLight
+        // count only when this is on.
+        property bool ownTheme: false
         // classic | islands | inverted
         property string layout: "classic"
         property string readingPane: "right"
@@ -194,6 +197,7 @@ Window {
         onModeChanged: window.applyTheme()
         onThemeChanged: window.applyTheme()
         onThemeLightChanged: window.applyTheme()
+        onOwnThemeChanged: window.applyTheme()
     }
     Settings {
         id: lastShownTheme
@@ -1476,6 +1480,7 @@ Window {
     }
     GlobalCommands {
         id: globalCommands
+        followsDesktop: appTheme.followsDesktop
         host: window
         appearance: appearanceSettings
         updates: updateFlow

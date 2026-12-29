@@ -10,7 +10,7 @@ import Hyperbox
 QtObject {
     id: state
 
-    // QtCore Settings in Main.qml: { mode, theme, themeLight }.
+    // QtCore Settings in Main.qml: { mode, theme, themeLight, ownTheme }.
     required property QtObject appearance
     // What the last run showed, in QtCore Settings too: { dark, palettes }, the version and, as JSON,
     // { dark: { id, palette }, light: { id, palette } }. The engine needs seconds for the themes and
@@ -20,8 +20,11 @@ QtObject {
     readonly property var list: Themes.listJson ? JSON.parse(Themes.listJson) : []
     readonly property var desktopPalettes: DesktopTheme.palettesJson ? JSON.parse(DesktopTheme.palettesJson) : null
     readonly property bool desktopFound: DesktopTheme.origin !== ""
+    // The desktop has one theme for every app (Omarchy, docs/adr/fork-0002), and the person did
+    // not ask for another: its version and colors show, whatever mode and theme are stored.
+    readonly property bool followsDesktop: Platform.desktopOwnsTheme && !appearance.ownTheme
     // The version on show.
-    readonly property string scheme: appearance.mode !== "system" ? appearance.mode
+    readonly property string scheme: !followsDesktop && appearance.mode !== "system" ? appearance.mode
         : (DesktopTheme.ready ? DesktopTheme.dark : lastShown.dark) ? "dark" : "light"
     readonly property string activeId: idFor(scheme)
     // The editor's draft: { dark: { palette }, light: { palette }, version }, or null.
@@ -44,6 +47,7 @@ QtObject {
     }
 
     function idFor(version) {
+        if (followsDesktop) return "desktop"
         return version === "light" && appearance.themeLight !== "" ? appearance.themeLight : appearance.theme
     }
 
@@ -73,7 +77,7 @@ QtObject {
             }
         }
         lastShown.palettes = JSON.stringify(palettes)
-        if (appearance.mode !== "system" || DesktopTheme.ready) lastShown.dark = scheme === "dark"
+        if (!followsDesktop && appearance.mode !== "system" || DesktopTheme.ready) lastShown.dark = scheme === "dark"
     }
 
     // The theme in use has the colors that are on show already: a change needs no fade.

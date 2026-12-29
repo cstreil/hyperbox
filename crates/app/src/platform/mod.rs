@@ -84,6 +84,12 @@ pub trait Platform: Sync {
         None
     }
 
+    /// Whether the desktop has one theme for every app (Omarchy): Hyperbox then follows it, and
+    /// Settings offers its own themes only behind a switch (docs/adr/fork-0002).
+    fn desktop_owns_theme(&self) -> bool {
+        false
+    }
+
     /// The scene graph backend that `hyperbox-capture` forces, or `None` for Qt's own choice.
     /// Linux names OpenGL: the offscreen platform there falls back to the software renderer,
     /// which cannot draw shaders. macOS keeps Qt's choice (Metal): its offscreen platform has no

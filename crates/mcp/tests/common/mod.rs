@@ -3,6 +3,7 @@
 
 use std::collections::HashMap;
 use std::sync::Mutex;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use hyperbox_core::contract::model::AccountId;
 use hyperbox_core::contract::{Error, Result};
@@ -21,6 +22,8 @@ use serde_json::{Value, json};
 pub struct FakeHost {
     pub calls: Mutex<Vec<String>>,
     pub settings: Mutex<HashMap<String, Value>>,
+    /// The desktop has one theme for every app.
+    pub omarchy: AtomicBool,
     /// How each tool call ended, as the hub told it.
     pub outcomes: Mutex<Vec<(Kind, String, CallOutcome)>>,
 }
@@ -232,6 +235,10 @@ impl Host for FakeHost {
             undo: Some(json!([{"settings": before}])),
             title: None,
         })
+    }
+
+    fn desktop_owns_theme(&self) -> bool {
+        self.omarchy.load(Ordering::Relaxed)
     }
 
     async fn list_themes(&self) -> Result<Vec<Value>> {

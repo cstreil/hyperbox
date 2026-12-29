@@ -265,6 +265,40 @@ async fn built_in_themes_never_change_and_theme_writes_undo() {
     assert_eq!(lines[0].text, "Put the theme “Moss” in use");
 }
 
+/// In Omarchy a stored theme or mode shows nothing until the person's own theme is on.
+#[tokio::test]
+async fn a_desktop_that_owns_the_theme_refuses_a_change_that_shows_nothing() {
+    let (hub, agent) = setup(&[Action::Appearance, Action::Compose]);
+    hub.host
+        .omarchy
+        .store(true, std::sync::atomic::Ordering::Relaxed);
+    let use_moss = || hub.call(agent, "use_theme", args(json!({"theme": "custom:moss"})));
+    let refused = use_moss().await.unwrap_err().0;
+    assert!(refused.contains("Omarchy"), "{refused}");
+    let change = |changes| {
+        hub.call(
+            agent,
+            "change_settings",
+            args(json!({ "changes": changes })),
+        )
+    };
+    for changes in [
+        json!({"mode": "dark"}),
+        json!({"theme": "custom:moss", "density": "compact"}),
+        json!({"theme_light": "", "own_theme": false}),
+    ] {
+        assert!(change(changes.clone()).await.is_err(), "{changes}");
+    }
+    assert_eq!(hub.host.setting("appearance/density"), Value::Null);
+    change(json!({"density": "compact"})).await.unwrap();
+
+    change(json!({"mode": "dark", "own_theme": true}))
+        .await
+        .unwrap();
+    assert_eq!(hub.host.setting("appearance/ownTheme"), true);
+    use_moss().await.unwrap();
+}
+
 #[tokio::test]
 async fn snippet_delete_undoes_and_needs_compose() {
     let (hub, agent) = setup(&[Action::Compose]);

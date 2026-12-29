@@ -1,7 +1,8 @@
 //! What the Linux desktop says about appearance, for the Desktop theme: light or dark, the accent
 //! color, the neutral surface color, and reduced motion (docs/adr/0019).
 //!
-//! Sources, first found wins for each value:
+//! In an Omarchy session, its theme gives the colors and light or dark (docs/adr/fork-0002). Else
+//! the sources, first found wins for each value:
 //! 1. A Material palette file (`material.json`, written by matugen; see `matugen/`).
 //! 2. qt6ct, qt5ct or hyprqt6engine, when `QT_QPA_PLATFORMTHEME` names it.
 //! 3. The XDG desktop portal (`org.freedesktop.appearance`, and GNOME's `enable-animations`).
@@ -16,12 +17,13 @@ use std::path::PathBuf;
 use hyperbox_tokens::color::Oklch;
 use hyperbox_tokens::system::Scheme;
 
-use super::{gtk, kde, material, portal, qt6ct};
+use super::{gtk, kde, material, omarchy, portal, qt6ct};
 use crate::Appearance;
 
 /// What each source gave.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Sources {
+    pub omarchy: Option<omarchy::Theme>,
     pub material: Option<material::Palette>,
     pub qt6ct: Option<qt6ct::Scheme>,
     pub portal: portal::Settings,
@@ -32,6 +34,7 @@ pub struct Sources {
 /// Reads every source. Blocking: D-Bus and files.
 pub fn read() -> Appearance {
     merge(&Sources {
+        omarchy: omarchy::read(),
         material: material::path().and_then(|p| material::read(&p)),
         qt6ct: qt6ct::config_path().and_then(|p| qt6ct::read(&p)),
         portal: portal::read().unwrap_or_default(),
@@ -54,6 +57,7 @@ pub fn watched_files() -> Vec<PathBuf> {
     ]
     .into_iter()
     .flatten()
+    .chain(omarchy::files())
     .collect()
 }
 
@@ -76,10 +80,14 @@ pub fn merge(s: &Sources) -> Appearance {
     };
 
     let gtk = s.gtk.as_ref();
-    let accent = s
-        .material
-        .as_ref()
-        .map(|m| (m.primary, "material.json primary"))
+    let omarchy = s.omarchy.as_ref();
+    let accent = omarchy
+        .map(|o| (o.accent, "Omarchy theme"))
+        .or_else(|| {
+            s.material
+                .as_ref()
+                .map(|m| (m.primary, "material.json primary"))
+        })
         .or_else(|| s.qt6ct.as_ref().map(|q| (q.accent, "qt6ct scheme")))
         .or_else(|| s.portal.accent.map(|v| (v, "portal accent-color")))
         .or_else(|| {
@@ -92,10 +100,13 @@ pub fn merge(s: &Sources) -> Appearance {
         });
     pick("accent", accent.map(|(_, src)| src));
 
-    let neutral = s
-        .material
-        .as_ref()
-        .map(|m| (m.surface, "material.json surface"))
+    let neutral = omarchy
+        .map(|o| (o.background, "Omarchy theme"))
+        .or_else(|| {
+            s.material
+                .as_ref()
+                .map(|m| (m.surface, "material.json surface"))
+        })
         .or_else(|| s.qt6ct.as_ref().map(|q| (q.window, "qt6ct scheme")))
         .or_else(|| {
             kde.and_then(|k| k.neutral())
@@ -114,15 +125,16 @@ pub fn merge(s: &Sources) -> Appearance {
             Scheme::Light
         }
     };
-    let scheme = s
-        .portal
-        .scheme()
-        .map(|v| (v, "portal color-scheme"))
+    // Omarchy tells the portal some seconds after it changed the theme.
+    let scheme = omarchy
+        .map(|o| (o.scheme, "Omarchy theme"))
+        .or_else(|| s.portal.scheme().map(|v| (v, "portal color-scheme")))
         .or_else(|| neutral.map(|(v, src)| (lightness(v), src)));
     pick("scheme", scheme.map(|(_, src)| src));
 
     // The card names the source of the colors: the accent's source, else the neutral's.
     out.origin = match accent.or(neutral).map(|(_, src)| src) {
+        Some("Omarchy theme") => omarchy.map(|o| format!("From Omarchy: {}", o.theme.name)),
         Some("material.json primary" | "material.json surface") => Some("From matugen".into()),
         Some("qt6ct scheme") => s.qt6ct.as_ref().map(|q| format!("From qt6ct: {}", q.name)),
         Some("portal accent-color") => Some("From the desktop accent".into()),
@@ -146,6 +158,7 @@ pub fn merge(s: &Sources) -> Appearance {
     out.accent = accent.map(|(v, _)| v);
     out.neutral = neutral.map(|(v, _)| v);
     out.motion_scale = motion.map(|(v, _)| v);
+    out.theme = omarchy.map(|o| o.theme.clone());
     out
 }
 
@@ -244,6 +257,46 @@ mod tests {
         assert_eq!(a.accent, Some([0.0, 1.0, 0.0]));
         assert_eq!(a.scheme, Some(Scheme::Light));
         assert_eq!(a.origin.as_deref(), Some("From GTK 4"));
+    }
+
+    /// Omarchy sets the portal's scheme after the theme: its own word counts.
+    #[test]
+    fn omarchy_comes_before_every_other_source() {
+        let sources = Sources {
+            omarchy: Some(omarchy::Theme {
+                scheme: Scheme::Light,
+                accent: [0.2, 0.4, 0.9],
+                background: [1.0, 1.0, 1.0],
+                theme: crate::DesktopTheme {
+                    name: "Lupine".into(),
+                    colors: hyperbox_tokens::exact::Published {
+                        background: Oklch::from_srgb([1.0, 1.0, 1.0]),
+                        foreground: Oklch::from_srgb([0.1, 0.1, 0.1]),
+                        accent: Oklch::from_srgb([0.2, 0.4, 0.9]),
+                        red: None,
+                        yellow: None,
+                        green: None,
+                        blue: None,
+                        magenta: None,
+                    },
+                },
+            }),
+            material: Some(material::Palette {
+                primary: [1.0, 0.0, 0.0],
+                surface: [0.1, 0.1, 0.1],
+            }),
+            portal: portal::Settings {
+                color_scheme: Some(1),
+                ..Default::default()
+            },
+            ..Sources::default()
+        };
+        let a = merge(&sources);
+        assert_eq!(a.scheme, Some(Scheme::Light));
+        assert_eq!(a.accent, Some([0.2, 0.4, 0.9]));
+        assert_eq!(a.neutral, Some([1.0, 1.0, 1.0]));
+        assert_eq!(a.origin.as_deref(), Some("From Omarchy: Lupine"));
+        assert_eq!(a.theme.map(|t| t.name).as_deref(), Some("Lupine"));
     }
 
     #[test]

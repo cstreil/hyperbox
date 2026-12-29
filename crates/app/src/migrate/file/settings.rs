@@ -56,6 +56,7 @@ pub const KEYS: &[(&str, Kind)] = &[
     ("appearance/mode", Choice(&["system", "dark", "light"])),
     ("appearance/theme", Theme),
     ("appearance/themeLight", Theme),
+    ("appearance/ownTheme", Bool),
     ("appearance/language", Choice(&["system", "en", "de"])),
     (
         "appearance/layout",

@@ -69,6 +69,7 @@ pub fn read() -> Appearance {
             "motion: Reduce Motion".into(),
         ],
         origin: Some("From macOS".into()),
+        theme: None,
     }
 }
 
