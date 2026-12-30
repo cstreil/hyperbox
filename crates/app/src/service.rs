@@ -1439,7 +1439,15 @@ pub(crate) mod tests {
                 .block_on(service.archive_folders(id))
                 .unwrap()
         };
-        let listed = facts();
+        // The demo's first sync brings the Folders, on the runtime's own threads.
+        let mut listed = facts();
+        for _ in 0..500 {
+            if listed["folders"].as_array().is_some_and(|f| !f.is_empty()) {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(10));
+            listed = facts();
+        }
         let names: Vec<&str> = listed["folders"]
             .as_array()
             .unwrap()
