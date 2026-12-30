@@ -742,7 +742,7 @@ impl Host for AppHost {
     ) -> Result<Value> {
         let own = self.own_addresses();
         let own_copy = own.clone();
-        let now = self.s().now.unwrap_or_else(|| now_ms() / 1000);
+        let now = self.s().now.unwrap_or(now_ms() / 1000);
         let needle = text.trim().replace('"', "");
         if needle.is_empty() {
             return Ok(json!({"people": []}));

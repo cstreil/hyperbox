@@ -72,8 +72,11 @@ fn simultaneous_launches_activate_one_engine_and_allow_restart() {
     let alias = temp.path().join("same-profile");
     symlink(&data, &alias).unwrap();
 
+    // With -displayfd alone, Xvfb ignores display locks and can take over the desktop's :0.
+    let display = format!(":{}", 1000 + std::process::id() % 50000);
     let mut server = Process(
         Command::new("Xvfb")
+            .arg(&display)
             .args([
                 "-displayfd",
                 "1",
@@ -91,7 +94,7 @@ fn simultaneous_launches_activate_one_engine_and_allow_restart() {
     BufReader::new(server.0.stdout.take().unwrap())
         .read_line(&mut number)
         .unwrap();
-    let display = format!(":{}", number.trim());
+    assert_eq!(format!(":{}", number.trim()), display);
     let (x, screen) = x11rb::connect(Some(&display)).unwrap();
     let root = x.setup().roots[screen].root;
 
@@ -100,7 +103,7 @@ fn simultaneous_launches_activate_one_engine_and_allow_restart() {
     let output = |name: &str| fs::read_to_string(log(name)).unwrap_or_default();
     let launch = |folder: &Path, platform: &str, name: &str| {
         Process(
-            Command::new(env!("CARGO_BIN_EXE_hyperbox"))
+            Command::new(env!("CARGO_BIN_EXE_hyprpost"))
                 .env("DISPLAY", &display)
                 .env("QT_QPA_PLATFORM", platform)
                 .env("QT_QUICK_BACKEND", "software")

@@ -67,7 +67,7 @@ fn failed_graphics_start_again_in_software() {
 
     let log = temp.path().join("log");
     let mut app = Process(
-        Command::new(env!("CARGO_BIN_EXE_hyperbox"))
+        Command::new(env!("CARGO_BIN_EXE_hyprpost"))
             .env_clear()
             .env("DISPLAY", &display)
             .env("LANG", "C.UTF-8")

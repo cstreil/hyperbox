@@ -10,7 +10,7 @@ fn the_app_keeps_bundled_sqlite_private() {
         .args([
             "--dynamic",
             "--defined-only",
-            env!("CARGO_BIN_EXE_hyperbox"),
+            env!("CARGO_BIN_EXE_hyprpost"),
         ])
         .output()
         .expect("binutils nm is installed");

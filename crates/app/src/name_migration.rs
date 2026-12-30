@@ -314,17 +314,17 @@ pub(crate) fn remove_old_launcher_files(old_app_id: &str, data_home: &Path, path
     let entry = data_home.join(format!("applications/{old_app_id}.desktop"));
     let service = data_home.join(format!("dbus-1/services/{old_app_id}.service"));
     let mut owned = false;
-    if let Ok(text) = std::fs::read_to_string(&entry) {
-        if owned_or_dead(&text, path) {
-            let _ = std::fs::remove_file(&entry);
-            owned = true;
-        }
+    if let Ok(text) = std::fs::read_to_string(&entry)
+        && owned_or_dead(&text, path)
+    {
+        let _ = std::fs::remove_file(&entry);
+        owned = true;
     }
-    if let Ok(text) = std::fs::read_to_string(&service) {
-        if owned_or_dead(&text, path) {
-            let _ = std::fs::remove_file(&service);
-            owned = true;
-        }
+    if let Ok(text) = std::fs::read_to_string(&service)
+        && owned_or_dead(&text, path)
+    {
+        let _ = std::fs::remove_file(&service);
+        owned = true;
     }
     if !owned {
         return false;
