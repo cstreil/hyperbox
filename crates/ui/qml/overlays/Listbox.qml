@@ -83,22 +83,18 @@ T.Popup {
     // CloseOnEscape keeps the window's own Esc off while the list is open (in Settings it goes back).
     closePolicy: T.Popup.CloseOnEscape | T.Popup.CloseOnPressOutside | T.Popup.CloseOnPressOutsideParent
 
-    contentItem: ListView {
+    contentItem: ScrollList {
         id: list
         implicitHeight: Math.min(contentHeight, control.maximumHeight - control.topPadding - control.bottomPadding)
         model: control.items
         interactive: contentHeight > height
         clip: interactive
-        boundsBehavior: Flickable.StopAtBounds
         reuseItems: true
         keyNavigationEnabled: false
         focus: true
         transformOrigin: Item.TopLeft
         Accessible.role: Accessible.List
         Accessible.name: control.label
-
-        WheelScroller { id: scroller; flickable: list }
-        T.ScrollBar.vertical: ScrollBar { scrolling: scroller.scrolling }
 
         delegate: ListOption {
             required property var modelData

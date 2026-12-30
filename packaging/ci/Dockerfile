@@ -13,6 +13,7 @@ RUN echo "Server = https://archive.archlinux.org/repos/$ARCH_SNAPSHOT/\$repo/os/
 # qt6-multimedia: the attachment previewer plays audio and video; without it Main, AppShell and
 # ComposeFlow do not load. dbus: each QML test runs on a private session bus (tools/hb.py).
 # qt6-webengine: Arch ships Qt PDF (the attachment previewer) in it.
+# qt6-tools: lrelease makes the translation packs.
 # xorg-server-xvfb and mesa: the QML tests draw with OpenGL in software; xkeyboard-config: Qt reads
 # the keyboard map from it (without it, Ctrl Alt Enter was not that key). The fonts are the dev
 # machines': mail pages fall back to Liberation (Arial, Times New Roman) and Noto.

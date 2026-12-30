@@ -156,7 +156,7 @@ FocusScope {
 
             Rule { visible: root.ready && flick.visible }
 
-            Flickable {
+            ScrollPage {
                 id: flick
                 objectName: "panelList"
                 visible: root.threads.length > 0 || root.calendars
@@ -167,7 +167,6 @@ FocusScope {
                 contentHeight: list.implicitHeight
                 clip: true
                 interactive: false
-                T.ScrollBar.vertical: ScrollBar { scrolling: scroller.scrolling }
 
                 ColumnLayout {
                     id: list
@@ -218,7 +217,6 @@ FocusScope {
                     }
                     Item { Layout.preferredHeight: Theme.space2 }
                 }
-                WheelScroller { id: scroller; flickable: flick }
             }
 
             Rule {}

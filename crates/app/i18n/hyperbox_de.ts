@@ -14296,6 +14296,10 @@ Vorher war es %3.</translation>
             <translation>Eine erweiterte Nachricht ist nicht mehr verfügbar.</translation>
         </message>
         <message>
+            <source>Another device sent, changed or deleted this draft. Check Sent before you retry.</source>
+            <translation>Ein anderes Gerät hat diesen Entwurf gesendet, geändert oder gelöscht. Prüfe „Gesendet“, bevor du es erneut versuchst.</translation>
+        </message>
+        <message>
             <source>Answer this invitation in the provider's own calendar app.</source>
             <translation>Beantworte diese Einladung in der Kalender-App des Anbieters.</translation>
         </message>
@@ -14810,6 +14814,10 @@ Vorher war es %3.</translation>
         <message>
             <source>Hyperbox could not save the upload key in your keyring.</source>
             <translation>Hyperbox konnte den Upload-Schlüssel nicht in deinem Schlüsselbund speichern.</translation>
+        </message>
+        <message>
+            <source>Hyperbox could not save what the server answered.</source>
+            <translation>Hyperbox konnte die Antwort des Servers nicht speichern.</translation>
         </message>
         <message>
             <source>Hyperbox could not start the network client.</source>
@@ -17635,12 +17643,16 @@ Vorher war es %3.</translation>
             <translation>Deine Einstellungen als Auswahl, Schalter und Anzahlen, nie ihr Text.</translation>
         </message>
         <message>
+            <source>Your system allows Hyperbox notifications. Turn their sounds on or off in General.</source>
+            <translation>Dein System erlaubt Benachrichtigungen von Hyperbox. Ihre Töne schaltest du unter „Allgemein“ ein oder aus.</translation>
+        </message>
+        <message>
             <source>Your system asks you once. Until then, new mail shows no banner.</source>
             <translation>Dein System fragt dich einmal. Bis dahin werden für neue Mails keine Banner angezeigt.</translation>
         </message>
         <message>
             <source>Your system shows Hyperbox banners and plays their sound.</source>
-            <translation>Dein System zeigt Banner von Hyperbox an und spielt deren Ton ab.</translation>
+            <translation type="vanished">Dein System zeigt Banner von Hyperbox an und spielt deren Ton ab.</translation>
         </message>
         <message>
             <source>Your system waits for your approval in Login Items.</source>

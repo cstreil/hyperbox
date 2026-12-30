@@ -133,6 +133,7 @@ fn main() {
     hyperbox::memory::start();
     hyperbox_ui::register_fonts();
     hyperbox::install_wheel_debug();
+    hyperbox::hidden_popups::end_transitions();
     hyperbox::attachment_files::watch_input();
     if let Some(app) = app.as_mut() {
         hyperbox::set_identity(app);

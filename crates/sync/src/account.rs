@@ -24,7 +24,7 @@ use crate::bodies::InFlight;
 use crate::clock::{Backoff, Clock};
 use crate::db::{Db, State};
 use crate::edits::{AfterMove, Resolution};
-use crate::jobs::{self, Job, Queued};
+use crate::jobs::{self, Job, Queued, Taken};
 use crate::{AccountState, Event, Service, SyncPhase};
 
 /// The longest the loop sleeps without a look at the clock: monotonic time stops while the
@@ -220,12 +220,10 @@ impl Worker {
             // After a failure nothing runs before the next try, unless the app wakes or kicks
             // the loop; after success, the next sync or Outbox send time.
             let mut idle = false;
-            let started = self.clock.now_ms();
             let deadline = match self.round(sync_due).await {
                 Ok(()) => {
                     backoff.reset();
                     if sync_due {
-                        self.synced.set(self.account, started);
                         sync_at = Instant::now() + self.poll();
                         self.report(&mut state, AccountState::Idle);
                     }
@@ -331,6 +329,7 @@ impl Worker {
         if let Err(e) = &local {
             log::warn!("account {}: outbox or actions: {e}", self.account.0);
         }
+        let started = self.clock.now_ms();
         let synced = match self.connect().await {
             Ok(()) => self.sync().await,
             Err(e) => {
@@ -340,6 +339,8 @@ impl Worker {
         };
         self.set_phase(None);
         if synced.is_ok() {
+            // Also when an action failed: the store has what the server had.
+            self.synced.set(self.account, started);
             self.older_work().await;
         }
         let local = match local {
@@ -439,11 +440,11 @@ impl Worker {
         let outbox = !self.is_blocked(Service::Submit);
         let mail = !self.is_blocked(Service::Mail);
         let drafts = mail && self.mirrors_drafts() == Some(true);
-        let synced = self.synced.get(account);
+        let (now, synced) = (self.clock.now_ms(), self.synced.get(account));
         self.db
             .call(move |s| {
                 let outbox = if outbox {
-                    s.queue.next_due_synced(account, synced)?
+                    s.queue.next_due_synced(account, now, synced)?
                 } else {
                     None
                 };
@@ -506,6 +507,7 @@ impl Worker {
     /// - any other error: the job is dropped and reported.
     async fn flush_queue(&self) -> Result<()> {
         let account = self.account;
+        self.end_cut_jobs().await;
         let mut server_failed = false;
         loop {
             let now = self.clock.now_ms();
@@ -530,17 +532,11 @@ impl Worker {
             match result {
                 Ok(applied) => {
                     server_failed = false;
-                    let (held, changed) = self
+                    let ended = self
                         .db
                         .call(move |s| after_apply(s, account, queued, applied))
                         .await?;
-                    if changed {
-                        self.emit(Event::ThreadsChanged { account });
-                    }
-                    if held {
-                        // The held jobs wait for this sync to find the moved Message.
-                        self.signals.wake.notify_one();
-                    }
+                    self.job_ended(ended);
                     continue;
                 }
                 Err(
@@ -626,6 +622,50 @@ impl Worker {
     }
 }
 
+impl Worker {
+    fn job_ended(&self, (held, changed): (bool, bool)) {
+        if changed {
+            let account = self.account;
+            self.emit(Event::ThreadsChanged { account });
+        }
+        if held {
+            // The held jobs wait for this sync to find the moved Message.
+            self.signals.wake.notify_one();
+        }
+    }
+
+    /// The jobs that are `sending` before a batch, when nothing is on its way: saves the end of the
+    /// ones that the server took, and counts the others. An error here stops no other job.
+    async fn end_cut_jobs(&self) {
+        let account = self.account;
+        let now = self.clock.now_ms();
+        let taken = self.db.call(move |s| Ok(s.queue.taken(account))).await;
+        for job in taken.unwrap_or_default() {
+            match self.db.call(move |s| end_job(s, job)).await {
+                Ok(ended) => self.job_ended(ended),
+                Err(e) => log::warn!("account {}: the end of a change: {e}", account.0),
+            }
+        }
+        let error = Error::Server {
+            message: "Hyperbox could not save what the server answered.".into(),
+            retry_after: None,
+        };
+        let cut = error.clone();
+        match (self.db)
+            .call(move |s| s.queue.count_cut_jobs(account, now, &cut))
+            .await
+        {
+            Ok(failed) => {
+                for _ in 0..failed {
+                    let error = error.clone();
+                    self.emit(Event::ActionFailed { account, error });
+                }
+            }
+            Err(e) => log::warn!("account {}: the changes that were cut: {e}", account.0),
+        }
+    }
+}
+
 /// A job is done. A move that gave the Message a new `remote_id` renames it in the store and in
 /// the later jobs; one that kept it notes it as seen for a full sync in progress. A move or
 /// trash whose new id the source cannot tell holds the later jobs with the Message-ID header;
@@ -633,36 +673,69 @@ impl Worker {
 fn after_apply(
     s: &mut State,
     account: AccountId,
-    queued: Queued,
+    mut queued: Queued,
     applied: Applied,
 ) -> Result<(bool, bool)> {
-    let remap = match &queued.job {
+    let mut in_place = None;
+    let after = match &queued.job {
         Job::Apply(action @ (Action::Move { remote_id, .. } | Action::Trash { remote_id })) => {
             match applied {
                 Applied::Renamed(new) if new != *remote_id => {
                     Some(AfterMove::Rename { new, target: None })
                 }
-                Applied::Unknown => Some(AfterMove::Hold {
-                    header: queued.header.clone(),
-                    folder: destination(s, account, action)?,
-                }),
+                Applied::Unknown => {
+                    // The server took it, so an error of the store does not send it again.
+                    let folder = destination(s, account, action).unwrap_or_else(|e| {
+                        log::warn!("account {}: a moved message: {e}", account.0);
+                        None
+                    });
+                    Some(AfterMove::Hold {
+                        header: queued.header.clone(),
+                        folder,
+                    })
+                }
                 Applied::Renamed(_) | Applied::Unchanged => {
-                    // Before the job ends: a stop between the two sends the job again.
-                    s.queue.moved_in_place(account, remote_id)?;
+                    in_place = Some(remote_id.clone());
                     None
                 }
             }
         }
         _ => None,
     };
-    let changed = matches!(remap, Some(AfterMove::Rename { .. }));
-    let held = matches!(remap, Some(AfterMove::Hold { .. }));
+    queued.raw = Vec::new();
+    end_job(
+        s,
+        Taken {
+            account,
+            job: queued,
+            after,
+            in_place,
+        },
+    )
+}
+
+/// Saves the end of a job that the server took. When that fails, the queue keeps it in memory, and
+/// the next batch tries again.
+fn end_job(s: &mut State, taken: Taken) -> Result<(bool, bool)> {
+    let changed = matches!(taken.after, Some(AfterMove::Rename { .. }));
+    let held = matches!(taken.after, Some(AfterMove::Hold { .. }));
+    let id = taken.job.id;
+    s.queue.taken.insert(id, taken.clone());
+    if !s.queue.has_job(id)? {
+        // An earlier try saved it and failed after that.
+        s.queue.taken.remove(&id);
+        return Ok((held, changed));
+    }
+    if let Some(remote_id) = &taken.in_place {
+        s.queue.moved_in_place(taken.account, remote_id)?;
+    }
     s.queue.settle_action(
         s.store.as_mut(),
-        account,
-        &queued,
-        Resolution::Accepted(remap),
+        taken.account,
+        &taken.job,
+        Resolution::Accepted(taken.after),
     )?;
+    s.queue.taken.remove(&id);
     Ok((held, changed))
 }
 

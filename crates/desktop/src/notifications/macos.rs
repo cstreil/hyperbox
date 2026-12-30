@@ -314,6 +314,10 @@ impl Notifier for Mac {
         }
     }
 
+    async fn play(&mut self, sound: crate::sound::Sound) {
+        crate::sound::play(sound);
+    }
+
     async fn close(&mut self, id: &NoticeId) -> Result<()> {
         if id.service() != SERVICE {
             return Ok(());

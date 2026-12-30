@@ -152,7 +152,7 @@ impl Notifier for Fake {
         Ok(id(number))
     }
 
-    fn play(&mut self, sound: Sound) {
+    async fn play(&mut self, sound: Sound) {
         self.log().played.push(sound);
     }
 

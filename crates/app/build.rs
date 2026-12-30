@@ -235,6 +235,7 @@ fn main() {
         };
         builder
             .qt_module("Quick")
+            .qt_module("QuickTemplates2")
             .qt_module("Pdf")
             .files([
                 "src/account_setup.rs",
@@ -277,6 +278,7 @@ fn main() {
                 "src/thread_reader.rs",
                 "src/tray.rs",
                 "src/wheel.rs",
+                "src/hidden_popups.rs",
                 "src/qml_dev.rs",
             ])
             .cpp_file("cpp/i18n.cpp")
@@ -287,6 +289,7 @@ fn main() {
             .cpp_file("cpp/diagnostics.cpp")
             .cpp_file("cpp/memory.cpp")
             .cpp_file("cpp/wheel.cpp")
+            .cpp_file("cpp/hidden_popups.cpp")
             .cpp_file("cpp/qml_dev.cpp")
             .cpp_file("cpp/clipboard_file.cpp")
             .cpp_file("cpp/attachment_cache.cpp")
@@ -305,10 +308,21 @@ fn main() {
                 if wayland {
                     cc.define("HYPERBOX_QT_WAYLAND", None);
                 }
-                for module in ["QtCore", "QtGui", "QtWaylandClient", "QtWaylandGlobal"] {
+                // QtQml, QtQuick and QtQuickTemplates2: the popups in hidden_popups.cpp.
+                for module in [
+                    "QtCore",
+                    "QtGui",
+                    "QtQml",
+                    "QtQuick",
+                    "QtQuickTemplates2",
+                    "QtWaylandClient",
+                    "QtWaylandGlobal",
+                ] {
                     let private = qt.private(module);
                     cc.include(private.join(module));
                     cc.include(private);
+                    // A private header names its module's public headers without the folder.
+                    cc.include(qt.public(module));
                 }
             })
             .build();
@@ -497,6 +511,15 @@ impl QtHeaders {
         panic!("qmake not found: set QMAKE")
     }
 
+    /// The public headers of `module`: under the header root, or in the module's framework on macOS.
+    fn public(&self, module: &str) -> PathBuf {
+        let plain = self.headers.join(module);
+        if plain.is_dir() {
+            return plain;
+        }
+        self.libs.join(format!("{module}.framework/Headers"))
+    }
+
     /// The private headers of `module` (`<module>/<version>/`): under the header root, or in the
     /// module's framework on macOS.
     fn private(&self, module: &str) -> PathBuf {
@@ -511,7 +534,7 @@ impl QtHeaders {
 }
 
 /// Only the publishable CDN key is distributed in the desktop executable.
-fn embed_logo_key(app_dir: &std::path::Path) {
+fn embed_logo_key(app_dir: &Path) {
     const NAME: &str = "HYPERBOX_LOGO_DEV_TOKEN";
     let value = env_value(app_dir, NAME).unwrap_or_default();
     let value = value.trim();
@@ -528,7 +551,7 @@ fn embed_logo_key(app_dir: &std::path::Path) {
 }
 
 /// `name` from the environment, else from the project's `.env`.
-fn env_value(app_dir: &std::path::Path, name: &str) -> Option<String> {
+fn env_value(app_dir: &Path, name: &str) -> Option<String> {
     let file = app_dir.join("../../.env");
     // Cargo counts a missing watched file as changed, which reran this script and rebuilt the app
     // on every build in a checkout without `.env`. After you add `.env`, touch this file once.
@@ -553,7 +576,7 @@ fn env_value(app_dir: &std::path::Path, name: &str) -> Option<String> {
 /// show it), the dev icon for a dev profile (the rule of crates/core/build.rs); its name and
 /// version (VERSIONINFO); and the system libraries of cpp/taskbar.cpp and
 /// cpp/window_chrome_windows.cpp. The resource compiler is LLVM's in a build from Linux, else the Windows SDK's.
-fn windows_resources(app_dir: &std::path::Path) {
+fn windows_resources(app_dir: &Path) {
     for lib in ["shell32", "user32", "ole32", "advapi32", "comctl32"] {
         println!("cargo:rustc-link-lib={lib}");
     }

@@ -156,6 +156,8 @@ mod catalog {
         let _ = [
             // Core contract: errors and archive problems.
             tr("Delivery was not confirmed. Check Sent before you retry."),
+            tr("Another device sent, changed or deleted this draft. Check Sent before you retry."),
+            tr("Hyperbox could not save what the server answered."),
             tr("This account has no Archive folder. Choose one in Settings › Accounts."),
             tr(
                 "The archive folder you chose is not on the server. Choose another in Settings › Accounts.",

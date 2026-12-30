@@ -882,14 +882,18 @@ QSGNode* MailDocument::updatePaintNode(QSGNode* old, UpdatePaintNodeData*)
                 textColor = op.color;
                 parent->appendChildNode(text);
             }
-            int selectionStart = -1, selectionEnd = -1;
+            // Qt names the last argument a count and reads it as the last selected letter (6.12:
+            // QSGInternalTextNode::doAddTextLayout): a count painted a selection that starts inside
+            // the run short by the letters before it, or not at all.
+            int selectionStart = -1, selectionLast = -1;
             const int index = int(i);
             if (hasSelection() && index >= m_selectionStart && index <= m_selectionEnd) {
                 selectionStart = index == m_selectionStart ? m_selectionStartChar : 0;
                 const int end = index == m_selectionEnd ? m_selectionEndChar : op.text.length();
-                selectionEnd = end - selectionStart;
+                selectionLast = end - 1;
+                if (selectionLast < selectionStart) selectionStart = selectionLast = -1;
             }
-            text->addTextLayout(op.rect.topLeft(), op.layout.get(), selectionStart, selectionEnd);
+            text->addTextLayout(op.rect.topLeft(), op.layout.get(), selectionStart, selectionLast);
             break;
         }
         case HtmlContainer::Op::ClipPush: {

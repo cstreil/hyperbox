@@ -92,8 +92,8 @@ ColumnLayout {
         if (item.focusReason !== Qt.TabFocusReason && item.focusReason !== Qt.BacktabFocusReason) return
         const top = item.mapToItem(scroll.contentItem, 0, 0).y - 24
         const below = top + item.height + 48 - (scroll.contentY + scroll.height)
-        if (top < scroll.contentY) scroller.scrollBy(scroll.contentY - top)
-        else if (below > 0) scroller.scrollBy(-Math.min(below, top - scroll.contentY))
+        if (top < scroll.contentY) scroll.scroller.scrollBy(scroll.contentY - top)
+        else if (below > 0) scroll.scroller.scrollBy(-Math.min(below, top - scroll.contentY))
     }
 
     onEventChanged: Qt.callLater(pane.syncEvent)
@@ -149,7 +149,7 @@ ColumnLayout {
         }
     }
 
-    Flickable {
+    ScrollPage {
         id: scroll
         objectName: "eventDetailsScroll"
         visible: !!pane.event
@@ -158,20 +158,10 @@ ColumnLayout {
         clip: true
         contentWidth: width
         contentHeight: content.implicitHeight + 34
-        boundsBehavior: Flickable.StopAtBounds
+        overscroll: true
         acceptedButtons: Qt.NoButton
-        Keys.onPressed: event => scroller.key(event)
-        function readingKey(event) { scroller.key(event) }
-
-        WheelScroller {
-            id: scroller
-            flickable: scroll
-            overscroll: true
-        }
-        T.ScrollBar.vertical: ScrollBar {
-            id: scrollBar
-            scrolling: scroller.scrolling
-        }
+        Keys.onPressed: event => scroll.scroller.key(event)
+        function readingKey(event) { scroll.scroller.key(event) }
 
         EventDetailsContent {
             id: content

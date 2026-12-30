@@ -63,6 +63,7 @@ Each lesson cost an agent time once. The rule comes first, then the reason.
 - A `Popup` goes to its new place after its parent changes. Calculate a correction from the parent, not from where the popup is on the screen.
 
 ## Scrolling and input
+- A view that scrolls is `ScrollPage` (a Flickable) or `ScrollList` (a ListView) from the kit: the wheel, the touchpad and the scroll bar are in them. `crates/app/tests/scroll_views.rs` fails on a plain one with no reason. It is a Rust test, and a QML-only change runs none in the gate: run `hb.py test hyperbox scroll` yourself.
 - Qt's Flickable turns each wheel notch into a kinetic flick. Use `WheelScroller` (Hyperbox.Ui foundation). Its WheelHandler needs `acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad` (Wayland touchpad events are synthesized-by-system).
 - A MouseArea overlay with `acceptedButtons: Qt.NoButton` still takes presses from the controls below; use an Item with a WheelHandler.
 - Never sort wheel input by its scroll phase or by its deltas, and never let a gesture state wait for one end event. Qt's Wayland plugin stamps ScrollUpdate until an `axis_stop` it may never get, and macOS gives a mouse wheel a pixel delta too. A mouse notch is an event with `source == NotSynthesized` (`WheelSource`). The overscroll stretch springs back on a notch, a press, a pointer move or a pause, not only on ScrollEnd.

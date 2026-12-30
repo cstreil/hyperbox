@@ -67,6 +67,13 @@ impl Notifier for System {
         }
     }
 
+    async fn play(&mut self, sound: crate::sound::Sound) {
+        match self {
+            System::Freedesktop(n) => n.play(sound).await,
+            System::Portal(n) => n.play(sound).await,
+        }
+    }
+
     async fn close(&mut self, id: &NoticeId) -> Result<()> {
         match self {
             System::Freedesktop(n) => n.close(id).await,

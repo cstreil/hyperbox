@@ -41,14 +41,14 @@ T.Control {
     function toTop() { view.positionViewAtBeginning() }
     // Puts a row under the view's top edge (Show in source).
     function showRow(row) {
-        scroller.halt()
+        view.scroller.halt()
         view.positionViewAtIndex(row, ListView.Beginning)
     }
     // Brings the current match into view, in the middle when it was out of it.
     function showMatch() {
         const at = lines.currentPlace()
         if (at.x < 0) return
-        scroller.halt()
+        view.scroller.halt()
         const item = view.itemAtIndex(at.x)
         if (!item || item.y < view.contentY || item.y + item.height > view.contentY + view.height)
             view.positionViewAtIndex(at.x, ListView.Center)
@@ -59,9 +59,9 @@ T.Control {
         const p = shown.line.mapToItem(view.contentItem, box.x, box.y)
         // A long line that wraps is higher than the view; one that does not is wider.
         if (p.y < view.contentY || p.y + box.height > view.contentY + view.height)
-            view.contentY = scroller.clamp(p.y - view.height / 2, scroller.minY(), scroller.maxY())
+            view.contentY = view.scroller.clamp(p.y - view.height / 2, view.scroller.minY(), view.scroller.maxY())
         if (p.x < view.contentX + 80 || p.x > view.contentX + view.width - 80)
-            view.contentX = scroller.clamp(p.x - view.width / 2, 0, Math.max(0, view.contentWidth - view.width))
+            view.contentX = view.scroller.clamp(p.x - view.width / 2, 0, Math.max(0, view.contentWidth - view.width))
     }
     // The { row, place } under a point of the view.
     function placeAt(x, y) {
@@ -99,7 +99,7 @@ T.Control {
             root.selectAll()
             event.accepted = true
         } else {
-            scroller.key(event)
+            view.scroller.key(event)
         }
     }
     Keys.onMenuPressed: menu.popupFromKeyboard(view)
@@ -151,7 +151,7 @@ T.Control {
             repeat: true
             running: (pointer.pressedButtons & Qt.LeftButton) !== 0 && past !== 0
             onTriggered: {
-                view.contentY = scroller.clamp(view.contentY + past / 3, scroller.minY(), scroller.maxY())
+                view.contentY = view.scroller.clamp(view.contentY + past / 3, view.scroller.minY(), view.scroller.maxY())
                 root.to = root.placeAt(pointer.mouseX, pointer.mouseY)
             }
         }
@@ -171,7 +171,7 @@ T.Control {
         text: "0"
     }
 
-    ListView {
+    ScrollList {
         id: view
         anchors.fill: parent
         clip: true
@@ -181,7 +181,6 @@ T.Control {
         topMargin: 10
         bottomMargin: 10
         contentWidth: root.wrap ? width : Math.max(width, root.gutter + root.lines.columns * digit.advanceWidth + 20)
-        boundsBehavior: Flickable.StopAtBounds
 
         delegate: RowLayout {
             id: row
@@ -269,16 +268,10 @@ T.Control {
             Item { visible: row.foldLines > 0; Layout.fillWidth: true }
         }
 
-        T.ScrollBar.vertical: ScrollBar { scrolling: scroller.scrolling }
-        T.ScrollBar.horizontal: ScrollBar { scrolling: scroller.scrolling }
+        T.ScrollBar.horizontal: ScrollBar { scrolling: view.scroller.scrolling }
     }
     readonly property int gutter: narrow ? 40 : 56
     readonly property int hang: wrap ? Math.round(2 * digit.advanceWidth) : 0
-    WheelScroller {
-        id: scroller
-        anchors.fill: parent
-        flickable: view
-    }
     FocusRing { anchors.fill: parent; anchors.margins: 2; visible: root.visualFocus; radius: Theme.radiusSm }
 
     Menu {

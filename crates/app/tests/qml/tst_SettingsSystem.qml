@@ -78,7 +78,7 @@ Item {
             { what: "an allowed app says it shows banners", until: () => test.row.state === "ok",
               then: () => {
                   check(test.row.status === "", "on has no warning mark, got " + test.row.status)
-                  check(test.row.description === "Your system shows Hyperbox banners and plays their sound.",
+                  check(test.row.description === "Your system allows Hyperbox notifications. Turn their sounds on or off in General.",
                         "on description, got " + test.row.description)
                   check(!test.named("systemAllowNotifications").visible, "no Allow button after the answer")
               } }

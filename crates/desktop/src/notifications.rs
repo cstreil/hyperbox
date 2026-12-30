@@ -198,10 +198,9 @@ pub trait Notifier: Send {
         replaces: Option<&NoticeId>,
         notice: &Notice<'_>,
     ) -> impl Future<Output = Result<NoticeId>> + Send;
-    /// A sound with no notification: what it tells about shows in the window.
-    fn play(&mut self, sound: Sound) {
-        crate::sound::play(sound);
-    }
+    /// A sound with no notification: what it tells about shows in the window. Silent in Do Not
+    /// Disturb where the system reports it.
+    fn play(&mut self, sound: Sound) -> impl Future<Output = ()> + Send;
     /// Withdraws one of this process's notifications. An unknown id does nothing.
     fn close(&mut self, id: &NoticeId) -> impl Future<Output = Result<()>> + Send;
     /// On quit: withdraws all of them without waiting for each reply.

@@ -13,27 +13,21 @@ T.Control {
     readonly property alias flickable: view
 
     focusPolicy: Qt.StrongFocus
-    Keys.onPressed: event => scroller.key(event)
+    Keys.onPressed: event => view.scroller.key(event)
 
-    Flickable {
+    ScrollPage {
         id: view
         anchors.fill: parent
         clip: true
         interactive: false
         contentWidth: width
         contentHeight: column.implicitHeight + 48
-        T.ScrollBar.vertical: ScrollBar { scrolling: scroller.scrolling }
         ColumnLayout {
             id: column
             anchors { top: parent.top; horizontalCenter: parent.horizontalCenter; topMargin: 24 }
             width: Math.min(760, view.width - 40)
             spacing: 24
         }
-    }
-    WheelScroller {
-        id: scroller
-        anchors.fill: parent
-        flickable: view
     }
     FocusRing { anchors.fill: parent; anchors.margins: 2; visible: root.visualFocus; radius: Theme.radiusSm }
 }

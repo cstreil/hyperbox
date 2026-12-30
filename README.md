@@ -69,7 +69,7 @@ Rust 1.89 or later, Qt 6 (Quick, Multimedia), clang and [sccache](https://github
 
 ```sh
 sudo pacman -S --needed base-devel git clang rustup sqlite \
-    qt6-base qt6-declarative qt6-shadertools qt6-svg qt6-multimedia
+    qt6-base qt6-declarative qt6-shadertools qt6-svg qt6-multimedia qt6-tools
 rustup default stable && cargo install sccache --locked
 git clone https://github.com/cstreil/hyprpost.git && cd hyprpost
 cargo run --release -- --demo     # demo accounts first

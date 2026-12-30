@@ -328,6 +328,12 @@ impl Notifier for System {
         Ok(NoticeId::new(SERVICE, number))
     }
 
+    async fn play(&mut self, sound: crate::sound::Sound) {
+        if self.may_sound() {
+            crate::sound::play(sound);
+        }
+    }
+
     async fn close(&mut self, id: &NoticeId) -> Result<()> {
         if id.service() != SERVICE || self.shown.remove(&id.number()).is_none() {
             return Ok(());

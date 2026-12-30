@@ -102,14 +102,14 @@ ColumnLayout {
     property bool following: false
     function follow() {
         // A scroll of the last thread neither moves nor ends in this one.
-        scroller.halt()
+        scroll.scroller.halt()
         scroll.cancelFlick()
         scroll.contentY = scroll.originY
         held = null
         following = true
         place()
         // The bar shows how long the thread is (it stays hidden when the thread fits).
-        bar.peek()
+        scroll.scrollBar.peek()
     }
     // The page stays where the person is: it holds the item at the top of the pane, so cards
     // made above it later (the older cards of a long thread) do not push the page down.
@@ -221,8 +221,8 @@ ColumnLayout {
         if (item.focusReason !== Qt.TabFocusReason && item.focusReason !== Qt.BacktabFocusReason) return
         const top = item.mapToItem(scroll.contentItem, 0, 0).y - 24
         const below = top + item.height + 48 - (scroll.contentY + scroll.height)
-        if (top < scroll.contentY) scroller.scrollBy(scroll.contentY - top)
-        else if (below > 0) scroller.scrollBy(-Math.min(below, top - scroll.contentY))
+        if (top < scroll.contentY) scroll.scroller.scrollBy(scroll.contentY - top)
+        else if (below > 0) scroll.scroller.scrollBy(-Math.min(below, top - scroll.contentY))
     }
     function inPage(item) {
         for (let p = item; p; p = p.parent)
@@ -258,7 +258,7 @@ ColumnLayout {
         scroll.contentY = Math.max(scroll.originY, Math.min(top, bottom))
     }
     // The wheel or touchpad, a touch drag and the scroll bar end it.
-    readonly property bool scrolledByHand: scroller.scrolling || scroll.dragging || scroll.flicking || bar.pressed
+    readonly property bool scrolledByHand: scroll.scroller.scrolling || scroll.dragging || scroll.flicking || scroll.scrollBar.pressed
     // A scroll by hand ends following; when it stops, the page holds the new top item.
     onScrolledByHandChanged: if (scrolledByHand || !following) stay()
     onAnchorChanged: place()
@@ -294,29 +294,25 @@ ColumnLayout {
         subjectShown: root.subjectPassed
     }
 
-    Flickable {
+    ScrollPage {
         id: scroll
         Layout.fillWidth: true
         Layout.fillHeight: true
         onContentHeightChanged: root.place()
         onHeightChanged: root.place()
         clip: true
-        boundsBehavior: Flickable.StopAtBounds
+        overscroll: true
         // A mouse drag selects text, it does not move the page (touch still does). The wheel and
         // the touchpad scroll it natively, also over HTML mail (WheelScroller, docs/adr/0008).
         acceptedButtons: Qt.NoButton
         // F6 gives the page the focus; the reading keys scroll it, also from a button in a card
         // that does not use the key. Content that takes the keys first (an HTML mail page) hands
         // them here.
-        Keys.onPressed: event => scroller.key(event)
-        function readingKey(event) { scroller.key(event) }
+        Keys.onPressed: event => scroll.scroller.key(event)
+        function readingKey(event) { scroll.scroller.key(event) }
 
-        WheelScroller {
-            id: scroller
-            flickable: scroll
-            overscroll: true
-            onUsed: root.used()
-        }
+        scroller.onUsed: root.used()
+        scrollBar.onPressedChanged: if (scrollBar.pressed) root.used()
         // Reader zoom: a pinch scales the column on the GPU around the fingers while they move;
         // the owner picks the zoom step on release (zoomRequested) and calls endPinch().
         Gestures.zoom: root.zoomable
@@ -324,11 +320,6 @@ ColumnLayout {
         Gestures.onZoomMoved: (scale, center) => root.pinchTo(scale)
         Gestures.onZoomEnded: velocity => root.zoomRequested(root.pinchScale)
         Gestures.onZoomStepped: (steps, center) => root.zoomStepped(steps)
-        T.ScrollBar.vertical: ScrollBar {
-            id: bar
-            scrolling: scroller.scrolling
-            onPressedChanged: if (pressed) root.used()
-        }
 
         // .hb-reader__scroll: padding 4px var(--reader-pad) 16px. The thread column stops at 820 px
         // and centers in a wide reader (README "Reader in a wide window"). The page is at least as

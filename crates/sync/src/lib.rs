@@ -63,6 +63,7 @@ mod search;
 pub use search::CachedMatches;
 mod sending;
 mod sent_bodies;
+mod sent_elsewhere;
 mod syncing;
 mod watching;
 

@@ -118,7 +118,7 @@ T.Popup {
             // .hb-shortcuts__grid: columns of groups, gap 18px. Each column is at least as wide as
             // its widest row, and the columns share the rest: no label is cut. As many columns as
             // fit: every group gets one at the design's width; a 700 px window holds two.
-            Flickable {
+            ScrollPage {
                 id: scroller
                 Layout.fillWidth: true
                 Layout.fillHeight: true
@@ -126,10 +126,6 @@ T.Popup {
                 contentHeight: grid.implicitHeight
                 interactive: contentHeight > height
                 clip: interactive
-                boundsBehavior: Flickable.StopAtBounds
-
-                WheelScroller { id: wheel; flickable: scroller }
-                T.ScrollBar.vertical: ScrollBar { scrolling: wheel.scrolling }
 
                 GridLayout {
                     id: grid

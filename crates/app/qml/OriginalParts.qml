@@ -107,7 +107,7 @@ FocusScope {
             Layout.preferredWidth: 380
             Layout.maximumWidth: root.narrow ? Number.POSITIVE_INFINITY : 380
             color: Theme.surface
-            ListView {
+            ScrollList {
                 id: tree
                 objectName: "originalTree"
                 anchors.fill: parent
@@ -123,7 +123,6 @@ FocusScope {
                 Accessible.name: qsTr("Parts")
                 Keys.onReturnPressed: currentItem?.clicked()
                 Keys.onSpacePressed: currentItem?.clicked()
-                T.ScrollBar.vertical: ScrollBar { scrolling: treeScroller.scrolling }
                 delegate: T.AbstractButton {
                     id: node
                     required property var modelData
@@ -189,7 +188,6 @@ FocusScope {
                     }
                 }
             }
-            WheelScroller { id: treeScroller; anchors.fill: parent; flickable: tree }
         }
         Separator { visible: !root.narrow; vertical: true }
 

@@ -6,11 +6,7 @@ import Hyperbox.Ui
 // scrollbar-width thin, a thumb on transparent). It shows while the view scrolls,
 // while the pointer is near it or drags it, for a moment after `peek()`, and fades out after.
 // It takes no width from the view. A press on the track jumps there; the thumb can be dragged.
-//     ListView {
-//         id: rows
-//         WheelScroller { id: scroller; flickable: rows }
-//         T.ScrollBar.vertical: ScrollBar { scrolling: scroller.scrolling }
-//     }
+// ScrollPage and ScrollList bring it.
 T.ScrollBar {
     id: control
 

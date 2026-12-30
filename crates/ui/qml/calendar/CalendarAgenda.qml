@@ -652,6 +652,7 @@ Item {
         }
     }
 
+    // plain view: it makes its own rows, and the scroller's `used` loads the days
     Flickable {
         id: list
         objectName: "calendarAgendaList"

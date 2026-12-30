@@ -87,3 +87,7 @@ The first stored form was the composer editor's HTML and three switches, `{ html
 - **An image comes from a `site`, a `url` or an `svg`**, and Hyprpost gets or draws it. The agent finds the address; it never sends the bytes.
 - **Hyprpost's own fetch asks public hosts only**: https, each address of the host public, the same check on each redirect and on each icon a page names, and no proxy (`hyperbox_net::public_host`, the guard of mail images). It opens no local file. The look at a company's website uses the same client.
 - **What it costs.** A request to change an image itself ("make the logo a grey circle") has no tool now: the agent draws an SVG, or uses the image as it is.
+
+## Update (2026-12-29): the images are kept on disk
+- **The app keeps the images of a signature in the profile** (`cache/signature-images`, the same cache as the sender photos), so the composer and the account page draw them with the page, with no request and also offline. Before, each new message fetched them again and they showed late.
+- An image on the image host never changes, so it is fetched once. One from elsewhere shows from the disk and is fetched again after a day; the next signature that opens shows the new one. The mail itself still holds the address, not the kept copy.

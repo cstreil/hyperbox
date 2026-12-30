@@ -121,7 +121,7 @@ Select {
                     }
                 }
 
-                ListView {
+                ScrollList {
                     id: list
                     objectName: "fontList"
                     visible: count > 0
@@ -132,13 +132,9 @@ Select {
                     model: picker.rows
                     currentIndex: picker.currentIndex
                     clip: true
-                    boundsBehavior: Flickable.StopAtBounds
                     reuseItems: true
                     Accessible.role: Accessible.List
                     Accessible.name: qsTr("Fonts")
-
-                    WheelScroller { id: scroller; flickable: list }
-                    T.ScrollBar.vertical: ScrollBar { scrolling: scroller.scrolling }
 
                     delegate: Column {
                         id: entry

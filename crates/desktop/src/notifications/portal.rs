@@ -72,6 +72,10 @@ impl Notifier for Portal {
         Ok(NoticeId::new(SERVICE, number))
     }
 
+    async fn play(&mut self, sound: crate::sound::Sound) {
+        crate::sound::play(sound);
+    }
+
     async fn close(&mut self, id: &NoticeId) -> Result<()> {
         if id.service() == SERVICE && self.shown.remove(&id.number()) {
             self.proxy.remove_notification(&key(id.number())).await?;

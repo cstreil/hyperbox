@@ -22,6 +22,8 @@ struct Recording {
     closed: Vec<u32>,
     /// The service plays sound files itself.
     plays: bool,
+    /// Do Not Disturb, as KDE reports it.
+    inhibited: bool,
     /// Each call's `sound-file` and `suppress-sound`.
     sounds: Vec<(Option<String>, bool)>,
 }
@@ -84,6 +86,11 @@ impl Fake {
         log.sounds.push(sound);
         log.replacements.push(replaces);
         42
+    }
+
+    #[zbus(property)]
+    fn inhibited(&self) -> bool {
+        self.0.lock().unwrap().inhibited
     }
 
     fn close_notification(&self, id: u32) {
@@ -171,6 +178,9 @@ async fn replace_activate_withdraw_and_restart_on_an_isolated_session_bus() {
             assert!(file == Sound::Calendar.wav() && !silent);
             assert_eq!(sounds[4], (None, true), "no sound asked");
         }
+        assert!(!client.inhibited(SERVICE).await);
+        log.lock().unwrap().inhibited = true;
+        assert!(client.inhibited(SERVICE).await, "Do Not Disturb is on");
         server
             .emit_signal(
                 None::<&str>,

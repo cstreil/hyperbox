@@ -39,6 +39,16 @@ fn mail_blocked(prefs: &Preferences, account: AccountId) -> Option<&'static str>
     })
 }
 
+/// The mail that "Notify me about" covers.
+fn covered(mut rows: Vec<NoticeMessage>, scope: Scope) -> Vec<NoticeMessage> {
+    match scope {
+        Scope::All => {}
+        Scope::People => rows.retain(|r| !r.automated),
+        Scope::Nothing => rows.clear(),
+    }
+    rows
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 enum Key {
     Mail(AccountId),
@@ -410,15 +420,49 @@ impl<N: Notifier> Delivery<N> {
     }
 
     /// A sound for what the active window shows itself, so it gets no notification.
-    fn play(&mut self, sound: Sound) {
+    async fn play(&mut self, sound: Sound) {
         let Some(sound) = self.audible(Some(sound)) else {
             return;
         };
         self.last_sound = Some(Instant::now());
         match &mut self.desktop {
-            Some(bus) => bus.play(sound),
+            Some(bus) => bus.play(sound).await,
             None => hyperbox_desktop::sound::play(sound),
         }
+    }
+
+    /// New mail while the window is active: the list shows it, so it only sounds, for the same
+    /// mail that would notify.
+    async fn sound_arrivals(
+        &mut self,
+        account: AccountId,
+        prefs: &Preferences,
+        messages: &[(MessageId, Option<Timestamp>)],
+    ) {
+        let away = Preferences {
+            foreground: false,
+            ..prefs.clone()
+        };
+        if self.audible(Some(Sound::NewMail)).is_none() || mail_blocked(&away, account).is_some() {
+            return;
+        }
+        let ids: Vec<_> = messages.iter().map(|(id, _)| *id).collect();
+        let rows = match service()
+            .read(move |s| s.notification_mail(account, &ids))
+            .await
+        {
+            Ok(rows) => covered(rows, prefs.scope(account)),
+            Err(e) => {
+                log::warn!("notification mail could not be read: {e}");
+                return;
+            }
+        };
+        if rows.is_empty() {
+            debug(|| format!("account {}: no sound: none of it notifies", account.0));
+            return;
+        }
+        debug(|| format!("account {}: the sound only", account.0));
+        self.play(Sound::NewMail).await;
     }
 
     async fn show(&mut self, key: Key, notice: Notice) -> bool {
@@ -677,7 +721,7 @@ impl<N: Notifier> Delivery<N> {
         };
         let ids: Vec<_> = arrivals.keys().copied().collect();
         let count = ids.len();
-        let mut rows = match service()
+        let rows = match service()
             .read(move |s| s.notification_mail(account, &ids))
             .await
         {
@@ -689,11 +733,10 @@ impl<N: Notifier> Delivery<N> {
         };
         let owner = service().account(account);
         let blocked = mail_blocked(prefs, account);
-        let people = prefs.scope(account) == Scope::People;
+        let scope = prefs.scope(account);
+        let people = scope == Scope::People;
         let unread = !rows.is_empty();
-        if people {
-            rows.retain(|r| !r.automated);
-        }
+        let mut rows = covered(rows, scope);
         if rows.is_empty() || owner.is_none() || blocked.is_some() {
             debug(|| {
                 let why = blocked.unwrap_or(if owner.is_none() {
@@ -753,6 +796,8 @@ impl<N: Notifier> Delivery<N> {
                     }
                     self.arrivals.entry(account).or_default().extend(messages);
                     self.refresh(account, &prefs, true).await;
+                } else if prefs.foreground {
+                    self.sound_arrivals(account, &prefs, &messages).await;
                 }
             }
             Event::ThreadsChanged { account } => {
@@ -834,7 +879,7 @@ impl<N: Notifier> Delivery<N> {
                     return;
                 };
                 if prefs.borrow().foreground {
-                    self.play(Sound::Failed);
+                    self.play(Sound::Failed).await;
                     return;
                 }
                 let subject = text_or(&item.subject, &tr("No subject"));
@@ -1770,11 +1815,81 @@ mod tests {
             .await;
         assert_eq!(sounds()[5..], [Some(Sound::Calendar), Some(Sound::Failed)]);
         // The active window shows a failed send itself: only its sound plays.
-        delivery.play(Sound::Failed);
+        delivery.play(Sound::Failed).await;
         assert!(driver.log().played.is_empty());
         delivery.last_sound = None;
-        delivery.play(Sound::Failed);
+        delivery.play(Sound::Failed).await;
         assert_eq!(driver.log().played, [Sound::Failed]);
+    }
+
+    #[test]
+    fn new_mail_in_the_active_window_only_sounds_and_only_when_it_would_notify() {
+        use hyperbox_desktop::notifications::fake;
+        // The service starts outside a runtime.
+        let _ = service();
+        let runtime = tokio::runtime::Runtime::new().unwrap();
+        runtime.block_on(async {
+            // The demo's unread mail from a person, once it is in the store.
+            let deadline = Instant::now() + Duration::from_secs(20);
+            let (account, mail) = 'mail: loop {
+                for account in service().accounts().into_iter().map(|a| a.id) {
+                    let ids: Vec<_> = (1..2_000).map(MessageId).collect();
+                    let rows = service()
+                        .read(move |s| s.notification_mail(account, &ids))
+                        .await
+                        .unwrap();
+                    if let Some(row) = rows.iter().find(|r| !r.automated) {
+                        break 'mail (account, row.id);
+                    }
+                }
+                assert!(Instant::now() < deadline, "the demo has unread mail");
+                tokio::time::sleep(Duration::from_millis(20)).await;
+            };
+            let played = async |scope, foreground| {
+                let (notifier, driver) = fake::fake();
+                let mut delivery = Delivery::new(Some(notifier));
+                delivery.sounds = true;
+                let (_keep, prefs) = watch::channel(Preferences {
+                    scope,
+                    accounts: BTreeMap::new(),
+                    foreground,
+                    calendar_shown: false,
+                    twelve_hour: false,
+                    codes: false,
+                    sounds: true,
+                });
+                let messages = vec![(mail, None)];
+                delivery
+                    .engine(Event::NewMail { account, messages }, &prefs)
+                    .await;
+                let log = driver.log();
+                (log.shown.len(), log.played.clone())
+            };
+            let sound = vec![Sound::NewMail];
+            assert_eq!(played(Scope::People, true).await, (0, sound));
+            assert_eq!(played(Scope::Nothing, true).await, (0, vec![]));
+            // Not active: the notification brings its own sound.
+            assert_eq!(played(Scope::People, false).await, (1, vec![]));
+        });
+    }
+
+    #[test]
+    fn mail_from_people_leaves_out_automated_mail_and_nothing_leaves_out_all() {
+        let person = NoticeMessage {
+            automated: false,
+            ..code_mail(1, 9_000, "a@example.com", "Lunch")
+        };
+        let machine = NoticeMessage {
+            automated: true,
+            ..code_mail(2, 9_100, "b@example.com", "Receipt")
+        };
+        let ids = |scope| {
+            let rows = covered(vec![person.clone(), machine.clone()], scope);
+            rows.iter().map(|r| r.id.0).collect::<Vec<_>>()
+        };
+        assert_eq!(ids(Scope::All), [1, 2]);
+        assert_eq!(ids(Scope::People), [1]);
+        assert!(ids(Scope::Nothing).is_empty());
     }
 
     #[tokio::test]

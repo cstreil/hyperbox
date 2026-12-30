@@ -80,15 +80,15 @@ Rectangle {
 
     color: Theme.pageGround
 
-    Flickable {
+    ScrollPage {
         id: flick
         anchors.fill: parent
         contentWidth: width
         contentHeight: page.implicitHeight + page.y * 2
-        boundsBehavior: Flickable.StopAtBounds
         clip: true
 
-        WheelScroller { flickable: flick }
+        // The app's window buttons (48 px tall) cover the bar's top: the thumb starts below them.
+        barTop: WindowFrame.buttonsRoom > 0 ? 48 : 2
 
         ColumnLayout {
             id: page

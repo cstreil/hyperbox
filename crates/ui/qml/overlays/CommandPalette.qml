@@ -213,7 +213,7 @@ T.Popup {
             // .hb-palette__list: padding 6px. Groups are named by their title. At most 420 px (in a
             // window under 720 px high, it stops 96 px above the bottom), then it scrolls; a 24 px
             // fade at an edge says that more is there.
-            Flickable {
+            ScrollPage {
                 id: scroller
                 visible: !control.loading && control.groups.length > 0
                 Layout.fillWidth: true
@@ -222,10 +222,6 @@ T.Popup {
                 contentHeight: list.implicitHeight + 12
                 interactive: contentHeight > height
                 clip: true
-                boundsBehavior: Flickable.StopAtBounds
-
-                WheelScroller { id: wheel; flickable: scroller }
-                T.ScrollBar.vertical: ScrollBar { scrolling: wheel.scrolling }
 
                 // Edge fades: surface-raised over 24 px while more is that way. On the Flickable
                 // itself, not its content, so they stay at the edges.

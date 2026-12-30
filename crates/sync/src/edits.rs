@@ -40,7 +40,7 @@ pub enum Projection {
     Moved(AfterMove),
 }
 
-#[derive(Serialize, Deserialize)]
+#[derive(Clone, Serialize, Deserialize)]
 pub enum AfterMove {
     Rename {
         new: String,

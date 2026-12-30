@@ -222,6 +222,12 @@ impl Notifier for Freedesktop {
         Ok(id)
     }
 
+    async fn play(&mut self, sound: Sound) {
+        if !self.inhibited(SERVICE).await {
+            sound::play(sound);
+        }
+    }
+
     async fn close(&mut self, id: &NoticeId) -> Result<()> {
         if self.active.contains_key(id) {
             self.bus
