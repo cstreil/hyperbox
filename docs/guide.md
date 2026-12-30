@@ -70,6 +70,12 @@ Hyprpost sends new-mail alerts to the desktop notification service: the freedesk
 
 **On Omarchy**, Hyprpost shows the colors of your Omarchy theme and changes with it. To choose another mode and theme only for Hyprpost, turn on **Settings → Appearance → Theme → Use a different theme**.
 
+## The macOS menu bar
+
+Click the menu bar item for the newest unread threads and the events that are left today. Click a row to open it in Hyprpost; **Join** shows for an event with a video link. The arrow keys and `Enter` choose, `N`, `M` and `C` start a new message, open the mail and open the calendar, and `Esc` closes the panel. Right-click the item for the menu with **Quit**.
+
+An orange dot shows that new mail came since you last opened the panel. A filled envelope means that new mail waits in the inbox. See [ADR fork-0005](adr/fork-0005-menu-bar-panel.md).
+
 ## The Omarchy bar
 
 On Omarchy, **Settings → General → Show in the Omarchy bar** puts a widget on the right side of the bar, and takes it off again. Move it with `omarchy bar move hyprpost.bar`, as every widget. While it is on the bar and Hyprpost runs, there is no tray icon.
@@ -77,6 +83,6 @@ On Omarchy, **Settings → General → Show in the Omarchy bar** puts a widget o
 - The icon changes color when new mail came since you last opened the popup. Paper in the box means that there is unread mail.
 - Click the icon for the popup: the newest unread threads, and the events that are left today. After the last event of the day it shows the first one of tomorrow. Click a row to open it in Hyprpost. **Join** shows for an event with a video link.
 - Middle-click the icon to open Hyprpost.
-- In the popup, the arrow keys and `Enter` choose a row, `Shift+Enter` joins an event, and `N`, `O` and `C` start a new message, open Hyprpost and open the calendar.
+- In the popup, the arrow keys and `Enter` choose a row, `Shift+Enter` joins an event, and `N`, `M` and `C` start a new message, open the mail and open the calendar.
 
 The popup speaks the language of Omarchy. After an update of Hyprpost, a changed widget shows from the next login. See [ADR fork-0003](adr/fork-0003-omarchy-bar-widget.md).

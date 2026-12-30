@@ -21,6 +21,8 @@ pub mod qobject {
         #[qml_element]
         #[qml_singleton]
         #[qproperty(bool, available, READ, NOTIFY)]
+        /// A click on the icon asks for the app's panel under it (`panelRequested`, macOS).
+        #[qproperty(bool, has_panel, READ, CONSTANT, cxx_name = "hasPanel")]
         type Tray = super::TrayRust;
 
         #[qinvokable]
@@ -48,6 +50,20 @@ pub mod qobject {
         #[cxx_name = "setShown"]
         fn set_shown(self: Pin<&mut Tray>, shown: bool);
 
+        /// Mail came since the person last looked: a dot on the icon, where it has one (macOS).
+        #[qinvokable]
+        #[cxx_name = "setFresh"]
+        fn set_fresh(self: Pin<&mut Tray>, fresh: bool);
+        /// Shows the window with the object name `trayPanel` under the icon, with the keyboard
+        /// focus. The backend hides it when the person clicks elsewhere.
+        #[qinvokable]
+        #[cxx_name = "showPanel"]
+        fn show_panel(self: Pin<&mut Tray>);
+
+        /// A click on the icon of a platform with a panel.
+        #[qsignal]
+        #[cxx_name = "panelRequested"]
+        fn panel_requested(self: Pin<&mut Tray>);
         /// A click on the icon.
         #[qsignal]
         fn clicked(self: Pin<&mut Tray>);
@@ -100,6 +116,8 @@ pub struct Words {
 pub enum Action {
     /// A click on the icon: show the window, or hide it when it shows.
     Toggle,
+    /// A click on the icon: show the panel under it.
+    Panel,
     Open,
     Compose,
     Quit,
@@ -124,6 +142,17 @@ pub trait TrayBackend {
     /// The inbox state in words, where the item has a menu line and a spoken description.
     fn set_status(&mut self, _state: &QString, _description: &QString) {}
 
+    /// Whether a click on the item opens the app's panel under it.
+    fn has_panel(&self) -> bool {
+        false
+    }
+
+    /// Marks the item: mail came since the person last looked.
+    fn set_fresh(&mut self, _fresh: bool) {}
+
+    /// Shows the app's panel under the item.
+    fn show_panel(&mut self) {}
+
     /// Shows or hides the item, where the person chooses (elsewhere the desktop's panel does).
     fn set_shown(&mut self, _shown: bool) {}
 }
@@ -141,6 +170,7 @@ impl TrayBackend for NoTray {
 
 pub struct TrayRust {
     available: bool,
+    has_panel: bool,
     started: bool,
     icon: Icon,
     backend: Box<dyn TrayBackend>,
@@ -148,11 +178,13 @@ pub struct TrayRust {
 
 impl Default for TrayRust {
     fn default() -> Self {
+        let backend = crate::platform::current().tray();
         Self {
             available: false,
+            has_panel: backend.has_panel(),
             started: false,
             icon: Icon::default(),
-            backend: crate::platform::current().tray(),
+            backend,
         }
     }
 }
@@ -208,6 +240,14 @@ impl qobject::Tray {
         self.as_mut().rust_mut().backend.set_shown(shown);
     }
 
+    fn set_fresh(mut self: Pin<&mut Self>, fresh: bool) {
+        self.as_mut().rust_mut().backend.set_fresh(fresh);
+    }
+
+    fn show_panel(mut self: Pin<&mut Self>) {
+        self.as_mut().rust_mut().backend.show_panel();
+    }
+
     /// Whether the desktop shows the item now. It can change during the session (a bar that
     /// starts after Hyperbox, or restarts).
     pub fn set_available(mut self: Pin<&mut Self>, available: bool) {
@@ -222,6 +262,7 @@ impl qobject::Tray {
     pub fn chose(self: Pin<&mut Self>, action: Action) {
         match action {
             Action::Toggle => self.clicked(),
+            Action::Panel => self.panel_requested(),
             Action::Open => self.open_requested(),
             Action::Compose => self.compose_requested(),
             Action::Quit => self.quit_requested(),

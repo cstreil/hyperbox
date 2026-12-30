@@ -151,7 +151,7 @@ Window {
 
     // The Appearance settings, kept between runs (settings.conf in the profile's home folder). One
     // object for the app, so a change in Settings reaches the mail at once.
-    Settings {
+    KeptSettings {
         id: appearanceSettings
         location: AppInfo.settingsFile
         category: "appearance"
@@ -199,7 +199,7 @@ Window {
         onThemeLightChanged: window.applyTheme()
         onOwnThemeChanged: window.applyTheme()
     }
-    Settings {
+    KeptSettings {
         id: lastShownTheme
         location: AppInfo.settingsFile
         category: "lastShownTheme"
@@ -222,7 +222,7 @@ Window {
     Binding { target: Theme; property: "textScale"; value: ({ smaller: 0.92, larger: 1.125 })[appearanceSettings.textSize] ?? 1 }
     Binding { target: Theme; property: "windowActive"; value: window.active }
 
-    Settings {
+    KeptSettings {
         id: advancedSettings
         location: AppInfo.settingsFile
         category: "advanced"
@@ -238,7 +238,7 @@ Window {
     }
 
     // Settings › Compose, for the mail: R and the reply buttons follow `defaultReply`.
-    Settings {
+    KeptSettings {
         id: composeSettings
         location: AppInfo.settingsFile
         category: "compose"
@@ -250,7 +250,7 @@ Window {
     }
 
     // Settings › General › Reading.
-    Settings {
+    KeptSettings {
         id: readingSettings
         location: AppInfo.settingsFile
         category: "reading"
@@ -264,7 +264,7 @@ Window {
     // cannot change these (not in AgentSettings' stores).
     // The keymap: the preset of built-in keys (empty: none chosen) and the person's own keys beside
     // them (the keymap's saved form; KeymapEngine).
-    Settings {
+    KeptSettings {
         id: keyboardSettings
         location: AppInfo.settingsFile
         category: "keyboard"
@@ -277,7 +277,7 @@ Window {
         function onSavedChanged() { keyboardSettings.keymap = KeymapEngine.saved }
         function onSavedPresetChanged() { keyboardSettings.preset = KeymapEngine.savedPreset }
     }
-    Settings {
+    KeptSettings {
         id: aiSettings
         location: AppInfo.settingsFile
         category: "ai"
@@ -296,7 +296,7 @@ Window {
         }
     }
 
-    Settings {
+    KeptSettings {
         id: privacySettings
         location: AppInfo.settingsFile
         category: "privacy"
@@ -317,7 +317,7 @@ Window {
         }
     }
 
-    Settings {
+    KeptSettings {
         id: notificationPrefs
         location: AppInfo.settingsFile
         category: "notifications"
@@ -481,6 +481,8 @@ Window {
         // The widget in Omarchy's bar takes the tray icon's place while it is there.
         if (desktopStarted) Tray.setShown((!Platform.dockOptional || showIn !== "dock") && !OmarchyBar.connected)
         Platform.setPresence(showIn)
+        // The feed of the menu bar item's panel runs only while the item can show.
+        if (desktopStarted && Tray.hasPanel) OmarchyBar.follow(showIn !== "dock")
     }
     Connections {
         target: DesktopTheme
@@ -498,6 +500,20 @@ Window {
         function onConnectedChanged() { window.showWhereChosen() }
         function onChosen(kind, account, target, detail) { window.openFromBar(kind, account, target, detail) }
     }
+    // The dot of the menu bar item (macOS, docs/adr/fork-0005): mail came since the last look.
+    readonly property bool trayFresh: Tray.hasPanel && showIn !== "dock" && OmarchyBar.line !== ""
+        && JSON.parse(OmarchyBar.line).fresh === true
+    onTrayFreshChanged: {
+        // Mail that comes while the panel is open is seen.
+        if (trayFresh && trayPanel.item?.visible) OmarchyBar.ask('{"do":"seen"}')
+        else Tray.setFresh(trayFresh)
+    }
+    readonly property Window trayPanelWindow: trayPanel.item
+    function openTrayPanel() {
+        trayPanel.active = true
+        OmarchyBar.ask('{"do":"seen"}')
+        Tray.showPanel()
+    }
     function openFromBar(kind, account, target, detail) {
         // The browser comes to the front, not Hyperbox.
         if (kind === "join") return openUrl(detail)
@@ -505,6 +521,10 @@ Window {
         if (!shell.item) return
         if (kind === "compose") composeFromLaunch()
         else if (kind === "calendar") openCalendarAt("", "")
+        else if (kind === "mail") {
+            settingsOpen = false
+            requestWorkspace(false)
+        }
         else if (kind === "event") openCalendarAt("e:" + target, detail)
         else if (kind === "inbox") onMail(() => shell.item?.go(-1, "inbox", ""))
         else if (kind === "thread" && shell.item.accounts.some(a => a.id === account))
@@ -517,6 +537,7 @@ Window {
             if (window.visible && window.active) window.keepInBackground()
             else window.bringToFront()
         }
+        function onPanelRequested() { window.openTrayPanel() }
         function onOpenRequested() { window.bringToFront() }
         function onComposeRequested() {
             window.bringToFront()
@@ -587,7 +608,7 @@ Window {
     }
     // Updates: the two switches and the channel of Settings › General, the last good
     // check, and the versions that decide the toast at start (U8, U11).
-    Settings {
+    KeptSettings {
         id: updatePrefs
         location: AppInfo.settingsFile
         category: "updates"
@@ -705,7 +726,7 @@ Window {
     // P4: a package manager may have installed a newer version while Hyperbox ran.
     onActiveChanged: if (active && updateFlow.packaged) updateFlow.source.refreshInstalled()
 
-    Settings {
+    KeptSettings {
         id: bookingPrefs
         location: AppInfo.settingsFile
         category: "booking"
@@ -834,7 +855,7 @@ Window {
         settingsAccount = -1
     }
 
-    Settings {
+    KeptSettings {
         id: placement
         location: AppInfo.settingsFile
         category: "window"
@@ -1616,9 +1637,34 @@ Window {
         Tray.setBadge(dockCount)
         // The platform's word for a new message (macOS menus name it as File › New Message does).
         Tray.start(trayName, qsTr("Open %1").arg(trayName), qsTr(Platform.composeWord), qsTr("Quit %1").arg(trayName))
-        OmarchyBar.start()
+        OmarchyBar.start(Tray.hasPanel)
         OmarchyBar.setColors(barColors)
         showWhereChosen()
+    }
+
+    // The panel under the menu bar item (macOS, docs/adr/fork-0005), made at the first click on it.
+    // It has no transient parent: it shows while the main window is hidden. The platform places it
+    // and hides it when the person clicks elsewhere.
+    Loader {
+        id: trayPanel
+        active: false
+        sourceComponent: Window {
+            objectName: "trayPanel"
+            transientParent: null
+            flags: Qt.Tool | Qt.FramelessWindowHint
+            color: "transparent"
+            title: window.trayName
+            width: panel.implicitWidth
+            height: Math.min(panel.implicitHeight, Theme.px(640), Screen.desktopAvailableHeight - Theme.space6)
+            onVisibleChanged: if (visible) panel.reset()
+            MenuBarPanel {
+                id: panel
+                anchors.fill: parent
+                line: OmarchyBar.line
+                onAsked: request => OmarchyBar.ask(JSON.stringify(request))
+                onDismissed: Window.window.hide()
+            }
+        }
     }
 
     Timer {

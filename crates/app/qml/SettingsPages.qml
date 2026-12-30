@@ -1,4 +1,3 @@
-import QtCore
 import QtQuick
 import QtQuick.Layouts
 import Hyperbox
@@ -1857,7 +1856,7 @@ Item {
             }
         }
     }
-    Settings {
+    KeptSettings {
         id: composePrefs
         location: AppInfo.settingsFile
         category: "compose"
@@ -1865,7 +1864,7 @@ Item {
         property int undoSend: 5
     }
 
-    Settings {
+    KeptSettings {
         id: bookingPrefs
         location: AppInfo.settingsFile
         category: "booking"

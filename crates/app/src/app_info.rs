@@ -7,6 +7,10 @@ pub mod qobject {
         type QString = cxx_qt_lib::QString;
         include!("cxx-qt-lib/qurl.h");
         type QUrl = cxx_qt_lib::QUrl;
+        include!("settings.h");
+        /// # Safety
+        /// `settings` is null or a live object.
+        unsafe fn hyperbox_app_keep_settings(settings: *mut QObject);
     }
 
     extern "RustQt" {
@@ -34,6 +38,14 @@ pub mod qobject {
         /// The folder of the log files and the crash and hang reports, as a person types it.
         #[qproperty(QString, logs_folder, READ, CONSTANT, cxx_name = "logsFolder")]
         type AppInfo = super::AppInfoRust;
+
+        /// KeptSettings.qml: the settings object loaded its values.
+        ///
+        /// # Safety
+        /// `settings` is null or a live object; QML passes the one that calls.
+        #[qinvokable]
+        #[cxx_name = "keepSettings"]
+        unsafe fn keep_settings(self: &AppInfo, settings: *mut QObject);
     }
 }
 
@@ -48,6 +60,13 @@ pub struct AppInfoRust {
     settings_file: QUrl,
     report_url: QUrl,
     logs_folder: QString,
+}
+
+impl qobject::AppInfo {
+    unsafe fn keep_settings(&self, settings: *mut cxx_qt::QObject) {
+        // SAFETY: the caller's; the C++ side checks for null and keeps no pointer.
+        unsafe { qobject::hyperbox_app_keep_settings(settings) }
+    }
 }
 
 impl Default for AppInfoRust {

@@ -1,7 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Templates as T
-import QtCore
 import Hyperbox
 import Hyperbox.Ui
 
@@ -177,7 +176,7 @@ T.Popup {
             editor.lookForSent(win.aiOn)
         }
     }
-    Settings {
+    KeptSettings {
         id: prefs
         location: AppInfo.settingsFile
         category: "signature"

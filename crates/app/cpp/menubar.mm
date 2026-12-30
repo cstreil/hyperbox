@@ -1,5 +1,6 @@
 #include "menubar.h"
 #include "dock.h"
+#include "menubar_panel.h"
 
 #include <optional>
 
@@ -35,6 +36,8 @@ constexpr std::uint8_t openChoice = 0;
 constexpr std::uint8_t composeChoice = 1;
 constexpr std::uint8_t quitChoice = 2;
 constexpr std::uint8_t removedChoice = 3;
+// A click on the item: the panel.
+constexpr std::uint8_t panelChoice = 4;
 // True while Hyperbox itself shows or hides the item, so only the person's removal reports.
 bool settingVisible = false;
 } // namespace
@@ -130,15 +133,57 @@ void hyperbox_app_answer_quit()
 // The menu's target: each item reports its tag (the choice's number in menubar.rs) to Rust. It
 // also watches the item's `visible`, which macOS sets to NO when the person drags the item out
 // of the menu bar with the Command key.
+@interface HyperboxMenuBarDot : NSView
+@end
+
+@implementation HyperboxMenuBarDot
+- (void)drawRect:(NSRect)dirtyRect
+{
+    // The flap of the app icon (crates/desktop/data/icons/brand/draw.py): it reads on light and
+    // dark menu bars.
+    [[NSColor colorWithSRGBRed:1.0 green:0.478 blue:0.349 alpha:1.0] setFill];
+    [[NSBezierPath bezierPathWithOvalInRect:self.bounds] fill];
+}
+// The clicks go to the button.
+- (NSView *)hitTest:(NSPoint)point
+{
+    return nil;
+}
+@end
+
 @interface HyperboxMenuBarTarget : NSObject
 - (void)choose:(NSMenuItem *)item;
+- (void)press:(NSStatusBarButton *)button;
 @end
+
+namespace {
+NSStatusItem *statusItem = nil;
+NSMenu *itemMenu = nil;
+NSMenuItem *stateItem = nil;
+} // namespace
 
 @implementation HyperboxMenuBarTarget
 - (void)choose:(NSMenuItem *)item
 {
     if (onAction)
         (*onAction)(static_cast<std::uint8_t>(item.tag));
+}
+
+// A click, or VoiceOver's press, which has no mouse event.
+- (void)press:(NSStatusBarButton *)button
+{
+    NSEvent *event = NSApp.currentEvent;
+    const bool menu = event.type == NSEventTypeRightMouseDown
+        || (event.type == NSEventTypeLeftMouseDown && (event.modifierFlags & NSEventModifierFlagControl));
+    if (menu) {
+        hyperbox_app_panel_hide();
+        // The item opens a menu it has at each click; it has one only for this click.
+        statusItem.menu = itemMenu;
+        [button performClick:nil];
+        statusItem.menu = nil;
+    } else if (!hyperbox_app_panel_hide() && onAction) {
+        (*onAction)(panelChoice);
+    }
 }
 
 - (void)observeValueForKeyPath:(NSString *)keyPath ofObject:(id)object change:(NSDictionary *)change
@@ -151,8 +196,6 @@ void hyperbox_app_answer_quit()
 @end
 
 namespace {
-NSStatusItem *statusItem = nil;
-NSMenuItem *stateItem = nil;
 HyperboxMenuBarTarget *target = nil;
 HyperboxTerminateDelegate *terminateDelegate = nil;
 HyperboxQuitEvents *quitEvents = nil;
@@ -168,6 +211,42 @@ NSMenuItem *menuItem(const QString &title, NSInteger tag, NSString *key)
 NSData *data(rust::Slice<const std::uint8_t> bytes)
 {
     return [NSData dataWithBytes:bytes.data() length:bytes.size()];
+}
+
+// The dot of new mail, at the glyph's top right corner, in points of the 18 pt glyph.
+constexpr CGFloat glyphSize = 18;
+constexpr CGFloat dotSize = 6;
+constexpr CGFloat dotGap = 1.25;
+HyperboxMenuBarDot *dot = nil;
+
+// The glyph with a gap around the dot, so the two stay apart at this size.
+NSImage *withRoomForDot(NSImage *glyph)
+{
+    return [NSImage imageWithSize:glyph.size flipped:NO drawingHandler:^BOOL(NSRect rect) {
+        [glyph drawInRect:rect];
+        NSGraphicsContext.currentContext.compositingOperation = NSCompositingOperationClear;
+        [[NSBezierPath bezierPathWithOvalInRect:NSMakeRect(glyphSize - dotSize - dotGap, glyphSize - dotSize - dotGap,
+                                                           dotSize + 2 * dotGap, dotSize + 2 * dotGap)] fill];
+        return YES;
+    }];
+}
+
+// A view over the button: macOS tints a template image in one color, so the dot cannot be in it.
+void showDot(NSStatusBarButton *button, bool fresh)
+{
+    if (fresh && !dot) {
+        dot = [HyperboxMenuBarDot new];
+        dot.translatesAutoresizingMaskIntoConstraints = NO;
+        [button addSubview:dot];
+        const CGFloat offset = (glyphSize - dotSize) / 2;
+        [NSLayoutConstraint activateConstraints:@[
+            [dot.widthAnchor constraintEqualToConstant:dotSize],
+            [dot.heightAnchor constraintEqualToConstant:dotSize],
+            [dot.centerXAnchor constraintEqualToAnchor:button.centerXAnchor constant:offset],
+            [dot.centerYAnchor constraintEqualToAnchor:button.centerYAnchor constant:-offset],
+        ]];
+    }
+    dot.hidden = !fresh;
 }
 } // namespace
 
@@ -199,7 +278,10 @@ void hyperbox_app_menubar_start(const QString &name, const QString &title, const
     [menu addItem:[NSMenuItem separatorItem]];
     [menu addItem:menuItem(quitTitle, quitChoice, @"q")];
     menu.autoenablesItems = NO;
-    statusItem.menu = menu;
+    itemMenu = menu;
+    statusItem.button.target = target;
+    statusItem.button.action = @selector(press:);
+    [statusItem.button sendActionOn:NSEventMaskLeftMouseDown | NSEventMaskRightMouseDown];
     // The Dock menu offers New Message too, so it stays one click away when the person hides the
     // menu bar item (Apple's guidelines: do not rely on a menu bar extra alone). Qt's application
     // delegate answers applicationDockMenu: with this menu.
@@ -233,6 +315,8 @@ void hyperbox_app_menubar_set_visible(bool visible)
     settingVisible = true;
     statusItem.visible = visible;
     settingVisible = false;
+    if (!visible)
+        hyperbox_app_panel_hide();
     hyperbox_app_dock_update();
 }
 
@@ -241,8 +325,14 @@ bool hyperbox_app_menubar_shown()
     return statusItem && statusItem.visible;
 }
 
+void hyperbox_app_menubar_show_panel()
+{
+    if (hyperbox_app_menubar_shown())
+        hyperbox_app_panel_show(statusItem.button);
+}
+
 void hyperbox_app_menubar_show(rust::Slice<const std::uint8_t> image, rust::Slice<const std::uint8_t> image2x,
-                               const QString &state, const QString &description)
+                               bool fresh, const QString &state, const QString &description)
 {
     if (!statusItem)
         return;
@@ -254,9 +344,12 @@ void hyperbox_app_menubar_show(rust::Slice<const std::uint8_t> image, rust::Slic
         rep.size = NSMakeSize(18, 18);
         [glyph addRepresentation:rep];
     }
+    if (fresh)
+        glyph = withRoomForDot(glyph);
     [glyph setTemplate:YES];
     glyph.accessibilityDescription = description.toNSString();
     statusItem.button.image = glyph;
     statusItem.button.toolTip = description.toNSString();
+    showDot(statusItem.button, fresh);
     stateItem.title = state.toNSString();
 }

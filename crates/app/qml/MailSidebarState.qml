@@ -1,4 +1,3 @@
-import QtCore
 import QtQuick
 import Hyperbox
 
@@ -78,13 +77,13 @@ QtObject {
     property list<QtObject> parts: [
         // The sidebar and its counts.
         Mailboxes { id: boxes },
-        Settings {
+        KeptSettings {
             id: lookMarks
             location: AppInfo.settingsFile
             category: "counts"
             property var marks: ({})
         },
-        Settings {
+        KeptSettings {
             id: folderTree
             location: AppInfo.settingsFile
             category: "folderTree"

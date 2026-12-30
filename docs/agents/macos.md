@@ -16,11 +16,13 @@
 
 ## Run and check on the Mac
 - A shell over SSH is not in the GUI session. Run `screencapture`, `open` and the app through the GUI session (`launchctl asuser 501 …` with root, or `launchctl bootstrap gui/501` without). The Keychain answers "User interaction is not allowed" outside it.
-- QML tests on the Mac need `HYPERBOX_CAPTURE_PLATFORM=cocoa` (the offscreen platform has no OpenGL there).
+- QML tests on the Mac run offscreen with `HYPERBOX_CAPTURE_BACKEND=software`; with the GPU renderer they hang there. These need `HYPERBOX_CAPTURE_PLATFORM=cocoa HYPERBOX_CAPTURE_BACKEND=rhi`, which opens windows: `tst_AttachmentPreview`, `tst_CalendarAgenda`, `tst_Reader`, `tst_ReaderWindow`, `tst_SavePdf`, `tst_SentCard`, `tst_SentCardRevisit`, `tst_SettingsNavigation`. In windows that lose the focus, tests of keys and popups fail.
 - Never send a system key to the Mac in a test (Command Shift Q, Command Tab, Command Space, the screenshot keys): a test Command Shift Q logged the owner out. The keymap refuses these keys (`crates/keymap/src/system.rs`).
 - Never drive the owner's pointer or use System Events (it asks for Accessibility).
 - The system save and open panels run in another process: code in the app cannot press their buttons. Use a click over VNC, with the owner's permission.
 - `macvnc.py` key names are `esc`, not `escape`: a wrong name wedges the session; only `pkill -f macvnc.py` and a new `start` recover it.
+
+- macOS 27 shows the menu bar item of an ad hoc signed bundle only on its first start; after that the item is "not allowed" and its window's frame is `{0, 0, 30, 0}`. A test of the item needs a bundle with a new file name and a new `--dev` name each time (`MenuBarPanelApp.qml`).
 
 ## Icons and the disk image
 - The macOS icons come from `crates/desktop/data/icons/macos/build.py`. `ictool` (inside Xcode's Icon Composer.app) renders an `.icon` as macOS draws each look (Default, Dark, Clear, Tinted): design reviews use it, not mockups.

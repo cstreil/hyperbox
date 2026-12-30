@@ -30,10 +30,12 @@ pub mod ffi {
         fn hyperbox_app_menubar_show(
             image: &[u8],
             image2x: &[u8],
+            fresh: bool,
             state: &QString,
             description: &QString,
         );
         fn hyperbox_app_menubar_set_visible(visible: bool);
+        fn hyperbox_app_menubar_show_panel();
         fn hyperbox_app_quit();
         fn hyperbox_app_cancel_quit();
         fn hyperbox_app_answer_quit();

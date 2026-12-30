@@ -51,6 +51,7 @@ fn main() {
                     "qml/AgentWords.qml",
                     "qml/AiPage.qml",
                     "qml/MacMenuBar.qml",
+                    "qml/MenuBarPanel.qml",
                     "qml/AppShell.qml",
                     "qml/AddedCalendars.qml",
                     "qml/WorkspaceDockMotion.qml",
@@ -134,6 +135,7 @@ fn main() {
                     "qml/ImportExportPage.qml",
                     "qml/ImportList.qml",
                     "qml/ImportRow.qml",
+                    "qml/KeptSettings.qml",
                     "qml/MovedSettings.qml",
                     "qml/HtmlBody.qml",
                     "qml/MailPage.qml",
@@ -215,6 +217,7 @@ fn main() {
                 .file("src/macos_ffi.rs")
                 .cpp_file("cpp/dock.mm")
                 .cpp_file("cpp/menubar.mm")
+                .cpp_file("cpp/menubar_panel.mm")
                 .cpp_file("cpp/window_chrome_macos.mm")
         } else if target_os == "windows" {
             // The notification-area icon, the taskbar badge and the window's frame.

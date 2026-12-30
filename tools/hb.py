@@ -61,6 +61,14 @@ NOT_FAILURES = (
     # Nor pass on size hints: Main's minimum width changes when the shell loads, after the window
     # shows (the store opens on the worker).
     "This plugin does not support propagateSizeHints()",
+    # The Mac has no "Sans Serif", and the offscreen platform looks for it.
+    "Populating font family aliases took",
+    # The offscreen platform has no menu bar on the Mac (MacMenuBar.qml), nor Qt's Cocoa delegate.
+    "ERROR: No native Menu implementation available.",
+    "Qt Labs Platform requires Qt Widgets on this setup.",
+    "Add 'QT += widgets' to .pro and create QApplication in main().",
+    "no Dock menu: Qt's application delegate has no setDockMenu:",
+    "a Qt.quit() only hides the window: Qt's application delegate has no setReflectionDelegate:",
     "Sandboxing disabled by user.",
     # A web view removed while Chromium still hands it a frame (HtmlBody's view leaves a card that
     # goes far): the frame was for a view that is gone.

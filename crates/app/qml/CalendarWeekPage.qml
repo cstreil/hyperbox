@@ -1,4 +1,3 @@
-import QtCore
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Shapes
@@ -76,7 +75,7 @@ FocusScope {
     // The accounts whose calendar group is open in the panel: none at first, then as the person
     // left them (sidebar.md S11).
     property var openGroups: []
-    Settings {
+    KeptSettings {
         id: calendarSettings
         location: AppInfo.settingsFile
         category: "calendar"

@@ -2,7 +2,9 @@
 //! unread mail and today's events, and Hyperbox feeds it. This module makes what the widget shows
 //! and takes what the person chose there; the socket and the widget's files are the platform's
 //! ([`BarWidget`]). `OmarchyBar` is the QML singleton: Settings puts the widget on the bar, and
-//! Main runs the choices and hides the tray icon while a widget is connected.
+//! Main runs the choices and hides the tray icon while a widget is connected. On macOS the app
+//! shows the same feed itself, in the panel of its menu bar item (docs/adr/fork-0005): `follow`
+//! gives it the line, and `ask` takes the choices.
 
 #[cxx_qt::bridge]
 pub mod qobject {
@@ -25,11 +27,20 @@ pub mod qobject {
         #[qproperty(bool, failed, READ, NOTIFY)]
         /// A widget shows Hyperbox now.
         #[qproperty(bool, connected, READ, NOTIFY)]
+        /// What a widget reads, one JSON object, while the app follows it. Empty before the first.
+        #[qproperty(QString, line, READ, NOTIFY)]
         type OmarchyBar = super::OmarchyBarRust;
 
-        /// Feeds the widgets. Call once, when the mail store is open.
+        /// Feeds the widgets, and the app's own `panel` where it has one. Call once, when the mail
+        /// store is open.
         #[qinvokable]
-        fn start(self: Pin<&mut OmarchyBar>);
+        fn start(self: Pin<&mut OmarchyBar>, panel: bool);
+        /// Keeps `line` up to date for the app's own panel, or stops.
+        #[qinvokable]
+        fn follow(self: Pin<&mut OmarchyBar>, on: bool);
+        /// Runs a request of the app's own panel, as a widget sends it.
+        #[qinvokable]
+        fn ask(self: &OmarchyBar, request: &QString);
         /// The accounts' colors: `{ "<id>": "#rrggbb" }`.
         #[qinvokable]
         #[cxx_name = "setColors"]
@@ -107,6 +118,8 @@ enum Ask {
     /// The person opened the popup: the mail that is there now is no longer new.
     Seen,
     Open,
+    /// The mail as it was left, in place of the calendar or the settings.
+    Mail,
     Inbox,
     Compose,
     Calendar,
@@ -210,6 +223,7 @@ impl Feed {
         let (kind, account, target, detail) = match ask {
             Ask::Seen => return self.seen(),
             Ask::Open => ("open", -1, None, String::new()),
+            Ask::Mail => ("mail", -1, None, String::new()),
             Ask::Inbox => ("inbox", -1, None, String::new()),
             Ask::Compose => ("compose", -1, None, String::new()),
             Ask::Calendar => ("calendar", -1, None, String::new()),
@@ -576,7 +590,10 @@ pub struct OmarchyBarRust {
     busy: bool,
     failed: bool,
     connected: bool,
+    line: QString,
     feed: Option<Arc<Feed>>,
+    /// The task that keeps `line` up to date.
+    following: Option<tokio::task::AbortHandle>,
 }
 
 impl cxx_qt::Initialize for qobject::OmarchyBar {
@@ -586,23 +603,60 @@ impl cxx_qt::Initialize for qobject::OmarchyBar {
 }
 
 impl qobject::OmarchyBar {
-    fn start(mut self: Pin<&mut Self>) {
-        let Some(widget) = crate::platform::current().bar_widget() else {
-            return;
-        };
-        if self.feed.is_some() {
+    fn start(mut self: Pin<&mut Self>, panel: bool) {
+        let widget = crate::platform::current().bar_widget();
+        if self.feed.is_some() || (widget.is_none() && !panel) {
             return;
         }
         let feed = Arc::new(Feed::new(self.qt_thread()));
         self.as_mut().rust_mut().feed = Some(Arc::clone(&feed));
         let s = service();
-        s.spawn(Arc::clone(&feed).follow_widgets());
         s.spawn(Arc::clone(&feed).run(s));
+        let Some(widget) = widget else { return };
+        s.spawn(Arc::clone(&feed).follow_widgets());
         std::thread::spawn(move || {
             widget.update();
             widget.serve(feed);
         });
         self.refresh();
+    }
+
+    fn follow(mut self: Pin<&mut Self>, on: bool) {
+        if on == self.following.is_some() {
+            return;
+        }
+        if !on {
+            if let Some(task) = self.as_mut().rust_mut().following.take() {
+                task.abort();
+            }
+            return;
+        }
+        let Some(feed) = self.feed.clone() else {
+            return;
+        };
+        let task = service().spawn(async move {
+            let (_connected, mut lines) = feed.connect();
+            loop {
+                let line = lines.borrow_and_update().clone();
+                let sent = feed.qt.queue(move |mut bar| {
+                    let line = QString::from(line.as_str());
+                    if bar.line != line {
+                        bar.as_mut().rust_mut().line = line;
+                        bar.line_changed();
+                    }
+                });
+                if sent.is_err() || lines.changed().await.is_err() {
+                    return;
+                }
+            }
+        });
+        self.as_mut().rust_mut().following = Some(task);
+    }
+
+    fn ask(&self, request: &QString) {
+        if let Some(feed) = &self.feed {
+            feed.ask(&request.to_string());
+        }
     }
 
     fn set_colors(&self, json: &QString) {
@@ -811,6 +865,7 @@ mod tests {
     fn a_widget_can_ask_only_what_it_shows() {
         let ask = |line: &str| serde_json::from_str::<Ask>(line).ok();
         assert_eq!(ask(r#"{"do":"seen"}"#), Some(Ask::Seen));
+        assert_eq!(ask(r#"{"do":"mail"}"#), Some(Ask::Mail));
         assert_eq!(
             ask(r#"{"do":"thread","id":7,"account":1}"#),
             Some(Ask::Thread { id: 7, account: 1 })

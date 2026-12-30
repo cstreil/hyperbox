@@ -116,6 +116,7 @@ AREAS = {
         "crates/ui/qml/controls/Key*.qml",
         "crates/app/qml/GlobalCommands.qml",
         "crates/app/qml/MacMenuBar.qml",
+        "crates/app/qml/MenuBarPanel.qml",
         "crates/app/qml/CommandCenter.qml",
         "crates/app/qml/WindowButtons.qml",
         "crates/app/qml/WrapSwitch.qml",

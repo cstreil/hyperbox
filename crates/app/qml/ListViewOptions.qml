@@ -1,4 +1,3 @@
-import QtCore
 import QtQuick
 import Hyperbox
 import Hyperbox.Ui
@@ -27,7 +26,7 @@ Item {
     readonly property string scopeName: [shell.mailboxTitle]
         .concat(shell.scopeAccount && !shell.singleAccount ? [shell.scopeAccount.name] : []).join(" · ")
 
-    Settings {
+    KeptSettings {
         id: stored
         location: AppInfo.settingsFile
         category: "viewOptions"

@@ -35,7 +35,7 @@ Panel {
       feed.today.forEach(function(e) { all.push({ kind: "event", id: e.id, event: e }) })
       if (feed.tomorrow) all.push({ kind: "event", id: feed.tomorrow.id, event: feed.tomorrow })
     }
-    all.push({ kind: "open" })
+    all.push({ kind: "mail" })
     all.push({ kind: "calendar" })
     return all
   }
@@ -182,7 +182,7 @@ Panel {
       onTextKey: function(t) {
         if (!feed.ready || feed.setup) return
         if (t === "n" || t === "N") root.choose({ kind: "compose" })
-        else if (t === "o" || t === "O") root.choose({ kind: "open" })
+        else if (t === "m" || t === "M") root.choose({ kind: "mail" })
         else if (t === "c" || t === "C") root.choose({ kind: "calendar" })
       }
 
@@ -297,10 +297,16 @@ Panel {
               label: strings.t("start")
             }
             ChoiceButton {
-              visible: feed.ready
+              visible: feed.ready && feed.setup
               Layout.fillWidth: true
               kind: "open"
               label: strings.t("openApp")
+            }
+            ChoiceButton {
+              visible: feed.ready && !feed.setup
+              Layout.fillWidth: true
+              kind: "mail"
+              label: strings.t("openMail")
             }
             ChoiceButton {
               visible: feed.ready && !feed.setup

@@ -1,4 +1,3 @@
-import QtCore
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Shapes
@@ -1781,7 +1780,7 @@ AppFrame {
     readonly property real sidebarShownWidth: Math.min(sidebarChosenWidth, Math.max(Theme.sidebarWidth,
         width - sheetInset - (beside ? Theme.listWidthMin : 0) - Theme.readerWidthMin))
     // The sidebar's width and its open accounts (S1: the account used last stays open).
-    Settings {
+    KeptSettings {
         id: windowSettings
         location: AppInfo.settingsFile
         category: "window"
@@ -2194,7 +2193,7 @@ AppFrame {
 
     // The list width and height people chose, kept between runs (settings.conf in the profile's
     // home folder).
-    Settings {
+    KeptSettings {
         location: AppInfo.settingsFile
         category: "window"
         property alias listWidth: list.paneWidth

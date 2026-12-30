@@ -6053,6 +6053,10 @@
             <translation>Ziehe den oberen oder unteren Rand eines Blocks, um die Zeiten zu ändern. Klicke auf einen leeren Tag, um Zeiten hinzuzufügen.</translation>
         </message>
         <message>
+            <source>Enter the sign-up key again</source>
+            <translation>Anmeldeschlüssel neu eingeben</translation>
+        </message>
+        <message>
             <source>Finish later</source>
             <translation>Später fertigstellen</translation>
         </message>
@@ -6099,6 +6103,10 @@
         <message>
             <source>Not on yet. Your choices are saved on this computer.</source>
             <translation>Noch nicht an. Deine Auswahl ist auf diesem Computer gespeichert.</translation>
+        </message>
+        <message>
+            <source>Nothing changed.</source>
+            <translation>Es hat sich nichts geändert.</translation>
         </message>
         <message>
             <source>People open it to book a time with you. Hyperbox filled it in from your %1 account.</source>
@@ -6191,6 +6199,10 @@
         <message>
             <source>Your link</source>
             <translation>Dein Link</translation>
+        </message>
+        <message>
+            <source>Your link is reserved. Nothing else changed.</source>
+            <translation>Dein Link ist reserviert. Sonst hat sich nichts geändert.</translation>
         </message>
         <message>
             <source>Your name</source>
@@ -11931,6 +11943,103 @@
         </message>
     </context>
     <context>
+        <name>MenuBarPanel</name>
+        <message>
+            <source>%1 more events</source>
+            <translation>%1 weitere Termine</translation>
+        </message>
+        <message numerus="yes">
+            <source>%Ln more unread</source>
+            <translation>
+                <numerusform>%Ln weitere ungelesene</numerusform>
+                <numerusform>%Ln weitere ungelesene</numerusform>
+            </translation>
+        </message>
+        <message numerus="yes">
+            <source>%Ln unread</source>
+            <translation>
+                <numerusform>%Ln ungelesen</numerusform>
+                <numerusform>%Ln ungelesen</numerusform>
+            </translation>
+        </message>
+        <message>
+            <source>1 more event</source>
+            <translation>1 weiterer Termin</translation>
+        </message>
+        <message>
+            <source>Add an account in Hyperbox</source>
+            <translation>Füge in Hyperbox ein Konto hinzu</translation>
+        </message>
+        <message>
+            <source>All day</source>
+            <translation>Ganztägig</translation>
+        </message>
+        <message>
+            <source>Calendar</source>
+            <translation>Kalender</translation>
+        </message>
+        <message>
+            <source>Hyperbox</source>
+            <translation>Hyperbox</translation>
+        </message>
+        <message>
+            <source>Join</source>
+            <translation>Beitreten</translation>
+        </message>
+        <message>
+            <source>Mail</source>
+            <translation>Mail</translation>
+        </message>
+        <message>
+            <source>New Message</source>
+            <translation>Neue Nachricht</translation>
+        </message>
+        <message>
+            <source>No subject</source>
+            <translation>Kein Betreff</translation>
+        </message>
+        <message>
+            <source>No title</source>
+            <translation>Ohne Titel</translation>
+        </message>
+        <message>
+            <source>No unread mail</source>
+            <translation>Keine ungelesenen Mails</translation>
+        </message>
+        <message>
+            <source>Nothing more today</source>
+            <translation>Heute steht nichts mehr an</translation>
+        </message>
+        <message>
+            <source>Open Hyperbox</source>
+            <translation>Hyperbox öffnen</translation>
+        </message>
+        <message>
+            <source>Today</source>
+            <translation>Heute</translation>
+        </message>
+        <message>
+            <source>Tomorrow</source>
+            <translation>Morgen</translation>
+        </message>
+        <message>
+            <source>Unread</source>
+            <translation>Ungelesen</translation>
+        </message>
+        <message>
+            <source>in %1 minutes</source>
+            <translation>in %1 Minuten</translation>
+        </message>
+        <message>
+            <source>in 1 minute</source>
+            <translation>in 1 Minute</translation>
+        </message>
+        <message>
+            <source>now</source>
+            <translation>jetzt</translation>
+        </message>
+    </context>
+    <context>
         <name>MessageAttachments</name>
         <message>
             <source>%1 of %2</source>
@@ -15114,6 +15223,10 @@ Vorher war es %3.</translation>
         <message>
             <source>The attachment cache is open already.</source>
             <translation>Der Cache für Anhänge ist bereits geöffnet.</translation>
+        </message>
+        <message>
+            <source>The booking server does not accept this sign-up key.</source>
+            <translation>Der Buchungsserver nimmt diesen Anmeldeschlüssel nicht an.</translation>
         </message>
         <message>
             <source>The booking service address is not valid.</source>

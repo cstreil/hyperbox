@@ -1,4 +1,3 @@
-import QtCore
 import QtQuick
 import QtQml.Models
 import QtQuick.Layouts
@@ -623,7 +622,7 @@ ColumnLayout {
     // 6 px + the reply bar slot's 6 px top margin = 12 px under the last message (.reply margin).
     Layout.bottomMargin: 6
 
-    Settings {
+    KeptSettings {
         location: AppInfo.settingsFile
         category: "privacy"
         property alias imagesFrom: root.imagesFrom

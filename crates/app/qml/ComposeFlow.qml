@@ -1,4 +1,3 @@
-import QtCore
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Dialogs as Desktop
@@ -616,7 +615,7 @@ Item {
     signal quitCancelled()
 
     // A new message sends from the Account used last (owner decision).
-    Settings {
+    KeptSettings {
         id: settings
         location: AppInfo.settingsFile
         category: "compose"

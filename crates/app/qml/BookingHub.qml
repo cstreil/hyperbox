@@ -1,4 +1,3 @@
-import QtCore
 import QtQuick
 import QtQuick.Layouts
 import Hyperbox
@@ -54,7 +53,7 @@ SettingsPage {
     readonly property int upcoming: BookingKit.bookings("upcoming").length
     readonly property int pending: BookingKit.bookings("pending").length
     // The booking notifications on this computer (Settings › Notifications).
-    Settings {
+    KeptSettings {
         id: prefs
         location: AppInfo.settingsFile
         category: "booking"

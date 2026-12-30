@@ -22,12 +22,20 @@ const TEST_LIMIT: Duration = Duration::from_secs(90);
 /// Lines the test environment causes, not the test: the offscreen platform cannot raise a window
 /// (AddAccount asks when Google answers), nor pass on size hints (Main's minimum width changes
 /// when the shell loads, after the window shows: the store opens on the worker).
-const ENVIRONMENT: [&str; 3] = [
+const ENVIRONMENT: [&str; 9] = [
     // Qt still built an item in the background (an asynchronous Loader) when the test ended and
     // its window went. A slow machine builds longer; the app drops the item in the same way.
     "Object or context destroyed during incubation",
     "This plugin does not support raise()",
     "This plugin does not support propagateSizeHints()",
+    // The Mac has no "Sans Serif", and the offscreen platform looks for it.
+    "Populating font family aliases took",
+    // The offscreen platform has no menu bar on the Mac (MacMenuBar.qml), nor Qt's Cocoa delegate.
+    "ERROR: No native Menu implementation available.",
+    "Qt Labs Platform requires Qt Widgets on this setup.",
+    "Add 'QT += widgets' to .pro and create QApplication in main().",
+    "no Dock menu: Qt's application delegate has no setDockMenu:",
+    "a Qt.quit() only hides the window: Qt's application delegate has no setReflectionDelegate:",
 ];
 
 /// Tests at once: they mostly wait on timers and animations, not the CPU, and one at a time the

@@ -62,6 +62,14 @@ Item {
                   main.openFromBar("event", -1, "7", "2026-11-10")
               } },
             { what: "an event opens in the calendar", until: () => main.displayingCalendar,
+              then: () => main.openFromBar("mail", -1, "", "") },
+            { what: "Mail shows the mail in place of the calendar", until: () => !main.displayingCalendar,
+              then: () => main.openSettingsSection(qsTr("General")) },
+            { what: "the settings are open", until: () => main.settingsOpen,
+              then: () => main.openFromBar("mail", -1, "", "") },
+            { what: "Mail closes the settings", until: () => !main.settingsOpen && !main.displayingCalendar,
+              then: () => main.openFromBar("calendar", -1, "", "") },
+            { what: "the calendar is back", until: () => main.displayingCalendar,
               then: () => main.openFromBar("thread", 999, "11", "") },
             { what: "a thread of no account stays out", until: () => true,
               then: () => {

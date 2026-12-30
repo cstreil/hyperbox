@@ -69,6 +69,7 @@ Each lesson cost an agent time once. The rule comes first, then the reason.
 - Synthetic QML events can pass while real input fails (real touchpads send phases and pixel deltas). Test scrolling and pointer work through the platform path (QWindowSystemInterface) or a nested Wayland compositor. Never move the owner's real pointer.
 
 ## Settings and stored values
+- A `Settings` that declares properties is a `KeptSettings` (`KeptSettings.qml`), also in code merged from upstream. With QtCore's own type, each property that a new version adds puts the ones declared after it back to their defaults at the second start: Qt 6.12's `load()` takes the values of all properties to write when a key is missing, before it has loaded the later ones (`tst_SettingsKept.qml`).
 - QtCore `Settings` writes a changed property later, on a timer, and `sync()` does not write it. Code that sets values before it loads Main uses `setValue()`.
 - `Settings.value()` in a property's initial binding runs before `location` is set and reads the default file. Read a stored value in `Component.onCompleted` (`SnippetSettings.qml`).
 
