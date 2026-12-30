@@ -7586,6 +7586,10 @@
             <translation>Breite der Terminliste: %1 Pixel</translation>
         </message>
         <message>
+            <source>Hyperbox</source>
+            <translation>Hyperbox</translation>
+        </message>
+        <message>
             <source>Hyperbox could not keep your version of “%1”. %2 refused the change.</source>
             <translation>Hyperbox konnte deine Version von „%1“ nicht behalten. %2 hat die Änderung abgelehnt.</translation>
         </message>

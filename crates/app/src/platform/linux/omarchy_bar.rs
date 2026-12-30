@@ -2,6 +2,7 @@
 //! that the widget reads, and the widget's own files, a plugin of the Omarchy shell that the app
 //! carries in `data/omarchy-bar`. Only the person puts it on the bar, with the switch in Settings.
 
+use std::hash::{DefaultHasher, Hash, Hasher};
 use std::io;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
@@ -20,11 +21,9 @@ const SOCKET: &str = "bar.sock";
 /// The longest line a widget sends.
 const MAX_LINE: u64 = 1024;
 
-const FILES: [(&str, &str); 6] = [
-    (
-        "manifest.json",
-        include_str!("../../../data/omarchy-bar/manifest.json"),
-    ),
+const MANIFEST: &str = include_str!("../../../data/omarchy-bar/manifest.json");
+/// The widget's code. The manifest names the first one.
+const FILES: [(&str, &str); 5] = [
     (
         "Panel.qml",
         include_str!("../../../data/omarchy-bar/Panel.qml"),
@@ -46,6 +45,8 @@ const FILES: [(&str, &str); 6] = [
         include_str!("../../../data/omarchy-bar/i18n/de.json"),
     ),
 ];
+/// The start of the name of a folder with one version of the code.
+const CODE: &str = "code-";
 
 pub struct OmarchyWidget;
 
@@ -77,8 +78,8 @@ impl BarWidget for OmarchyWidget {
         let Some(dir) = plugin_dir().filter(|d| d.is_dir()) else {
             return;
         };
-        // The shell keeps the code that it loaded until it starts again, so an older widget can
-        // read this version's feed: the feed only ever gains fields.
+        // Until the shell loads it, the older widget reads this version's feed: the feed only ever
+        // gains fields.
         if let Err(e) = write_files(&dir) {
             log::warn!("the bar widget was not updated: {e}");
         }
@@ -201,17 +202,50 @@ pub(crate) fn migrate_legacy() {
     let _ = shell("rescanPlugins");
 }
 
-/// Writes the files that differ: the shell reads the plugin again after each write.
+/// Writes this version of the widget. The shell keeps the code of a path that it loaded until it
+/// starts again, so each version of the code has a folder of its own, and the manifest names it.
+/// The shell watches the folder and loads the new path.
 fn write_files(dir: &Path) -> io::Result<()> {
-    for (name, text) in FILES {
-        let path = dir.join(name);
-        if std::fs::read(&path).is_ok_and(|now| now == text.as_bytes()) {
+    write_version(dir, &FILES)
+}
+
+fn write_version(dir: &Path, files: &[(&str, &str)]) -> io::Result<()> {
+    let mut hash = DefaultHasher::new();
+    files.hash(&mut hash);
+    let code = format!("{CODE}{:016x}", hash.finish());
+    for (name, text) in files {
+        write_changed(&dir.join(&code).join(name), text)?;
+    }
+    // After the code: the shell reads the manifest at once.
+    let entry = files[0].0;
+    let manifest = MANIFEST.replace(&format!("\"{entry}\""), &format!("\"{code}/{entry}\""));
+    write_changed(&dir.join("manifest.json"), &manifest)?;
+    // The versions before, and the code beside the manifest (2026.12.5 and older).
+    for old in std::fs::read_dir(dir)?.flatten() {
+        let name = old.file_name();
+        let name = name.to_string_lossy();
+        let ours =
+            name.starts_with(CODE) || name == "i18n" || files.iter().any(|(file, _)| *file == name);
+        if !ours || *name == *code {
             continue;
         }
-        std::fs::create_dir_all(path.parent().unwrap_or(dir))?;
-        std::fs::write(&path, text)?;
+        if old.file_type()?.is_dir() {
+            std::fs::remove_dir_all(old.path())?;
+        } else {
+            std::fs::remove_file(old.path())?;
+        }
     }
     Ok(())
+}
+
+fn write_changed(path: &Path, text: &str) -> io::Result<()> {
+    if std::fs::read(path).is_ok_and(|now| now == text.as_bytes()) {
+        return Ok(());
+    }
+    if let Some(folder) = path.parent() {
+        std::fs::create_dir_all(folder)?;
+    }
+    std::fs::write(path, text)
 }
 
 fn enabled(list: &str, id: &str) -> bool {
@@ -244,18 +278,53 @@ fn run(command: &str, args: &[&str]) -> Result<String, String> {
 mod tests {
     use super::*;
 
+    /// The path of the code that the manifest names.
+    fn entry(dir: &Path) -> String {
+        let manifest = std::fs::read_to_string(dir.join("manifest.json")).unwrap();
+        let manifest: serde_json::Value = serde_json::from_str(&manifest).unwrap();
+        manifest["entryPoints"]["barWidget"]
+            .as_str()
+            .unwrap()
+            .to_owned()
+    }
+
     #[test]
-    fn a_new_version_replaces_the_files_and_leaves_the_same_ones() {
+    fn new_code_has_a_new_path_and_the_old_code_goes() {
         let dir = tempfile::tempdir().unwrap();
         let dir = dir.path().join(ID);
+        // As 2026.12.5 left it, with a file of the person.
+        std::fs::create_dir_all(dir.join("i18n")).unwrap();
+        for name in ["manifest.json", "Panel.qml", "i18n/de.json", "notes.txt"] {
+            std::fs::write(dir.join(name), "old").unwrap();
+        }
         write_files(&dir).unwrap();
-        let (same, old) = (dir.join("Feed.qml"), dir.join("Panel.qml"));
-        let written = |p: &Path| std::fs::metadata(p).unwrap().modified().unwrap();
-        let before = written(&same);
-        std::fs::write(&old, "old").unwrap();
-        write_files(&dir).unwrap();
-        assert_eq!(std::fs::read_to_string(&old).unwrap(), FILES[1].1);
-        assert_eq!(written(&same), before);
+        let first = entry(&dir);
+        let panel = std::fs::read_to_string(dir.join(&first)).unwrap();
+        assert_eq!(panel, FILES[0].1);
+        assert!(!dir.join("Panel.qml").exists() && !dir.join("i18n").exists());
+        assert!(dir.join("notes.txt").exists());
+
+        // Only a file that the entry uses changed: the shell must not take it from its cache.
+        let mut next = FILES;
+        next[1].1 = "new";
+        write_version(&dir, &next).unwrap();
+        let second = entry(&dir);
+        assert_ne!(first, second);
+        assert!(dir.join(&second).exists() && !dir.join(&first).exists());
+    }
+
+    #[test]
+    fn the_same_version_writes_nothing() {
+        let dir = tempfile::tempdir().unwrap();
+        write_files(dir.path()).unwrap();
+        let written = |name: &str| {
+            let file = std::fs::metadata(dir.path().join(name)).unwrap();
+            file.modified().unwrap()
+        };
+        let code = entry(dir.path());
+        let before = (written("manifest.json"), written(&code));
+        write_files(dir.path()).unwrap();
+        assert_eq!((written("manifest.json"), written(&code)), before);
     }
 
     #[test]
@@ -264,7 +333,8 @@ mod tests {
             let text = FILES.iter().find(|(n, _)| *n == name).unwrap().1;
             serde_json::from_str(text).unwrap()
         };
-        assert_eq!(json("manifest.json")["id"], ID);
+        let manifest: serde_json::Value = serde_json::from_str(MANIFEST).unwrap();
+        assert_eq!(manifest["id"], ID);
         let (en, de) = (json("i18n/en.json"), json("i18n/de.json"));
         let keys = |v: &serde_json::Value| -> Vec<String> {
             v.as_object().unwrap().keys().cloned().collect()

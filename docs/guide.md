@@ -85,4 +85,4 @@ On Omarchy, **Settings → General → Show in the Omarchy bar** puts a widget o
 - Middle-click the icon to open Hyprpost.
 - In the popup, the arrow keys and `Enter` choose a row, `Shift+Enter` joins an event, and `N`, `M` and `C` start a new message, open the mail and open the calendar.
 
-The popup speaks the language of Omarchy. After an update of Hyprpost, a changed widget shows from the next login. See [ADR fork-0003](adr/fork-0003-omarchy-bar-widget.md).
+The popup speaks the language of Omarchy. After an update of Hyprpost, a changed widget shows at once. See [ADR fork-0003](adr/fork-0003-omarchy-bar-widget.md).

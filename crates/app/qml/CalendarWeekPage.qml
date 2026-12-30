@@ -416,7 +416,7 @@ FocusScope {
         }
         return ""
     }
-    readonly property string windowTitle: (scopeName || qsTr("Unified Calendar")) + " · Hyperbox"
+    readonly property string windowTitle: [scopeName || qsTr("Unified Calendar"), qsTr("Hyperbox")].join(" · ")
     readonly property var busyDays: {
         const counts = Array(band.mode === "month" ? 42 : 7).fill(0)
         for (const event of band.data.events ?? []) {

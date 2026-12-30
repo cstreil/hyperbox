@@ -12,8 +12,9 @@ Omarchy's bar shows a tray icon behind an arrow, in one group with the icons of 
 - **Text is untrusted.** The app makes it one line without control characters, and the widget shows it as plain text only.
 - **New mail is a color, not a number** (owner). The icon takes the bar's urgent color when an unread thread of the Unified Inbox is newer than the newest mail that was there when the popup was last open. The date of the mail counts, not the time of the look: mail takes a moment to arrive. The mark is in `omarchy-bar.json`; on the first run nothing is new.
 - **One icon at a time.** While a widget is connected, the tray item has the status Passive, which the bar leaves out. It stays registered, so closing the window keeps Hyprpost running, and it comes back when the widget is gone for 4 seconds (the shell can start again).
+- **Each version of the code has its own folder** (`code-<hash>` in the plugin's folder, 2026-12-30). The shell keeps the code of a path until it starts again, also after a reload of its plugins, and an update of Hyprpost comes after the login. A new path is new code, so the changed widget shows at once. The app removes the older folders.
 
 ## Limits
-- The shell keeps the code of a plugin that it loaded until it starts again. After an update of Hyprpost the older widget runs until the next login, so the feed only ever gains fields.
+- For a moment after an update of Hyprpost the older widget reads the new feed, so the feed only ever gains fields.
 - One Hyprpost feeds the widget: the profile whose switch was used last (the setting `home` of the widget).
 - The tray icon is still there on a bar that does not leave out Passive items.

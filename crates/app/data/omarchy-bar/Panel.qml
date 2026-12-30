@@ -290,6 +290,8 @@ Panel {
           RowLayout {
             width: parent.width
             spacing: Style.space(8)
+            // Mail and Calendar are as wide as each other.
+            uniformCellSizes: true
             ChoiceButton {
               visible: !feed.ready
               Layout.fillWidth: true
