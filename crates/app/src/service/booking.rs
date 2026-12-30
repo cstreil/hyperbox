@@ -97,6 +97,8 @@ pub(crate) struct Snapshot {
 pub(crate) struct Turning {
     pub step: u8,
     pub error: String,
+    /// Why it stopped: "unreachable", "signup_key", or another code of the service.
+    pub code: String,
 }
 
 /// A booking change for the Notifier ("Lina Haddad booked 30 min call · Thu 14:00").
@@ -1012,7 +1014,9 @@ impl Bookings {
             "unreachable" | "reachable" | "offline" => {
                 demo.set_reachable(name == "reachable");
                 demo.fail_calls(None);
+                demo.refuse_signup_key(false);
             }
+            "refuseSignupKey" => demo.refuse_signup_key(true),
             "failAccess" => demo.fail_calls(Some("/api/v1/connections")),
             "holdAccess" => demo.hold_calls(Some("/api/v1/connections")),
             _ => {}
@@ -1023,7 +1027,7 @@ impl Bookings {
     /// "failAccess" (the calendar access does not reach the service), "calError" (Work's
     /// calendar sign-in expired), "paused" (no calendar holds new bookings), "fresh" (on, just
     /// after setup), "holdAccess" (Turn on waits at the calendar access), "loading", "auth"
-    /// (the key no longer works: "Sign in again").
+    /// (the key no longer works: "Sign in again"), "refuseSignupKey" (Turn on stops at the link).
     /// Call `set_demo_calls` first.
     pub async fn use_demo(&self, name: &str) {
         let Some(old) = self.demo.lock().ok().and_then(|d| d.clone()) else {
@@ -1033,7 +1037,7 @@ impl Bookings {
             "unreachable" | "reachable" | "offline" => {
                 self.state.lock().await.offline = name == "offline";
             }
-            "failAccess" | "holdAccess" => {}
+            "failAccess" | "holdAccess" | "refuseSignupKey" => {}
             "loading" => {
                 let mut state = self.state.lock().await;
                 state.loaded = false;

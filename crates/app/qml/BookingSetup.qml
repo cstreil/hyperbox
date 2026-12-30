@@ -328,6 +328,8 @@ FocusScope {
                 lineHeight: Theme.px(20)
                 color: Theme.fgMuted
                 text: !root.stopped ? qsTr("This takes a few seconds.")
+                    : BookingKit.turning.code !== "unreachable"
+                        ? (BookingKit.turning.step > 1 ? qsTr("Your link is reserved. Nothing else changed.") : qsTr("Nothing changed."))
                     : BookingKit.turning.step > 1 ? qsTr("The booking service stopped answering. Your link is reserved. Nothing else changed.")
                     : qsTr("The booking service stopped answering. Nothing changed.")
             }
@@ -348,6 +350,16 @@ FocusScope {
                         : qsTr("Make “30 min meeting” with your hours"),
                       detail: root.stopped && at === 3 ? BookingKit.turning.error : "" }
                 ].map((s, i) => i === 0 && root.stopped && at === 1 ? Object.assign(s, { detail: BookingKit.turning.error }) : s)
+            }
+            // The key is on the page before the setup, with the server's address.
+            Button {
+                objectName: "bookingEnterSignupKey"
+                visible: root.stopped && BookingKit.turning.code === "signup_key"
+                Layout.topMargin: 16
+                variant: "outline"
+                size: "sm"
+                text: qsTr("Enter the sign-up key again")
+                onClicked: root.finishLater()
             }
         }
     }

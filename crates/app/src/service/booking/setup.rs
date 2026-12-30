@@ -187,6 +187,7 @@ impl Bookings {
                 state.turning = (refusal.code != "cancelled").then(|| Turning {
                     step,
                     error: refusal.text.clone(),
+                    code: refusal.code.clone(),
                 });
                 self.publish(&state);
                 Err(refusal)
@@ -341,6 +342,7 @@ impl Bookings {
         state.turning = Some(Turning {
             step,
             error: String::new(),
+            code: String::new(),
         });
         self.publish(&state);
     }

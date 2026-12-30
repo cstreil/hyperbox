@@ -10,6 +10,10 @@ use crate::model::ErrorBody;
 /// app (the spec's "Service unreachable" state).
 pub const UNREACHABLE: &str = "Booking cannot reach the service. Your links still work.";
 const AUTH: &str = "Booking needs you to sign in again.";
+/// The server refused the sign-up key: a wrong value in the settings, not an ended sign-in.
+pub const SIGNUP_KEY: &str = "The booking server does not accept this sign-up key.";
+/// The code of [`SIGNUP_KEY`]'s failure.
+pub const SIGNUP_KEY_CODE: &str = "signup_key";
 const BUSY: &str = "The booking service is busy. Hyperbox tries again soon.";
 const REFUSED: &str = "The booking service refused this change.";
 

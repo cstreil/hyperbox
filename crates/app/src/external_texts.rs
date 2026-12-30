@@ -322,6 +322,7 @@ mod catalog {
             tr("The server address must not hold a path, query or fragment."),
             tr("The upload key is not valid."),
             tr("The sign-up key is not valid."),
+            tr("The booking server does not accept this sign-up key."),
             tr("Enter the booking server address first."),
             tr("Enter the booking server address in Settings › Booking first."),
             tr("Enter the booking server's sign-up key in Settings › Booking first."),

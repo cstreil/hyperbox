@@ -37,6 +37,8 @@ struct State {
     failing: Option<String>,
     /// Calls to this path and the paths under it never answer (`hold_calls`).
     holding: Option<String>,
+    /// A sign-up gets the answer for a wrong sign-up key (`refuse_signup_key`).
+    refuses_signup: bool,
     host: Option<Host>,
     connections: BTreeMap<String, Connection>,
     calendars: Vec<CalendarChoice>,
@@ -101,6 +103,11 @@ impl DemoService {
     /// of "Turn on" that the network cuts. `None` ends it.
     pub fn fail_calls(&self, path: Option<&str>) {
         self.with(|s| s.failing = path.map(Into::into));
+    }
+
+    /// Whether a sign-up gets the answer for a wrong sign-up key.
+    pub fn refuse_signup_key(&self, refuse: bool) {
+        self.with(|s| s.refuses_signup = refuse);
     }
 
     /// The calendar access of connection `id` stops working (a revoked token): the service
@@ -239,6 +246,14 @@ impl State {
         let m = &r.method;
         // No auth.
         match (m, parts.as_slice()) {
+            (&Method::POST, ["hosts"]) if self.refuses_signup => {
+                return status(
+                    StatusCode::UNAUTHORIZED,
+                    "unauthorized",
+                    "The sign-up key is missing or wrong.",
+                    None,
+                );
+            }
             (&Method::POST, ["hosts"]) => return self.sign_up(&body),
             (&Method::GET, ["slug-check"]) => {
                 return ok(to_value(

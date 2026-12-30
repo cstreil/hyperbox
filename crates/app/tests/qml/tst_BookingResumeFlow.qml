@@ -31,7 +31,16 @@ Item {
             { what: "Settings › Booking", until: () => !!app.named("bookingSetUp"), then: () => app.click(app.named("bookingSetUp")) },
             { what: "step 1", until: () => atStep(1) && app.named("bookingSlugState")?.text === qsTr("Free"), then: () => app.click(next()) },
             { what: "step 2", until: () => atStep(2), then: () => app.click(next()) },
-            { what: "step 3", until: () => atStep(3), then: () => { Booking.useDemo("failAccess"); app.click(next()) } },
+            { what: "step 3 with a wrong sign-up key", until: () => atStep(3), then: () => { Booking.useDemo("refuseSignupKey"); app.click(next()) } },
+            { what: "Turn on stops at the link", until: () => stopped() && app.settled(app.named("bookingEnterSignupKey")), then: () => {
+                check(kit.turning.step === 1 && kit.turning.code === "signup_key", "it names the key: " + kit.turning.step + " " + kit.turning.code)
+                check(!app.find(i => i.text === qsTr("The booking service stopped answering. Nothing changed.")), "the service answered")
+                Booking.useDemo("reachable")
+                app.click(app.named("bookingEnterSignupKey"))
+              } },
+            { what: "the key's field", until: () => !!app.named("bookingServerSecret") && app.settled(app.named("bookingContinueSetup")),
+              then: () => app.click(app.named("bookingContinueSetup")) },
+            { what: "the setup goes on", until: () => atStep(3), then: () => { Booking.useDemo("failAccess"); app.click(next()) } },
             { what: "Turn on stops at the calendar access", until: () => stopped(), then: () => {
                 check(kit.turning.step === 2, "it stopped at step 2: " + kit.turning.step + " " + kit.turning.error)
                 check(!kit.turnedOn, "booking is not on")

@@ -95,6 +95,29 @@ async fn sign_up_and_recover_carry_the_signup_key_but_never_the_api_key() {
 }
 
 #[tokio::test]
+async fn a_refused_signup_key_is_not_an_ended_sign_in() {
+    let server = MockServer::start().await;
+    Mock::given(method("POST"))
+        .and(path("/api/v1/recover"))
+        .respond_with(ResponseTemplate::new(401).set_body_json(json!({
+            "error": "unauthorized", "message": "The sign-up key is missing or wrong."
+        })))
+        .mount(&server)
+        .await;
+    let wire = HttpWire::insecure_for_tests(&server.uri()).unwrap();
+    let refused = Client::new(Arc::new(wire))
+        .with_signup_key("wrong")
+        .recover("host@example.com")
+        .await
+        .unwrap_err();
+    assert!(refused.is("signup_key") && !refused.retries());
+    assert_eq!(
+        refused.text(),
+        "The booking server does not accept this sign-up key."
+    );
+}
+
+#[tokio::test]
 async fn calls_with_auth_carry_the_key_and_need_one() {
     let server = MockServer::start().await;
     Mock::given(method("GET"))

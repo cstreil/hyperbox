@@ -9,7 +9,7 @@ use serde::Serialize;
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
 
-use crate::error::{Failure, Result, from_answer};
+use crate::error::{Failure, Result, SIGNUP_KEY, SIGNUP_KEY_CODE, from_answer};
 use crate::model::*;
 use crate::wire::{Reply, Request, Wire, segment};
 
@@ -78,7 +78,16 @@ impl Client {
         query: Vec<(String, String)>,
         body: Option<Value>,
     ) -> Result<Reply> {
-        self.raw_call(method, path, query, body, false, true).await
+        self.raw_call(method, path, query, body, false, true)
+            .await
+            .map_err(|failure| match failure.error {
+                Error::Auth(_) => Failure {
+                    error: Error::Invalid(SIGNUP_KEY.into()),
+                    code: Some(SIGNUP_KEY_CODE.into()),
+                    field: None,
+                },
+                _ => failure,
+            })
     }
 
     async fn raw_call(
