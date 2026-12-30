@@ -172,8 +172,9 @@ AppFrame {
     readonly property var accounts: JSON.parse(MailService.accountsJson)
     // The thread of the current row. From the row itself, not from currentIndex: when the
     // current row leaves the list (archive, trash, a change from another device), the list makes
-    // the next row current at the same index, and only the current item tells.
-    readonly property real currentThread: draftsView ? draftReaderThread : !restoringMailbox && !suppressCurrentThread && !keepNoThread && list.listView.currentItem ? (list.listView.currentItem.model.threadId ?? -1) : -1
+    // the next row current at the same index, and only the current item tells. A new mailbox shows the
+    // rows of the one before until the store has read its own: no key acts on those.
+    readonly property real currentThread: draftsView ? draftReaderThread : !restoringMailbox && localRead && !suppressCurrentThread && !keepNoThread && list.listView.currentItem ? (list.listView.currentItem.model.threadId ?? -1) : -1
     // Settings › Appearance › After archive, delete or move: "none" leaves no row current after
     // the open thread left the list. `cursorGap` is the row it had, for J and K. The ListView
     // makes the next row current for a moment; `suppressCurrentThread` keeps the reader from
@@ -235,6 +236,8 @@ AppFrame {
     // threads that nobody sees there, and in the Outbox, so nothing may check those.
     readonly property var checks: draftsView ? draftRows : inbox
     readonly property bool canSelect: !outboxView
+    // The rows on show are those of this mailbox (`localRead`); drafts are read at once.
+    readonly property bool canSelectRows: canSelect && (draftsView || localRead)
     readonly property var selection: !canSelect ? ({}) : draftsView ? draftRows.selection : JSON.parse(inbox.selectionJson || "{}")
     readonly property bool selecting: canSelect && checks.checkedCount > 0
     property real openedThread: -1
@@ -676,16 +679,16 @@ AppFrame {
     KeyAction { action: "mail.star"; enabled: root.listKeys && root.currentThread >= 0; onActivated: root.toggleStar() }
     KeyAction { action: "mail.toggleRead"; enabled: root.listKeys && root.currentThread >= 0; onActivated: root.markUnread() }
     KeyAction { action: "mail.move"; enabled: root.listKeys && root.currentThread >= 0; onActivated: actions.runCurrent("move") }
-    KeyAction { action: "mail.select"; enabled: root.listKeys && root.canSelect && list.currentIndex >= 0; onActivated: root.checks.toggleChecked(list.currentIndex) }
-    KeyAction { action: "mail.selectDown"; enabled: root.listKeys && root.canSelect && list.currentIndex >= 0; onActivated: root.extendSelection(1) }
-    KeyAction { action: "mail.selectUp"; enabled: root.listKeys && root.canSelect && list.currentIndex >= 0; onActivated: root.extendSelection(-1) }
+    KeyAction { action: "mail.select"; enabled: root.listKeys && root.canSelectRows && list.currentIndex >= 0; onActivated: root.checks.toggleChecked(list.currentIndex) }
+    KeyAction { action: "mail.selectDown"; enabled: root.listKeys && root.canSelectRows && list.currentIndex >= 0; onActivated: root.extendSelection(1) }
+    KeyAction { action: "mail.selectUp"; enabled: root.listKeys && root.canSelectRows && list.currentIndex >= 0; onActivated: root.extendSelection(-1) }
     // Ctrl A checks every row only while the list has the focus: in the reader it selects the
     // mail's text, and in an editor it selects the text (a page takes no shortcut override).
-    KeyAction { action: "mail.selectAll"; enabled: root.listKeys && root.canSelect && root.inside(root.Window.activeFocusItem, list); onActivated: root.checks.checkAll() }
+    KeyAction { action: "mail.selectAll"; enabled: root.listKeys && root.canSelectRows && root.inside(root.Window.activeFocusItem, list); onActivated: root.checks.checkAll() }
     // Select all and Select unread of the command palette and the selection menu: the loaded
     // threads, wherever the focus is. The list then takes the focus, so the keys act on the
     // selection.
-    readonly property bool canSelectAll: canSelect && list.listView.count > 0
+    readonly property bool canSelectAll: canSelectRows && list.listView.count > 0
     readonly property bool canSelectUnread: canSelectAll && !draftsView && inbox.unreadRows > 0
     function selectAll() {
         checks.checkAll()
