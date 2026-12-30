@@ -27,6 +27,7 @@ Each lesson cost an agent time once. The rule comes first, then the reason.
 - A Popup is not an Item. A property that can hold a sheet or a dialog is a `QtObject`, not `Item`.
 - In a Popup, `parent` is the window's overlay, so `anchor: parent` in a Popover places it off the screen. Anchor a Popover to the control that opens it.
 - A signal or property cannot be named `left`, `right`, `top` or `bottom` on an Item: the anchor lines have these names.
+- QML's JavaScript has no `Array.flatMap` (Qt 6.12): the call is a TypeError when it runs, not when the file loads. Use a loop (`AppShell.folderLabel`).
 - A handler or binding in an object (`foo: () => foo.all()`) finds the object's own property `foo` before the file's id `foo`. Give the property another name than the id it takes.
 - `onSomethingChanged` can run before the bindings that read `something`. React to the property you need (`onImportOfferedChanged`), not to its source.
 

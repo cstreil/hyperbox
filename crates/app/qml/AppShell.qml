@@ -1099,10 +1099,12 @@ AppFrame {
     // A folder's translated label for display; its raw name stays in `folder` for queries.
     function folderLabel(name) {
         if (name === "") return ""
-        const account = root.scope >= 0 ? root.sidebarAccounts.find(a => a.id === root.scope) : null
-        const rows = account ? (account.rows ?? []) : root.sidebarAccounts.flatMap(a => a.rows ?? [])
-        const row = rows.find(r => r.folder === name)
-        return row?.label ?? name.split("/").pop()
+        const scoped = root.scope >= 0 ? root.sidebarAccounts.find(a => a.id === root.scope) : null
+        for (const account of scoped ? [scoped] : root.sidebarAccounts) {
+            const row = account.rows?.find(r => r.folder === name)
+            if (row) return row.label ?? name.split("/").pop()
+        }
+        return name.split("/").pop()
     }
     // One Drafts row, by its DraftListModel entryKey: a menu can outlive its row's index.
     function openDraftRow(key) {
